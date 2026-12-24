@@ -7,21 +7,24 @@ const GM=[
  {id:'math',name:'Rechenblitz',desc:'10 Aufgaben. Mindestens 8 richtig, bevor die Zeit um ist.',lv:['Plus und Minus bis 10','Plus und Minus bis 50','Mal-Aufgaben und bis 100']}
 ];
 const all3=l=>['mem','star','math'].map(g=>g+l);
+const GFN={mem:gMem,star:gStar,math:gMath};
+const gameCard=g=>`<div class="game"><h3>${g.name}</h3><p>${g.desc}${g.room&&typeof GROOM!=='undefined'&&GROOM[g.room]?` <small class="gwhere">Auch ${GROOM[g.room]} zu finden.</small>`:''}</p><div class="lv">${g.lv.map((l,k)=>`<button class="btn${S.flags[g.id+(k+1)]?' done':''}" data-g="${g.id}" data-l="${k}"><span style="display:flex;gap:4px;align-items:center">${['Leicht','Mittel','Schwer'][k]} · ${starIcon}${RW[k]}</span><small>${l}${S.flags[g.id+(k+1)]?' · geschafft':''}</small></button>`).join('')}</div></div>`;
 function openGames(){
  stopGame();
- openModal(`<h2>Spiele</h2><p>Gewinne Sterne. Schwere Stufen bringen mehr und schalten die tollsten Sachen frei.</p><div class="games">${GM.map(g=>`<div class="game"><h3>${g.name}</h3><p>${g.desc}</p><div class="lv">${g.lv.map((l,k)=>`<button class="btn${S.flags[g.id+(k+1)]?' done':''}" data-g="${g.id}" data-l="${k}"><span style="display:flex;gap:4px;align-items:center">${['Leicht','Mittel','Schwer'][k]} · ${starIcon}${RW[k]}</span><small>${l}${S.flags[g.id+(k+1)]?' · geschafft':''}</small></button>`).join('')}</div></div>`).join('')}</div>`);
+ openModal(`<h2>Spiele</h2><p>Gewinne Sterne. Schwere Stufen bringen mehr und schalten die tollsten Sachen frei.</p><div class="games">${GM.map(gameCard).join('')}</div>`);
  $('mb').querySelector('.games').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;startGame(b.dataset.g,+b.dataset.l)});
 }
-function startGame(g,l){stopGame();G={g,l,timers:[]};({mem:gMem,star:gStar,math:gMath})[g](l)}
-function finish(won,text){
+function startGame(g,l){stopGame();G={g,l,timers:[]};const gm=GM.find(x=>x.id===g);$('mb').onclick=null;$('card').classList.toggle('wide',!!(gm&&gm.wide));$('card').scrollTop=0;GFN[g](l)}
+function finish(won,text,pic=''){
  if(!G)return;const {g,l}=G;stopGame();
  const rw=won?RW[l]:5;
  if(won){const first=!S.flags[g+(l+1)];S.flags[g+(l+1)]=true;S.stats.wins++;snd('coin');if(first)text+=' Neue Sachen könnten jetzt frei sein!'}else snd('bad');
  addCoins(rw);
  const gm=GM.find(x=>x.id===g);
- $('mb').innerHTML=`<div class="res"><h2>${won?'Super gemacht!':'Fast!'}</h2><p>${text}</p><div class="big">+${rw} ${starIcon}</div>
+ $('mb').innerHTML=`<div class="res"><h2>${won?'Super gemacht!':'Fast!'}</h2>${pic}<p>${text}</p><div class="big">+${rw} ${starIcon}</div>
   <div class="row"><button class="btn go" id="again">Nochmal</button><button class="btn alt" id="back">Andere Spiele</button><button class="btn alt" id="home">Zurück zum Spielen</button></div></div>`;
  $('again').onclick=()=>startGame(g,l);$('back').onclick=openGames;$('home').onclick=closeModal;
+ if(typeof drawSpots==='function')drawSpots();
 }
 const head=(g,l)=>`<h2>${GM.find(x=>x.id===g).name} · ${['Leicht','Mittel','Schwer'][l]}</h2>`;
 

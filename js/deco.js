@@ -6,7 +6,7 @@ const pc=k=>PALx[k%PALx.length];
 
 const dJar=(x,y,c,h=46)=>R(x-18,y-h,36,h,'#eaf5f8',9)+R(x-15,y-h*.62,30,h*.58,c,6,N)+R(x-20,y-h-10,40,13,dk(c,.25),4)+R(x-12,y-h+6,5,h-16,'#fff',2,HL);
 const dMug=(x,y,c)=>`<path d="M${x+12} ${y-28}q18 0 18 12t-18 12" style="fill:none;stroke:#3b2622;stroke-width:9"/><path d="M${x+12} ${y-28}q18 0 18 12t-18 12" style="fill:none;stroke:${c};stroke-width:4"/>`+R(x-16,y-36,32,36,c,6)+R(x-11,y-30,6,22,'#fff',3,HL);
-const dPlantS=(x,y,c='#e8743b',s=.42)=>`<g transform="translate(${x} ${y}) scale(${s})">${potPlant(0,0,c)}</g>`;
+const dPlantS=(x,y,c='#e8743b',s=.42)=>plantFix(x,y,s*.5,2,c);
 const dVase=(x,y,c,f='#ff6f91')=>CL(`M${x} ${y-40}L${x-14} ${y-86}M${x} ${y-40}L${x+2} ${y-96}M${x} ${y-40}L${x+16} ${y-82}`,'#4f8a5c',4)+C(x-14,y-90,11,f)+C(x+2,y-100,11,'#f2d15c')+C(x+16,y-86,11,lt(f,.3))+P(`M${x-14} ${y}q-12 -26 4 -40h20q16 14 4 40Z`,c)+R(x-9,y-34,4,22,'#fff',2,HL);
 const dBox=(x,y,c,w=52,h=38)=>R(x-w/2,y-h,w,h,c,5)+R(x-w/2,y-h,w,9,dk(c,.14),4)+R(x-8,y-h*.62,16,8,'#fff',2,`${N} opacity=".55"`);
 const dBottle=(x,y,c)=>P(`M${x-13} ${y}v-44q0 -10 8 -14v-14h10v14q8 4 8 14v44Z`,c)+R(x-6,y-80,12,8,dk(c,.3),2)+R(x-13,y-34,26,16,'#fff',0,`${N} opacity=".7"`);
@@ -17,7 +17,7 @@ const dDuck=(x,y)=>E(x,y-14,20,14,'#ffd23f')+C(x+10,y-32,12,'#ffd23f')+P(`M${x+2
 const dTrophy=(x,y)=>R(x-18,y-10,36,10,'#8a5a3b',2)+R(x-4,y-26,8,16,'#f2b33d')+P(`M${x-20} ${y-58}h40q0 32 -20 32t-20 -32Z`,'#f2b33d')+P(`M${x-6} ${y-54}l3 16`,'none');
 const dBasket=(x,y,w=80,c='#d39a68',fill='')=>fill+P(`M${x-w/2} ${y-40}h${w}l-8 40h${-w+16}Z`,c)+CL(`M${x-w/2+6} ${y-26}h${w-12}M${x-w/2+10} ${y-12}h${w-20}`,dk(c,.25),3);
 const dFrameS=(x,y,c='#a5683f',in1='#bfe3f0')=>R(x-24,y-52,48,52,c,4)+R(x-16,y-44,32,36,in1,2)+C(x-4,y-30,7,'#f2d15c',N)+P(`M${x-16} ${y-8}l12 -12l8 6l12 -10v16Z`,'#8cc96b',N);
-const dCactus=(x,y)=>R(x-9,y-56,18,46,'#4f9a6a',9)+R(x-22,y-44,10,22,'#4f9a6a',5)+P(`M${x-17} ${y-12}h34l-4 12h-26Z`,'#e8743b');
+const dCactus=(x,y)=>plantFix(x,y,.23,3,'#e8743b');
 const dToy=(x,y,c)=>R(x-22,y-26,44,26,c,6)+C(x-12,y-2,7,'#3b3f46')+C(x+12,y-2,7,'#3b3f46')+R(x-12,y-40,22,16,'#bfe3f0',4);
 const dTeapot=(x,y,c)=>`<path d="M${x+24} ${y-30}q22 -6 18 -26" style="fill:none;stroke:#3b2622;stroke-width:10"/><path d="M${x+24} ${y-30}q22 -6 18 -26" style="fill:none;stroke:${c};stroke-width:5"/>`+E(x,y-24,28,24,c)+R(x-12,y-54,24,10,dk(c,.2),4)+C(x,y-58,5,dk(c,.2))+R(x-14,y-34,6,14,'#fff',3,HL);
 const dStack=(x,y,c)=>[0,1,2,3].map(k=>E(x,y-6-k*9,30,7,k%2?c:'#fff8ec')).join('');
@@ -37,14 +37,9 @@ function dCubby(x,w,cols,rows,c,items){
  return s+R(x+8,FY+20,14,10,dk(c,.3),2)+R(x+w-22,FY+20,14,10,dk(c,.3),2);
 }
 /* Hängepflanze */
-const dHangPlant=(x,len,c='#e8743b')=>CL(`M${x} 0L${x-26} ${len}M${x} 0L${x+26} ${len}M${x} 0V${len}`,'#c9a97a',3)+P(`M${x-34} ${len}h68l-10 46h-48Z`,c)
- +[-30,-12,8,26].map((d,k)=>CL(`M${x+d} ${len+10}q${k%2?14:-14} ${60+k*16} ${k%2?-6:6} ${110+k*22}`,'#4f8a5c',4)+[0,1,2,3].map(j=>E(x+d+(j%2?8:-8),len+40+j*(24+k*5),11,7,j%2?'#73b27a':'#5e9a6a',`transform="rotate(${j%2?30:-30} ${x+d} ${len+40+j*(24+k*5)})"`)).join('')).join('')
- +[-20,0,20].map(d=>E(x+d,len-6,16,12,'#5e9a6a')).join('');
+const dHangPlant=(x,len,c='#e8743b')=>plantFix(x,len+40,.6,12,c,{hang:1});
 /* große Bodenpflanze vor der Wand */
-const dFloorPlant=(x,s=1,c='#f2f2ee',kind=0)=>`<g transform="translate(${x} ${FY+30}) scale(${s})">${kind?
- [[-60,-200,-20],[50,-220,25],[-10,-260,0],[-80,-120,-40],[80,-140,40]].map(([a,b,r])=>`<g transform="rotate(${r} 0 -60)">${P(`M0 -60Q${a-30} ${b+40} ${a} ${b}Q${a+40} ${b+50} 0 -60Z`,'#4f9a6a')+CL(`M0 -60Q${a*.6} ${b*.6} ${a} ${b}`,'#3c7d4f',3)}</g>`).join('')
- :Array.from({length:9},(_,k)=>{const a=-80+k*20,h=170+((k*37)%60);return P(`M0 -60Q${a*.4} ${-h*.6} ${a} ${-h}Q${a*.3} ${-h*.5} 6 -60Z`,k%2?'#5e9a6a':'#73b27a')}).join('')}
- ${P('M-56 -66h112l-14 66h-84Z',c)+R(-62,-76,124,18,dk(c,.1),6)+R(-40,-56,10,44,'#fff',4,HL)}</g>`;
+const dFloorPlant=(x,s=1,c='#f2f2ee',kind=0)=>plantFix(x,FY+30,s,kind?1:0,c);
 /* Bild an der Wand */
 const dPic=(x,y,w,h,c,kind=0)=>picSlot('f',o=>o&&o.m?R(x,y,w,h,o.c||c,6)+R(x+10,y+10,w-20,h-20,DET._pb[o.m]||'#fff8ec',2,N)+`<g transform="translate(${x+w/2} ${y+h/2})">${DET._mot(o.m,w/2-10,h/2-10)}</g>`:dPic0(x,y,w,h,o&&o.c||c,kind));
 const dPic0=(x,y,w,h,c,kind=0)=>R(x,y,w,h,c,6)+`<g>${R(x+10,y+10,w-20,h-20,['#bfe3f0','#fde3ec','#fff3c9','#d9f0d0'][kind%4],2)}${kind%3===0?P(`M${x+10} ${y+h-10}l${w*.3} ${-h*.4}l${w*.2} ${h*.2}l${w*.15} ${-h*.15}l${w*.35-20} ${h*.35}Z`,'#8cc96b',N)+C(x+w*.7,y+h*.32,Math.min(w,h)*.1,'#f2b33d',N):kind%3===1?C(x+w/2,y+h/2,Math.min(w,h)*.22,pc(kind+3),N)+C(x+w/2+8,y+h/2-6,Math.min(w,h)*.08,'#fff',HL):P(HEART(x+w/2,y+h/2,Math.min(w,h)*.2),pc(kind+4),N)}</g>`;
@@ -100,9 +95,9 @@ const DECO={
   +dFloorPlant(1400,.85,'#e8e0d0'),
  spielzimmer:()=>dCubby(560,420,4,2,'#fff8ec',[(x,y)=>dToy(x,y,'#4fa3e0'),(x,y)=>dDuck(x,y),(x,y)=>dBasket(x,y,60,'#ff8fa3',C(x,y-44,14,'#f2d15c')),(x,y)=>books(x-30,y,3,4),(x,y)=>dBox(x,y,'#8cc96b',60,40),(x,y)=>C(x,y-26,26,'#e05a47')+P(`M${x-26} ${y-26}q26 -12 52 0`,'none'),(x,y)=>dToy(x,y,'#f2b33d'),(x,y)=>dCactus(x,y)])
   +dBunting(300,820,40,8),
- dachboden:()=>R(1000,FY-180,110,200,'#a5683f',6)+R(1012,FY-168,86,150,'#fde3ec',2)+R(1060,FY-200,130,220,'#8a5a3b',6)+R(1072,FY-188,106,170,'#bfe3f0',2)
+ dachboden:()=>''
   +R(1300,FY-60,200,80,'#c96a4a',10)+R(1300,FY-60,200,14,dk('#c96a4a',.2),6)+R(1380,FY-84,40,24,'none',4,'style="fill:none;stroke:#3b2622;stroke-width:6"')
-  +R(100,FY-150,150,40,'#c08a52',6)+R(240,FY-120,60,60,'#e8d3a0',4)+dFairy(260,1320,250,50)+dFloorPlant(1540,.7,'#c96a4a',1),
+  +dFairy(260,1320,250,50)+dFloorPlant(1540,.7,'#c96a4a',1),
  terrasse:()=>dFloorPlant(330,1.1,'#e8743b',1)+dFloorPlant(1160,1,'#4fa3e0')+dFloorPlant(1490,.9,'#f2f2ee',1)+R(500,480,300,40,'#a5683f',6)+[0,1,2,3,4,5,6].map(k=>C(520+k*44,476,14,pc(k))).join('')+dRug(800,820,520,130,'#e8743b','#f7e3c4','#5ec7c2'),
  lager:()=>mv(130,R(30,FY-30,200,50,'#c08a52',3)+[0,1,2].map(k=>dBox(80+k*60,FY-30,'#d39a68',56,50)).join('')+dBox(110,FY-80,'#d39a68',56,50))
   +mv(-140,P(`M1540 ${FY+20}V${FY-200}h16v190h40v10Z`,'#e05a47')+C(1560,FY+20,14,'#3b3f46')),

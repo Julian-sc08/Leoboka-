@@ -66,6 +66,7 @@ const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewB
 /* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
 const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
 const itemSvg=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
+ if(it.dyn)return l==='b'||l==='f'?'':it.dyn(o);
  if(o.on&&it.svgBo)return l==='b'?(v?it.svgBLo:it.svgBo):l==='f'?(v?it.svgFLo:it.svgFo):(v?it.svgLo:it.svgo);
  return l==='b'?(v?it.svgBL:it.svgB):l==='f'?(v?it.svgFL:it.svgF):(v?it.svgL:it.svg)};
 /* feste Kennung für Verbindungen (sitzt auf, hält in der Hand) */
@@ -96,7 +97,7 @@ const camRange=()=>{const W=curW();return W>=VW?[0,W-VW]:[(W-VW)/2,(W-VW)/2]};
 const svgPx=()=>svg.getBoundingClientRect().width||1;
 const panelPx=()=>GAME.classList.contains('pon')&&!inW?$('panel').offsetWidth+14:0;
 const visW=()=>VW*Math.max(.25,1-panelPx()/svgPx());
-function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0){VW=1000*r.width/r.height;SPX=1000/r.height}if(S)setCam(camX)}
+function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0){VW=1000*r.width/r.height;SPX=1000/r.height}if(S)setCam(camX);if(S&&typeof drawSpots==='function')drawSpots()}
 function setCam(x,saveIt){
  const[a,b]=camRange(),old=camX;camX=clamp(x,a,b);
  svg.setAttribute('viewBox',`${camX.toFixed(1)} 0 ${VW.toFixed(1)} 1000`);
@@ -136,12 +137,14 @@ function enterFloor(key,quiet){
  if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb, den Papierkorb oder das Schuhregal.',3600),quiet?900:450)}
  else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast('Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und bezahl an der Kasse.',4200),quiet?900:450)}
 }
-function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix()}
+function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix();if(typeof drawSpots==='function')drawSpots()}
 /* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
 function addStuff(key){
  const sc=S.scenes[key];
  if(ADD[key]&&!S.flags['add1:'+key]){S.flags['add1:'+key]=1;
   ADD[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>{if(k==='i'&&!ITEM[r])return;const o={k,r,x,y,f,s};if(m)o.m=m;sc.push(o)})}
+ if(ADD2[key]&&!S.flags['add2:'+key]){S.flags['add2:'+key]=1;
+  ADD2[key].forEach(([k,r,x,y,f=1,s=1])=>{if(k==='i'&&!ITEM[r])return;sc.push({k,r,x,y,f,s})})}
  const sh=SHOP[key];if(!sh)return;
  if(!S.flags['shop1:'+key]){S.flags['shop1:'+key]=1;
   (sh.clear||[]).forEach(([x1,x2,y1,y2])=>sc.forEach(o=>{if(!o.p&&o.x>x1&&o.x<x2&&o.y>y1&&o.y<y2)o.y=Math.min(990,y2+40)}))}
@@ -237,6 +240,7 @@ function objHtml(o,i,l,cls=''){
  const full=isC?person(pcfg(o)):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(o.p&&l!=='b')body+=ptag(o);
+ if(it&&it.board&&l!=='b')body+=tafObjSvg(o,it);
  if(o.hb&&l!=='b'&&HANDS[o.id]){const h=HANDS[o.id],y=-TR.grip(o.r),r=h.r/o.s;body+=`<g pointer-events="none">${C(0,y,f1(r),h.skin)+E(f1(-r*.3),f1(y-r*.3),f1(r*.36),f1(r*.28),lt(h.skin,.3),N)}</g>`}
  const fx=isC?null:FX.parts(o);let fb='',ff='',fc=isC?' fxb-br':'';
  if(fx){if(l!=='f'&&fx.back)fb=`<g pointer-events="none">${fx.back}</g>`;if(l!=='b'&&fx.front)ff=`<g pointer-events="none">${fx.front}</g>`;fc=fx.cls;if(fx.dim)body=`<g filter="url(#fxOff)">${body}</g>`}
@@ -295,10 +299,11 @@ function selectObj(i){
  if(r&&o.on&&ITEM[o.r].cab)TR.anim=o;
  sel=i;pickAnim=true;renderObjs();if(!r)snd('lift');else if(r===2)save();hideHint();
  if(o&&o.p&&!S.flags.shopHint){S.flags.shopHint=1;toast('Zieh es in den Einkaufswagen oder tipp nochmal drauf zum Kaufen.',3000)}
+ else if(o&&o.k==='i'&&ITEM[o.r].board&&!S.flags.boardHint){S.flags.boardHint=1;toast('Tipp nochmal auf die Tafel, dann kannst du darauf malen.',3000)}
  else if(r&&!S.flags.xbHint){S.flags.xbHint=1;save();toast('Tipp nochmal drauf zum Spielen. Mit der Farbpalette änderst du das Aussehen.',3400)}
 }
 /* Antippen der ausgewählten Sache: Licht, Musik, Geräte, Tiere … */
-function tapAct(i){const o=scene()[i];if(!o||o.k!=='i'||o.p)return false;const r=FX.use(o);if(!r)return false;if(o.on&&ITEM[o.r].cab)TR.anim=o;renderObjs();if(r===2)save();return true}
+function tapAct(i){const o=scene()[i];if(!o||o.k!=='i'||o.p)return false;if(ITEM[o.r].board)return openTafelObj(i);const r=FX.use(o);if(!r)return false;if(o.on&&ITEM[o.r].cab)TR.anim=o;renderObjs();if(r===2)save();return true}
 const objMid=o=>({x:o.x,y:o.y-(o.k==='c'?150*(chCfg(o).size||1):ITEM[o.r].h*.5)*o.s});
 function deselect(){sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();renderObjs()}
 svg.addEventListener('pointerdown',e=>{
@@ -307,7 +312,7 @@ svg.addEventListener('pointerdown',e=>{
  try{svg.setPointerCapture(e.pointerId)}catch(_){}
  const g=inW?null:e.target.closest('g.o'),i=g?+g.dataset.i:-1;
  if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb')};return}
- pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
+ pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,tfl:!inW&&i<0?e.target.closest('.tfl')?.dataset.t:null,gsp:!inW?e.target.closest('.gsp')?.dataset.g:null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
 });
 function startDrag(){
  const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
@@ -453,7 +458,7 @@ function toPocket(d){
 function updPocket(){const b=$('bPocket');if(!b||!S)return;b.hidden=inW||!S.pocket.length;$('pkN').textContent=S.pocket.length}
 const pkName=g=>(g.o.k==='c'?(chCfg(g.o).name||CH[g.o.r].name):ITEM[g.o.r].name)+(g.car.length?` + ${g.car.length}`:'');
 const pkMini=g=>{const o=g.o,[w,h]=o.k==='c'?[320*(chCfg(o).size||1),460*(chCfg(o).size||1)]:[ITEM[o.r].w,ITEM[o.r].h];
- return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${o.k==='c'?person(chCfg(o)):ITEM[o.r].svg}</g></svg>`};
+ return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${o.k==='c'?person(chCfg(o)):ITEM[o.r].dyn?ITEM[o.r].dyn(o):ITEM[o.r].svg}</g></svg>`};
 function renderPocket(){const T=$('pTitle'),B=$('pbar'),Y=$('pBody');T.textContent='Mitgenommen';B.hidden=true;B.innerHTML='';
  Y.innerHTML=S.pocket.length?`<p class="sub">Tippe an, was hier ausgepackt werden soll.</p><div class="pgrid">${S.pocket.map((g,n)=>`<button class="tile" data-pk="${n}">${g.car.length?`<span class="pkn">+${g.car.length}</span>`:''}${pkMini(g)}<span>${pkName(g)}</span></button>`).join('')}</div>`
   :`<p class="sub">Die Tasche ist leer. Zieh beim Verschieben eine Figur oder Sache auf „Mitnehmen“ unten links. Dann kannst du sie in ein anderes Haus mitnehmen.</p>`}
@@ -488,7 +493,7 @@ function endPointer(e){
   if(p.moved){save();return}
   if(p.b){goBuilding(p.b);return}
   if(inW)return;
-  if(p.cand>=0)selectObj(p.cand);else if(p.door)toggleDoor(p.door);else if(sel>=0)deselect();else if(p.pic)openPic(p.pic);else if(p.fix)openFix(p.fix);else if(pMode==='pic'||pMode==='fix')closePanel();
+  if(p.gsp)openGameLv(p.gsp);else if(p.cand>=0)selectObj(p.cand);else if(p.door)toggleDoor(p.door);else if(sel>=0)deselect();else if(p.tfl)openTafel(p.tfl);else if(p.pic)openPic(p.pic);else if(p.fix)openFix(p.fix);else if(pMode==='pic'||pMode==='fix')closePanel();
   return}
  if(!drag||e.pointerId!==drag.pid)return;
  const d=drag;drag=null;const trash=d.moved&&overTrash(e),pocket=d.moved&&!d.spawn&&!trash&&overPocket(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');$('pocketT').classList.remove('on','hot');
@@ -679,6 +684,12 @@ function renderFix(){
  const P=FIXP[fixId];if(!P){closePanel();return}
  const K=FIXK[P.kind],cur=fixSt(fixId),[x,y,w,h]=P.vb,more=sameKind(fixId).length>1;
  $('pTitle').textContent=K.t+' ändern';$('pbar').hidden=true;$('pbar').innerHTML='';
+ const tile=(st,on,n)=>`<button class="tile fixt${on?' cur':''}" data-fx="${st}" aria-label="${n}"><svg viewBox="${x} ${y} ${w} ${h}" aria-hidden="true"><g class="bgs">${P.f(st)}</g></svg><span class="nm">${n}</span></button>`;
+ if(K.two){const[p,t]=PFL.dec(cur,P.p0??0);
+  $('pBody').innerHTML=`<p class="sub">${K.a} bleibt hier stehen. Such dir die Pflanze und den Topf aus.</p><div class="opt"><b>Pflanze</b></div><div class="pgrid">${PFL.PL.map(([n],k)=>tile(PFL.enc(k,t),k===p,n)).join('')}</div>`
+   +`<div class="opt"><b>Topf</b></div><div class="pgrid">${PFL.TP.map(([n],k)=>tile(PFL.enc(p,k),k===t,n)).join('')}</div>`
+   +(more?`<div class="chips" style="margin-top:12px"><button class="chip" data-fxall="1">Alle ${K.pl} hier genauso</button></div>`:'');
+  return}
  $('pBody').innerHTML=`<p class="sub">${K.a} bleibt fest stehen. Tippe an, wie ${K.pr} aussehen soll.</p><div class="pgrid">${K.st.map(([n],k)=>`<button class="tile fixt${k===cur?' cur':''}" data-fx="${k}" aria-label="${n}"><svg viewBox="${x} ${y} ${w} ${h}" aria-hidden="true"><g class="bgs">${P.f(k)}</g></svg><span class="nm">${n}</span></button>`).join('')}</div>`
   +(more&&K.pl?`<div class="chips" style="margin-top:12px"><button class="chip" data-fxall="1">Alle ${K.pl} hier genauso</button></div>`:'');
 }
@@ -869,6 +880,7 @@ if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('bFull').hidd
  $('bFull').onclick=()=>{closeMenu();try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl)}catch(e){}};
  document.addEventListener('fullscreenchange',()=>{$('fullT').textContent=fsOn()?'Bildschirm verkleinern':'Ganzer Bildschirm'})}
 addEventListener('keydown',e=>{
+ if(TAF.id)return;
  if($('modal').classList.contains('on')){if(e.key==='Escape')closeModal();return}
  if(SLOT==null)return;
  if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
