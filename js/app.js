@@ -2,17 +2,24 @@
 const $=i=>document.getElementById(i);
 
 /* ---------- Aufgaben ---------- */
-const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messN(k)),messN(k)],n];
+/* Unordnung pro Etage (MESS) und Sachen, die früher fest gemalt waren (ADD); Gruppen wie 'schuhe' zählen extra */
+const messF=k=>messN(k)+(ADD[k]||[]).filter(r=>r[6]===1).length;
+const messG=g=>Object.values(ADD).reduce((a,l)=>a+l.filter(r=>r[6]===g).length,0);
+const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messF(k)),messF(k)],n];
+const tidyG=(id,name,g,n)=>[id,name,s=>[Math.min((s.tidy||{})[g]||0,messG(g)),messG(g)],n];
 const TASKS=[
  ['t1','Stelle 3 Sachen auf',s=>[s.stats.placed,3],20],
  tidyT('a1','Räum das Wohnzimmer auf','haus:eg',30),
+ tidyG('a6','Stell die Schuhe im Flur ins Schuhregal','schuhe',30),
  ['t2','Zieh jemanden neu an',s=>[s.stats.dressed,1],20],
  ['t14','Tausche 3 Sachen gegen andere aus',s=>[s.stats.swapped,3],20],
  ['t3','Kauf etwas mit Sternen',s=>[s.stats.bought,1],20],
+ ['t16','Kauf 5 Sachen im Supermarkt',s=>[s.stats.shop||0,5],30],
  tidyT('a2','Räum das Kinderzimmer auf','haus:og1',40),
  tidyT('a3','Räum das Spielzimmer auf','haus:og2',40),
  tidyT('a4','Bring die Wäsche im Keller in den Wäschekorb','haus:keller',40),
  tidyT('a5','Räum das Klassenzimmer auf','schule:eg',50),
+ tidyT('a7','Räum die Umkleide im Modeladen auf','laden:og1',30),
  ['t4','Gewinne ein Spiel',s=>[s.stats.wins,1],20],
  ['t5','Habe 6 Figuren',s=>[s.own.c.length,6],60],
  ['t6','Stelle 20 Sachen in eine Etage',s=>[Math.max(0,...Object.values(s.scenes).map(a=>a.length)),20],60],
@@ -29,8 +36,8 @@ const TASKS=[
 /* ---------- Spielstand ---------- */
 function fresh(){
  return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
-  own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[]},
-  scenes:{},flags:{},tidy:{},stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0},claimed:[]};
+  own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
+  scenes:{},flags:{},tidy:{},wand:{},pics:{},stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0},claimed:[]};
 }
 function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
@@ -42,7 +49,7 @@ function save(soft){if(SLOT==null||!S)return;if(!soft)S.t=Date.now();lset(LK.slo
 function setCode(v){ELT={code:v?hcode(v):null,t:Date.now()};lset(LK.eltern,ELT);Sync.mark('eltern')}
 
 /* ---------- Besitz & Code ---------- */
-const OWNK={b:'b',f:'f',c:'c',i:'i',w:'w'};
+const OWNK={b:'b',f:'f',c:'c',i:'i',w:'w',t:'t'};
 const owned=(k,id)=>S.own[OWNK[k]].includes(id);
 const give=(k,id)=>{if(!owned(k,id))S.own[OWNK[k]].push(id)};
 const wardPrice=key=>{const[slot,v]=key.split(':');const e=WARD[slot].find(x=>x[0]===v);return e&&e[2]||0};
@@ -108,18 +115,37 @@ function panTo(x){
 /* ---------- Etagen ---------- */
 function enterFloor(key,quiet){
  inW=false;S.inW=false;GAME.classList.remove('inw');
- S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic')closePanel();
  if(!S.scenes[key])S.scenes[key]=(DEF[key]||[]).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
  if(MESS[key]&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
- $('bg').innerHTML=`<g class="bgs">${floorBg(key)}</g>`;
+ addStuff(key);
+ drawBg();
  renderObjs();
- setCam(S.cam[key]??0);
+ wRoom=-1;setCam(S.cam[key]??0);
  const b=bldOf(key),f=floorOf(key);
  $('placeT').textContent=`${b.name} · ${f.name}`;
  renderLift();
  if(!quiet){snd('door');save(1)}
  const left=S.scenes[key].filter(o=>o.m).length;
- if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb oder den Papierkorb.',3600),quiet?900:450)}
+ if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb, den Papierkorb oder das Schuhregal.',3600),quiet?900:450)}
+ else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast('Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und bezahl an der Kasse.',4200),quiet?900:450)}
+}
+function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic()}
+/* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
+function addStuff(key){
+ const sc=S.scenes[key];
+ if(ADD[key]&&!S.flags['add1:'+key]){S.flags['add1:'+key]=1;
+  ADD[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>{if(k==='i'&&!ITEM[r])return;const o={k,r,x,y,f,s};if(m)o.m=m;sc.push(o)})}
+ const sh=SHOP[key];if(!sh)return;
+ if(!S.flags['shop1:'+key]){S.flags['shop1:'+key]=1;
+  (sh.clear||[]).forEach(([x1,x2,y1,y2])=>sc.forEach(o=>{if(!o.p&&o.x>x1&&o.x<x2&&o.y>y1&&o.y<y2)o.y=Math.min(990,y2+40)}))}
+ restock(key);
+}
+/* leere Plätze im Regal wieder auffüllen (nur wenn dort nichts mehr steht) */
+function restock(key){
+ const sh=SHOP[key],sc=S.scenes[key];if(!sh||!sc)return 0;let n=0;
+ sh.list.forEach(([r,x,y],si)=>{if(sc.some(o=>o.sh===si)||sc.some(o=>Math.abs(o.x-x)<22&&Math.abs(o.y-y)<14))return;sc.push({k:'i',r,x,y,f:1,s:1,p:1,sh:si});n++});
+ return n;
 }
 function renderLift(){
  const b=bldOf(S.cur),i=b.floors.findIndex(f=>f.key===S.cur);
@@ -136,6 +162,7 @@ function renderDots(){
  if(inW){const mid=camX+VW/2;let cur=0,best=1e9;WL.forEach((l,k)=>{const d=Math.abs(l.x+l.w/2-mid);if(d<best){best=d;cur=k}});
   $('dots').innerHTML=WL.map((l,k)=>`<button data-w="${l.id}" aria-label="${BMAP[l.id].name}" class="${k===cur?'on':''}"></button>`).join('');return}
  const n=floorOf(S.cur).rooms.length,cur=clamp(Math.floor((camX+visW()/2)/1600),0,n-1);
+ if(pMode==='wand'&&cur!==wRoom&&Date.now()-wLock>700){wRoom=cur;renderPanel()}
  $('dots').innerHTML=n>1?floorOf(S.cur).rooms.map((r,k)=>`<button data-k="${k}" aria-label="Raum ${k+1}" class="${k===cur?'on':''}"></button>`).join(''):'';
 }
 $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w){const l=WLM[b.dataset.w];panTo(l.x+l.w/2-VW/2)}else panTo(+b.dataset.k*1600+800-visW()/2)});
@@ -173,12 +200,14 @@ let pickAnim=false;
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
  const full=isC?person(chCfg(o)):itemSvg(o);
- const body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
+ let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
+ if(o.p&&l!=='b')body+=ptag(o);
  let shd='',ol='';
  if(l!=='f'){shd=isC?pShadow(z):iShadow(it);
   if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"')}}
  return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${cls}" data-i="${i}" transform="${tf(o)}"><g class="shd">${shd}</g><g class="in spr">${ol}${body}</g></g>`;
 }
+const ptag=o=>`<g transform="scale(${o.f<0?-1:1} 1)">${R(-23,5,46,22,'#fff8ec',7)}<path d="${STAR(-10,16,7.5)}" fill="#ffd23f" style="stroke-width:2"/><text x="7" y="22.5" text-anchor="middle" font-size="15" font-weight="700" fill="#3b2622" font-family="Fredoka,sans-serif">${ITEM[o.r].price}</text></g>`;
 function renderObjs(){
  if(inW)return;
  const sc=scene(),fg=fgList(),k=depthKeys(sc,fg,zonesOf(sc)),list=[];
@@ -206,7 +235,9 @@ const mkG=html=>{const t=document.createElementNS('http://www.w3.org/2000/svg','
 function hop(i){$('objs').querySelectorAll(`g.o[data-i="${i}"]:not(.sel) .in`).forEach(g=>{g.classList.remove('hop');void g.getBBox();g.classList.add('hop')})}
 function selectObj(i){
  if(sel!==i&&(pMode==='swap'||pMode==='dress'))closePanel();
+ if(pMode==='pic')closePanel();
  sel=i;pickAnim=true;renderObjs();snd('lift');hideHint();
+ const o=scene()[i];if(o&&o.p&&!S.flags.shopHint){S.flags.shopHint=1;toast('Zieh es in den Einkaufswagen oder tipp nochmal drauf zum Kaufen.',3000)}
 }
 function deselect(){sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();renderObjs()}
 svg.addEventListener('pointerdown',e=>{
@@ -215,7 +246,7 @@ svg.addEventListener('pointerdown',e=>{
  try{svg.setPointerCapture(e.pointerId)}catch(_){}
  const g=inW?null:e.target.closest('g.o'),i=g?+g.dataset.i:-1;
  if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId};return}
- pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId};
+ pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null};
 });
 function startDrag(){
  const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
@@ -224,7 +255,8 @@ function startDrag(){
  d.car=carriedBy(d.i).map(j=>({j,x0:sc[j].x,y0:sc[j].y})).sort((a,b)=>order.indexOf(a.j)-order.indexOf(b.j));
  const ids=new Set([d.i,...d.car.map(c=>c.j)]);
  objs.querySelectorAll('g.o').forEach(g=>{if(ids.has(+g.dataset.i))g.remove()});
- if(o.m&&o.k==='i'){const want=ITEM[o.r].tidy;objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].box&&(!want||ITEM[q.r].box===want))g.classList.add('tgt')})}
+ if(o.k==='i'&&!o.p&&(o.m||ITEM[o.r].tidy)){const want=ITEM[o.r].tidy;objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].box&&(!want||ITEM[q.r].box===want))g.classList.add('tgt')})}
+ if(o.p||d.car.some(c=>sc[c.j].p))objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].till)g.classList.add('tgt')});
  d.v=itemVar(o);d.g=mkG(objHtml(o,d.i,'',' drg'));objs.appendChild(d.g);
  d.car.forEach(c=>{c.v=itemVar(sc[c.j]);c.g=mkG(objHtml(sc[c.j],c.j,'',' car'));objs.appendChild(c.g)});
  if(!edgeT)edgeT=requestAnimationFrame(edgePan);
@@ -267,12 +299,41 @@ function boxAt(e,i){
 function tidyObj(i,bx){
  const sc=scene(),o=sc[i];if(!o)return;
  sc.splice(i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
- S.tidy[S.cur]=(S.tidy[S.cur]||0)+1;S.stats.tidied=(S.stats.tidied||0)+1;
+ if(o.m){const g=o.m===1?S.cur:o.m;S.tidy[g]=(S.tidy[g]||0)+1}
+ S.stats.tidied=(S.stats.tidied||0)+1;
  const left=sc.filter(q=>q.m).length;
  renderObjs();renderCoins();save();
  if(bx>=0)hop(bx>i?bx-1:bx);
+ if(!o.m){snd('pop');toast(`Weggeräumt in ${BOXN[ITEM[o.r].tidy]||'die Kiste'}!`,1500);return}
  snd(left?'coin':'buy');
  toast(left?`Aufgeräumt! Noch ${left} ${left===1?'Sache':'Sachen'}.`:`${starIcon} Alles aufgeräumt! Hol dir deine Sterne bei den Aufgaben.`,left?1500:3200);
+}
+/* Kasse in der Nähe? */
+function tillAt(e,i){
+ const sc=scene(),o=sc[i],p=pt(e);let best=-1,bd=1e9;
+ sc.forEach((q,j)=>{if(j===i||q.k!=='i'||!ITEM[q.r].till)return;const b=ITEM[q.r],hw=b.w*q.s*.5+30,top=q.y-b.h*q.s-70,bot=q.y+40;
+  [p,{x:o.x,y:o.y}].forEach(t=>{if(Math.abs(t.x-q.x)<hw&&t.y>top&&t.y<bot){const dd=Math.abs(t.x-q.x);if(dd<bd){bd=dd;best=j}}})});
+ return best;
+}
+/* über den Einkaufswagen gezogen: hineinlegen */
+function intoCart(i){
+ const sc=scene(),o=sc[i];if(lay(o)!==2)return;
+ const zs=zonesOf(sc).filter(z=>z.t==='in'&&z.i!==i&&ITEM[sc[z.i].r].cart);
+ if(zs.some(z=>inZ(o,z)))return;
+ for(const z of zs)if(o.x>z.x1-36&&o.x<z.x2+36&&o.y>z.y1-70&&o.y<z.y2+80){o.x=clamp(o.x,z.x1+14,z.x2-14);o.y=clamp(o.y,z.y1+10,z.y2-4);return}
+}
+function backHome(i){const o=scene()[i],e=o&&SHOP[S.cur]?.list[o.sh];if(!e)return;o.x=e[1];o.y=e[2];o.f=1;o.s=1;o.r=o.r||e[0]}
+/* Waren kaufen: einmal bezahlen, dann gehört die Sorte dir und liegt auch im Inventar */
+function buyObjs(list,at){
+ const sc=scene(),need=[...new Set(list.map(j=>sc[j].r))].filter(id=>!owned('i',id)),cost=need.reduce((a,id)=>a+ITEM[id].price,0);
+ if(cost>S.coins){const m=cost-S.coins;snd('bad');toast(`Dir fehlen noch ${m} ${m===1?'Stern':'Sterne'}. Verdien welche bei den Spielen!`,2800);renderObjs();save();return false}
+ S.coins-=cost;need.forEach(id=>give('i',id));S.stats.bought+=need.length;S.stats.shop=(S.stats.shop||0)+need.length;
+ const name=list.length===1?ITEM[sc[list[0]].r].name:list.length+' Sachen';
+ list.forEach(j=>{delete sc[j].p;delete sc[j].sh});
+ restock(S.cur);renderObjs();renderCoins();save();if(at>=0)hop(at);snd(cost?'buy':'pop');
+ toast(cost?`${starIcon} ${name} gekauft! ${list.length===1?'Das':'Die'} findest du jetzt auch bei „Möbel“.`:`${name}: mitgenommen!`,2800);
+ if(pMode==='swap'&&sel>=0)renderPanel();
+ return true;
 }
 function endPointer(e){
  if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileDn=null;return}
@@ -280,20 +341,25 @@ function endPointer(e){
   if(p.moved){save();return}
   if(p.b){goBuilding(p.b);return}
   if(inW)return;
-  if(p.cand>=0)selectObj(p.cand);else if(sel>=0)deselect();
+  if(p.cand>=0)selectObj(p.cand);else if(sel>=0)deselect();else if(p.pic)openPic(p.pic);else if(pMode==='pic')closePanel();
   return}
  if(!drag||e.pointerId!==drag.pid)return;
- const d=drag;drag=null;GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');
+ const d=drag;drag=null;const trash=d.moved&&overTrash(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');
  if(!d.moved){openObjPanel(d.i);return}
  if(d.spawn)lastSpawn=Date.now();
- const sc=scene();
- if(sc[d.i]&&sc[d.i].m&&!d.spawn){const o=sc[d.i];
-  if(overTrash(e)){tidyObj(d.i,-1);return}
-  const bx=boxAt(e,d.i);
+ if(SHOP[S.cur])setTimeout(()=>{if(!drag&&restock(S.cur)){renderObjs();save()}},400);
+ const sc=scene(),o=sc[d.i];
+ if(o&&o.k==='i'&&!d.spawn&&!o.p&&(o.m||ITEM[o.r].tidy)){
+  if(o.m&&trash){tidyObj(d.i,-1);return}
+  const bx=trash?-1:boxAt(e,d.i);
   if(bx>=0){const want=ITEM[o.r].tidy,has=ITEM[sc[bx].r].box;
    if(!want||want===has){tidyObj(d.i,bx);return}
    o.y=clamp(Math.max(o.y,sc[bx].y+40),60,1000);snd('bad');toast(`Das gehört in ${BOXN[want]}!`,2200)}}
- const gone=overTrash(e)||(d.spawn&&overPanel(e));
+ if(o&&o.p&&trash){backHome(d.i);renderObjs();save();snd('pop');toast('Das gehört dem Laden. Zurück ins Regal!',2000);return}
+ if(o&&!trash&&!d.spawn){const tl=tillAt(e,d.i);
+  if(tl>=0){const list=[d.i,...d.car.map(c=>c.j)].filter(j=>sc[j]&&sc[j].p);if(list.length){buyObjs(list,tl);return}}
+  if(o.k==='i'&&!ITEM[o.r].cart)intoCart(d.i)}
+ const gone=trash||(d.spawn&&overPanel(e));
  if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});sc.splice(d.i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
  else if(d.spawn&&pMode&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
  renderObjs();save();
@@ -312,11 +378,13 @@ const ICO={
  small:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 11h6M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
  del:'<svg viewBox="0 0 24 24"><path d="M6 8h12l-1.2 12H7.2Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M4 6h16M10 6V3.5h4V6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
  rnd:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/></svg>',
+ left:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ right:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  reset:'<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function openPanel(m){pMode=m;GAME.classList.add('pon');$('panel').inert=false;renderPanel();updHud();renderDots();$('pBody').scrollTop=0}
-function closePanel(){if(!pMode)return;pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;updHud();renderDots()}
-function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i')}
+function closePanel(){if(!pMode)return;pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;if(picId){picId=null;markPic()}updHud();renderDots()}
+function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i');$('bWand').setAttribute('aria-pressed',pMode==='wand')}
 const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
  return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
 const famRep=f=>f.ids.find(id=>owned('i',id))||f.ids.slice().sort((a,b)=>ITEM[a].price-ITEM[b].price)[0];
@@ -331,7 +399,12 @@ function renderPanel(){
  if(pMode==='i'){T.textContent='Möbel & Sachen';B.hidden=false;
   B.innerHTML=Object.entries(CAT).map(([k,n])=>`<button class="chip" role="tab" data-cat="${k}" aria-selected="${k===invCat}">${n}</button>`).join('');
   Y.innerHTML=`<div class="pgrid">${FAML.filter(f=>f.cat===invCat).map(famTile).join('')}</div>`;return}
+ if(pMode==='wand'){renderWand();return}
+ if(pMode==='pic'){renderPic();return}
  const o=scene()[sel];if(!o){closePanel();return}
+ if(pMode==='swap'&&o.p){const it=ITEM[o.r],own=owned('i',o.r),f=FAM[it.fam];T.textContent=it.name;B.hidden=true;B.innerHTML='';
+  Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${starIcon}${it.price}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
+   +(f&&f.ids.length>1?`<p class="sub">Andere Sorte nehmen:</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r).replace(' lock','')).join('')}</div>`:'');return}
  if(pMode==='swap'){const f=FAM[ITEM[o.r].fam];T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
   Y.innerHTML=actsHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:`<p class="sub">Davon gibt es nur eins.</p>`);return}
  if(pMode==='dress')renderDress(o);
@@ -349,7 +422,7 @@ function placeNew(k,id,at){
 function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
 function tileTap(t){
  const k=t.dataset.k,id=t.dataset.id;
- if(pMode==='swap'){if(!owned('i',id)){openLock('i',id,()=>{closeModal();swapTo(id)});return}swapTo(id);return}
+ if(pMode==='swap'){const o=scene()[sel];if(o&&o.p){swapTo(id);return}if(!owned('i',id)){openLock('i',id,()=>{closeModal();swapTo(id)});return}swapTo(id);return}
  if(!owned(k,id)){openLock(k,id,()=>{closeModal();renderPanel();placeNew(k,id)});return}
  placeNew(k,id);
 }
@@ -358,6 +431,8 @@ function doAct(a){
  if(a==='flip')o.f*=-1;
  if(a==='big')o.s=Math.min(2.2,+(o.s+.15).toFixed(2));
  if(a==='small')o.s=Math.max(.4,+(o.s-.15).toFixed(2));
+ if(a==='buy'){buyObjs([sel],-1);return}
+ if(a==='home'||(a==='del'&&o.p)){backHome(sel);sel=-1;closePanel();snd('pop');renderObjs();save();return}
  if(a==='del'){if(o.m){tidyObj(sel,-1);return}scene().splice(sel,1);sel=-1;closePanel();snd('flip');renderObjs();save();return}
  if(a==='rnd'&&o.k==='c'){randomDress(o);if(!dressCounted){dressCounted=true;S.stats.dressed++}}
  if(a==='reset')o.o={};
@@ -367,14 +442,16 @@ $('panel').addEventListener('click',e=>{
  const c=e.target.closest('[data-cat]');if(c){invCat=c.dataset.cat;renderPanel();$('pBody').scrollTop=0;return}
  const t=e.target.closest('[data-tab]');if(t){dTab=t.dataset.tab;renderPanel();return}
  const a=e.target.closest('[data-a]');if(a){doAct(a.dataset.a);return}
+ if(pMode==='wand'||pMode==='pic'){wandClick(e);return}
  const tl=e.target.closest('.tile');if(tl){if(Date.now()-lastSpawn<600)return;tileTap(tl);return}
  if(pMode==='dress')dressClick(e);
 });
 $('pX').onclick=()=>closePanel();
 $('bChars').onclick=()=>{closeMenu();pMode==='c'?closePanel():openPanel('c')};
 $('bItems').onclick=()=>{closeMenu();pMode==='i'?closePanel():openPanel('i')};
+$('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){closePanel();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};
 /* Aus dem Inventar in den Raum ziehen */
-$('pBody').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
+$('pBody').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||!t.dataset.k||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
 function tileMove(e){
  const d=tileDn,dx=e.clientX-d.sx,dy=e.clientY-d.sy;
  if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){tileDn=null;return}
@@ -385,6 +462,69 @@ function tileMove(e){
   drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,spawn:true};
   startDrag();
  }
+}
+
+/* ---------- Wände, Böden und Bilder ändern ---------- */
+let wRoom=-1,wLock=0,picId=null;
+const RNAME={flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
+const roomName=r=>RNAME[r]||r[0].toUpperCase()+r.slice(1);
+const curRooms=()=>floorOf(S.cur).rooms;
+/* Kann man in diesem Raum Wand und Boden ändern? (einmal ausprobieren und merken) */
+const capC={};
+function wallCaps(r){
+ if(capC[r])return capC[r];
+ const kr=_rw,kw=_wov,kp=PICX.r;PICX.r='';let c={w:false,f:false,wall:'#f3e9d8'};
+ try{if(isIn(r)){_rw={};_wov=null;RM[r]();c.wall=_rw.wall||c.wall;_rw={};_wov={c:'#123457'};c.w=RM[r]().includes('#123457');_rw={};_wov={f:'teppich_lila'};c.f=RM[r]().includes('wp-teppich')}}catch(e){}
+ _rw=kr;_wov=kw;PICX.r=kp;return capC[r]=c;
+}
+const flPrevC={};
+const flPrev=k=>flPrevC[k]??=(()=>{const kr=_rw;_rw={};const s=FLOORS[k][1]();_rw=kr;return s})();
+function renderWand(){
+ const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),rooms=curRooms(),n=rooms.length;
+ if(wRoom<0||wRoom>=n)wRoom=clamp(Math.floor((camX+visW()/2)/1600),0,n-1);
+ const r=rooms[wRoom],cap=wallCaps(r),cur=S.wand[r]||{};
+ T.textContent='Wände & Boden';B.hidden=true;B.innerHTML='';
+ let h=`<div class="wnav"><button data-wr="-1" ${wRoom>0?'':'disabled'} aria-label="Raum davor">${ICO.left}</button><b>${roomName(r)}</b><button data-wr="1" ${wRoom<n-1?'':'disabled'} aria-label="Nächster Raum">${ICO.right}</button></div>`;
+ const tip='<p class="req">Tipp: Tippe ein Bild an der Wand an, dann kannst du es austauschen.</p>';
+ if(!cap.w&&!cap.f){Y.innerHTML=h+`<p class="sub">${isIn(r)?'Diesen Raum kann man nicht anmalen.':'Hier draußen gibt es keine Wände zum Anmalen.'}</p>`+tip;return}
+ if(cap.w){const base=cur.c||cap.wall;
+  h+=`<div class="opt"><b>Wandfarbe</b><div class="sw">${WALLC.map(([c,nm])=>`<button data-wc="${c}" style="background:${c}" aria-label="${nm}" aria-pressed="${cur.c===c}"></button>`).join('')}</div><b>Tapete</b></div>`
+   +`<div class="pgrid sm">${[['','Ohne',0],...Object.entries(WPAP).map(([k,[nm,pr]])=>[k,nm,pr])].map(([k,nm,pr])=>{const lk=pr&&!owned('t',k);return`<button class="tile pat${lk?' lock':''}${cur.p===k?' cur':''}" data-wp="${k}">${lk?`<span class="tag">${starIcon}${pr}</span>`:''}<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${base}"/>${k?`<rect width="120" height="120" fill="url(#wp-${k})"/>`:''}</svg><span>${nm}</span></button>`}).join('')}</div>`}
+ if(cap.f)h+=`<div class="opt"><b>Boden</b></div><div class="pgrid sm">${Object.entries(FLOORS).map(([k,[nm]])=>`<button class="tile pat${cur.f===k?' cur':''}" data-wf="${k}"><svg viewBox="630 660 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="bgs">${flPrev(k)}</g></svg><span>${nm}</span></button>`).join('')}</div>`;
+ h+=`<div class="chips" style="margin-top:12px"><button class="chip" data-wreset="1">${ICO.reset} Wie am Anfang</button></div>`+tip;
+ Y.innerHTML=h;
+}
+function setWand(ch){
+ const r=curRooms()[wRoom];if(!r)return;
+ if(ch===null)delete S.wand[r];
+ else{const w=Object.assign({},S.wand[r],ch);for(const k in w)if(w[k]===undefined)delete w[k];if(Object.keys(w).length)S.wand[r]=w;else delete S.wand[r]}
+ snd('pop');drawBg();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save();
+}
+const MOTS=['sun','heart','star','flower','tree','house','cat','dog','fish','boat','rainbow','fam','moon','mtn','planet','photo','note','abst','bfly','balloon','rocket','cake','dino','uni'];
+const KIDM=['sun','house','flower','rainbow','cat','fam','car','heart','star','fish','tree','boat'];
+const FRAMEC=['#a5683f','#8a5a3b','#e8b93a','#f2f2ee','#3b3f46','#e05a47','#ff8fa3','#f49ac1','#9b7ad8','#4fa3e0','#5ec7c2','#8cc96b'];
+function openPic(id){picId=id;if(sel>=0)deselect();openPanel('pic');markPic()}
+function markPic(){const g=$('bg');g.querySelectorAll('.pic.on').forEach(e=>e.classList.remove('on'));if(pMode==='pic'&&picId)g.querySelectorAll(`.pic[data-p="${picId}"]`).forEach(e=>e.classList.add('on'))}
+function renderPic(){
+ const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),el=$('bg').querySelector(`.pic[data-p="${picId}"]`);if(!el){closePanel();return}
+ const t=el.dataset.t,cur=S.pics[picId]||{},kid=t==='k';
+ T.textContent=kid?'Kinderbild aussuchen':'Bild aussuchen';B.hidden=true;B.innerHTML='';
+ const tile=m=>`<button class="tile pat${cur.m===m?' cur':''}" data-pm="${m}" aria-label="Bild ${m}"><svg viewBox="${kid?'-36 -30 72 60':'-50 -50 100 100'}" aria-hidden="true">${kid?DET._kid(m):`<rect x="-50" y="-50" width="100" height="100" fill="${DET._pb[m]||'#fff8ec'}"/>${DET._mot(m,42,42)}`}</svg></button>`;
+ Y.innerHTML=`<p class="sub">Tippe ein Bild an, dann hängt es an der Wand.</p><div class="pgrid sm">${(kid?KIDM:MOTS).map(tile).join('')}</div>`
+  +(kid?'':`<div class="opt"><b>Rahmen</b><div class="sw">${FRAMEC.map(c=>`<button data-pc="${c}" style="background:${c}" aria-label="Rahmenfarbe" aria-pressed="${cur.c===c}"></button>`).join('')}</div></div>`)
+  +`<div class="chips" style="margin-top:12px"><button class="chip" data-preset="1">${ICO.reset} Wie am Anfang</button></div>`;
+}
+function setPic(ch){if(!picId)return;if(ch===null)delete S.pics[picId];else S.pics[picId]=Object.assign({},S.pics[picId],ch);snd('pop');drawBg();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save()}
+function wandClick(e){
+ const q=sel=>e.target.closest(sel);let b;
+ if(b=q('[data-wr]')){wRoom=clamp(wRoom+(+b.dataset.wr),0,curRooms().length-1);wLock=Date.now();panTo(wRoom*1600+800-visW()/2);renderPanel();snd('pop');return}
+ if(b=q('[data-wc]')){setWand({c:b.dataset.wc});return}
+ if(b=q('[data-wp]')){const k=b.dataset.wp,pr=k?WPAP[k][1]:0;if(pr&&!owned('t',k)){openLock('t',k,()=>{closeModal();setWand({p:k})});return}setWand({p:k});return}
+ if(b=q('[data-wf]')){setWand({f:b.dataset.wf});return}
+ if(q('[data-wreset]')){setWand(null);return}
+ if(b=q('[data-pm]')){setPic({m:b.dataset.pm});return}
+ if(b=q('[data-pc]')){setPic({c:b.dataset.pc});return}
+ if(q('[data-preset]'))setPic(null);
 }
 
 /* ---------- Anziehen (im Inventar rechts) ---------- */
@@ -465,6 +605,7 @@ function openHouse(id){
 function lockInfo(k,id){
  if(k==='b')return{name:BMAP[id].name,pic:bldPic(id),price:0};
  if(k==='f'){const f=floorOf(id),b=bldOf(id);return{name:`${b.name}: ${f.name}`,pic:`<svg viewBox="0 0 ${floorW(id)} 1000" preserveAspectRatio="xMidYMid slice"><g class="bgs">${floorPic(id)}</g></svg>`,price:0}}
+ if(k==='t'){const[nm,pr]=WPAP[id];return{name:`Tapete „${nm}“`,pic:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#9cc6e6"/><rect width="120" height="120" fill="url(#wp-${id})"/></svg>`,price:pr}}
  if(k==='w'){const[slot,v]=id.split(':');const demo=Object.assign({},CH.mia,{[slot]:v});return{name:wardName(id),pic:`<svg viewBox="${view(320,460)}"><g class="spr">${person(demo)}</g></svg>`,price:wardPrice(id)}}
  const d=k==='c'?CH[id]:ITEM[id];return{name:d.name,pic:mini(k,id),price:d.price};
 }
@@ -488,7 +629,7 @@ function unlockNow(k,id){
  snd('buy');save();if(pMode)renderPanel();renderCoins();
 }
 function openLock(k,id,after){
- const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w',rich=S.coins>=info.price;
+ const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w'||k==='t',rich=S.coins>=info.price;
  const msg=k==='b'?'Dieses Haus ist noch zu. Lern fleißig oder schreib eine gute Note, dann bekommst du den Code!':k==='f'?'Diese Etage ist noch verschlossen. Nach dem Lernen gibt es den Code dafür!':'';
  openModal(`<div class="buy">${info.pic}<div><h2>${info.name}</h2>
   ${star?`<p class="big" style="display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700">${starIcon} ${info.price}</p>${rich?'<button class="btn go" id="doBuy">Mit Sternen kaufen</button>':`<p>Dir fehlen noch ${info.price-S.coins} Sterne. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}<p class="req" style="margin-top:14px">Oder mit dem Eltern-Code freischalten:</p>`:`<p>${msg}</p>`}
@@ -523,7 +664,7 @@ function parentPanel(){
   <h3>Häuser und Etagen</h3>
   ${BUILD.map(b=>`<div class="pblock"><b>${b.name}</b><div class="chips">${row('b',b.id,'Haus')}${b.floors.map(f=>row('f',f.key,f.name)).join('')}</div></div>`).join('')}
   <h3>Sterne schenken</h3><div class="chips"><button class="chip" data-gift="25">+25 Sterne</button><button class="chip" data-gift="100">+100 Sterne</button><button class="chip" data-gift="500">+500 Sterne</button></div>
-  <h3>Alles auf einmal</h3><div class="chips"><button class="chip" data-all="c">Alle Figuren</button><button class="chip" data-all="i">Alle Sachen</button><button class="chip" data-all="w">Alle Kleider</button></div>
+  <h3>Alles auf einmal</h3><div class="chips"><button class="chip" data-all="c">Alle Figuren</button><button class="chip" data-all="i">Alle Sachen</button><button class="chip" data-all="w">Alle Kleider</button><button class="chip" data-all="t">Alle Tapeten</button></div>
   <h3>Code und Geräte</h3><div class="chips"><button class="chip" id="newCode">Code ändern</button>${window.claude?.use?'':'<button class="chip" id="pSync">Geräte verbinden</button>'}</div>`,1);
  $('mb').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const k=b.dataset.k,id=b.dataset.id;
@@ -533,7 +674,7 @@ function parentPanel(){
    else unlockNow(k,id);
    if(!inW)renderLift();save();parentPanel();return}
   if(b.dataset.gift){addCoins(+b.dataset.gift);snd('coin');toast(`${starIcon} +${b.dataset.gift}`);return}
-  if(b.dataset.all){const k=b.dataset.all;if(k==='c')Object.keys(CH).forEach(id=>give('c',id));if(k==='i')IT.forEach(a=>give('i',a[0]));if(k==='w')Object.keys(WARD).forEach(sl=>WARD[sl].forEach(x=>x[2]&&give('w',sl+':'+x[0])));save();if(pMode)renderPanel();snd('buy');toast('Freigeschaltet!');return}
+  if(b.dataset.all){const k=b.dataset.all;if(k==='c')Object.keys(CH).forEach(id=>give('c',id));if(k==='i')IT.forEach(a=>give('i',a[0]));if(k==='w')Object.keys(WARD).forEach(sl=>WARD[sl].forEach(x=>x[2]&&give('w',sl+':'+x[0])));if(k==='t')Object.keys(WPAP).forEach(id=>give('t',id));save();if(pMode)renderPanel();snd('buy');toast('Freigeschaltet!');return}
   if(b.id==='newCode'){codeSetup(()=>{parentPanel();toast('Neuer Code gespeichert')});return}
   if(b.id==='pSync')openSync()};
 }
