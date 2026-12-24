@@ -37,11 +37,12 @@ const TASKS=[
 function fresh(){
  return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
   own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
-  scenes:{},flags:{},tidy:{},wand:{},pics:{},stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0},claimed:[]};
+  scenes:{},flags:{},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0},claimed:[]};
 }
 function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
- for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]));return s}
+ for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]));
+ s.pocket=(s.pocket||[]).filter(g=>g&&g.o&&(g.o.k==='c'?CH[g.o.r]:ITEM[g.o.r])).map(g=>(g.car=(g.car||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r])),g));return s}
 let S,SLOT=null,sel=-1,G=null;
 let ELT=lget(LK.eltern)||{code:null,t:0},LOCK=lget(LK.sperre)||{fails:0,until:0};
 /* soft = nur Kamera oder Etage gewechselt: wird gemerkt, zählt aber nicht als Änderung zum Abgleichen */
@@ -64,7 +65,12 @@ const miniC={};
 const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
 /* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
 const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
-const itemSvg=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);return l==='b'?(v?it.svgBL:it.svgB):l==='f'?(v?it.svgFL:it.svgF):(v?it.svgL:it.svg)};
+const itemSvg=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
+ if(o.on&&it.svgBo)return l==='b'?(v?it.svgBLo:it.svgBo):l==='f'?(v?it.svgFLo:it.svgFo):(v?it.svgLo:it.svgo);
+ return l==='b'?(v?it.svgBL:it.svgB):l==='f'?(v?it.svgFL:it.svgF):(v?it.svgL:it.svg)};
+/* feste Kennung für Verbindungen (sitzt auf, hält in der Hand) */
+const oid=o=>o.id||(o.id=TR.uid());
+const byId=(sc,id)=>id?sc.findIndex(q=>q.id===id):-1;
 const tf=o=>`translate(${o.x.toFixed(0)} ${o.y.toFixed(0)}) scale(${(o.f*o.s).toFixed(2)} ${o.s.toFixed(2)})`;
 const scene=()=>S.scenes[S.cur];
 const bldOf=key=>BMAP[key.split(':')[0]];
@@ -84,13 +90,13 @@ function addCoins(n){S.coins+=n;renderCoins();save()}
 /* ---------- Vollbild-Kamera ----------
    Die Spielfläche ist immer 1000 hoch; wie breit man sieht, hängt vom Bildschirm ab. */
 const svg=$('stage'),GAME=$('game');
-let camX=0,inW=false,wkDir=1,wkT,VW=1600;
+let camX=0,inW=false,wkDir=1,wkT,VW=1600,SPX=1;
 const curW=()=>inW?WW:floorW(S.cur);
 const camRange=()=>{const W=curW();return W>=VW?[0,W-VW]:[(W-VW)/2,(W-VW)/2]};
 const svgPx=()=>svg.getBoundingClientRect().width||1;
 const panelPx=()=>GAME.classList.contains('pon')&&!inW?$('panel').offsetWidth+14:0;
 const visW=()=>VW*Math.max(.25,1-panelPx()/svgPx());
-function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0)VW=1000*r.width/r.height;if(S)setCam(camX)}
+function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0){VW=1000*r.width/r.height;SPX=1000/r.height}if(S)setCam(camX)}
 function setCam(x,saveIt){
  const[a,b]=camRange(),old=camX;camX=clamp(x,a,b);
  svg.setAttribute('viewBox',`${camX.toFixed(1)} 0 ${VW.toFixed(1)} 1000`);
@@ -115,7 +121,7 @@ function panTo(x){
 /* ---------- Etagen ---------- */
 function enterFloor(key,quiet){
  inW=false;S.inW=false;GAME.classList.remove('inw');
- S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic')closePanel();
+ S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic'||pMode==='fix')closePanel();
  if(!S.scenes[key])S.scenes[key]=(DEF[key]||[]).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
  if(MESS[key]&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
  addStuff(key);
@@ -130,7 +136,7 @@ function enterFloor(key,quiet){
  if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb, den Papierkorb oder das Schuhregal.',3600),quiet?900:450)}
  else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast('Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und bezahl an der Kasse.',4200),quiet?900:450)}
 }
-function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic()}
+function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix()}
 /* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
 function addStuff(key){
  const sc=S.scenes[key];
@@ -139,6 +145,8 @@ function addStuff(key){
  const sh=SHOP[key];if(!sh)return;
  if(!S.flags['shop1:'+key]){S.flags['shop1:'+key]=1;
   (sh.clear||[]).forEach(([x1,x2,y1,y2])=>sc.forEach(o=>{if(!o.p&&o.x>x1&&o.x<x2&&o.y>y1&&o.y<y2)o.y=Math.min(990,y2+40)}))}
+ if(sh.clear2&&!S.flags['shop2:'+key]){S.flags['shop2:'+key]=1;
+  sh.clear2.forEach(([x1,x2,y1,y2])=>sc.forEach(o=>{if(!o.p&&o.x>x1&&o.x<x2&&o.y>y1&&o.y<y2)o.y=Math.min(990,y2+40)}))}
  restock(key);
 }
 /* leere Plätze im Regal wieder auffüllen (nur wenn dort nichts mehr steht) */
@@ -176,45 +184,91 @@ const lay=o=>o.k==='i'?(ITEM[o.r].flat?0:ITEM[o.r].hang?1:2):2;
 function zonesOf(sc){
  const zones=[];
  sc.forEach((p,i)=>{if(p.k!=='i')return;const it=ITEM[p.r];
-  const mk=(a,b,y1,y2,t)=>{const xa=p.x+p.f*p.s*a,xb=p.x+p.f*p.s*b;zones.push({i,t,x1:Math.min(xa,xb),x2:Math.max(xa,xb),y1:p.y+y1*p.s,y2:p.y+y2*p.s})};
-  if(it.inR){const[a,b,y1,y2]=it.inR;mk(a,b,y1,y2,'in')}
+  const mk=(a,b,y1,y2,t,nc)=>{const xa=p.x+p.f*p.s*a,xb=p.x+p.f*p.s*b;zones.push({i,t,nc,x1:Math.min(xa,xb),x2:Math.max(xa,xb),y1:p.y+y1*p.s,y2:p.y+y2*p.s})};
+  if(it.inR){const[a,b,y1,y2]=it.inR;mk(a,b,y1,y2,'in',!!(it.cab||it.shelves||it.bag))}
   if(it.sf){const[a,b,y0,d]=it.sf,w=A3*d;mk(a-w,b+w,y0-B3*d-8,y0+14,'on')}});
  return zones;
 }
 const inZ=(o,z)=>o.x>z.x1&&o.x<z.x2&&o.y>z.y1&&o.y<z.y2;
+/* wer in der Hand gehalten wird oder sitzt, gehört zu Figur bzw. Sitz; Figuren passen nicht in Schränke und Tüten */
+const inZo=(o,z)=>!o.hb&&!o.sit&&!(z.nc&&o.k==='c')&&inZ(o,z);
 /* Tiefe: weiter hinten = früher gemalt; was auf oder in etwas steht, kommt danach */
-function depthKeys(sc,fg,zones){
- const k=sc.map(o=>lay(o)*1e5+o.y);
- sc.forEach((o,i)=>{if(lay(o)!==2)return;for(const p of fg)if(p.top!==false&&o.x>p.x1+p.ox&&o.x<p.x2+p.ox&&o.y>p.yt-p.d-34&&o.y<p.yt+14){k[i]=2e5+p.yb+.5;break}});
- for(let n=0;n<3;n++)sc.forEach((o,i)=>{if(lay(o)!==2)return;const z=zones.find(z=>z.i!==i&&inZ(o,z));if(z)k[i]=Math.max(k[i],k[z.i]+(z.t==='in'?.001:.003))});
+function depthKeys(sc,fg,zones,par=[]){
+ const k=sc.map(o=>lay(o)*1e5+o.y),onFg=sc.map(()=>false);
+ sc.forEach((o,i)=>{if(lay(o)!==2||o.hb||o.sit)return;for(const p of fg)if(p.top!==false&&o.x>p.x1+p.ox&&o.x<p.x2+p.ox&&o.y>p.yt-p.d-34&&o.y<p.yt+14){k[i]=2e5+p.yb+.5+o.y*1e-4;onFg[i]=true;break}});
+ for(let n=0;n<3;n++){
+  /* steht es in mehreren Bereichen (Apfel in der Tüte vor der Badewanne), zählt das vorderste */
+  sc.forEach((o,i)=>{par[i]=-1;if(lay(o)!==2)return;let m=-1;for(const z of zones)if(z.i!==i&&inZo(o,z)&&(!onFg[i]||onFg[z.i])){const v=k[z.i]+(z.t==='in'?.001:.003);if(v>m){m=v;par[i]=z.i}}if(m>k[i])k[i]=m});
+  /* Sitzende vor dem Sitz, Gehaltenes direkt vor der Figur */
+  sc.forEach((o,i)=>{if(o.sit){const j=byId(sc,o.sit);if(j>=0)k[i]=Math.max(k[i],k[j]+.004)}if(o.hb){const j=byId(sc,o.hb);if(j>=0)k[i]=k[j]+.0005}});
+ }
  return k;
 }
 /* Was oben drauf steht oder drin liegt, wandert beim Verschieben mit */
 function carriedBy(i){
- const sc=scene(),zones=zonesOf(sc),out=[];
- const add=p=>zones.filter(z=>z.i===p).forEach(z=>sc.forEach((o,j)=>{if(j===i||out.includes(j)||lay(o)!==2||!inZ(o,z))return;out.push(j);add(j)}));
- if(lay(sc[i])===2)add(i);
+ const sc=scene(),par=[],out=[];depthKeys(sc,fgList(),zonesOf(sc),par);
+ const add=p=>{const id=sc[p].id;sc.forEach((o,j)=>{if(j===i||out.includes(j))return;if(par[j]===p||(id&&(o.sit===id||o.hb===id))){out.push(j);add(j)}})};
+ if(sc[i]&&lay(sc[i])>0)add(i);
  return out;
 }
+/* ein Ding samt allem, was darauf, darin oder in seiner Hand ist, verschieben */
+function moveObj(j,dx,dy){const sc=scene(),W=floorW(S.cur);if(!sc[j]||(!dx&&!dy))return;[j,...carriedBy(j)].forEach(q=>{sc[q].x=clamp(sc[q].x+dx,0,W);sc[q].y=clamp(sc[q].y+dy,60,1000)})}
+/* gehaltene Sachen an die Hände der Figur hängen */
+function snapHeld(ci){const sc=scene(),c=sc[ci];if(!c||c.k!=='c'||!c.id)return;const z=chCfg(c).size||1;
+ sc.forEach((o,j)=>{if(o.hb!==c.id)return;const h=TR.hand(c,z,o.hk||1);moveObj(j,h.x-o.x,h.y+TR.grip(o.r)*o.s-o.y)})}
+/* Sitzende wieder auf ihren Platz setzen (nach Spiegeln, Größer, Kleiner) */
+function snapSit(ci){const sc=scene(),c=sc[ci];if(!c||!c.sit)return;const j=byId(sc,c.sit),q=sc[j];if(!q){delete c.sit;return}
+ const st=TR.seats(q)[c.seat||0];if(!st){delete c.sit;return}const z=(chCfg(c).size||1)*c.s;moveObj(ci,st.x-c.x,st.y+TR.SITY*z-c.y)}
+function snapSitters(j){const sc=scene(),q=sc[j];if(!q||!q.id)return;sc.forEach((c,ci)=>{if(c.sit===q.id){snapSit(ci);snapHeld(ci)}})}
+/* bevor etwas aus dem Raum verschwindet: Sitzende stehen auf, Gehaltenes fällt auf den Boden */
+function unlinkAt(i,floorY){const sc=scene(),o=sc[i];if(!o||!o.id)return;
+ sc.forEach((q,j)=>{if(q.sit===o.id){delete q.sit;delete q.seat;moveObj(j,0,Math.min(1000,o.y+30)-q.y)}
+  if(q.hb===o.id){delete q.hb;delete q.hk;moveObj(j,0,Math.min(1000,(floorY??o.y)+8)-q.y)}})}
 let pickAnim=false;
+const HOLD={},HANDS={};
+/* Figur mit Sitzhaltung und Armen, die etwas tragen */
+const pcfg=o=>{const c=chCfg(o);if(o.sit)c.pose='sit';const h=o.id&&HOLD[o.id];if(h)c.hold=h;return c};
+function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)delete HANDS[k];
+ sc.forEach(o=>{if(o.sit&&byId(sc,o.sit)<0){delete o.sit;delete o.seat}
+  if(!o.hb)return;const c=sc.find(q=>q.id===o.hb&&q.k==='c');if(!c){delete o.hb;delete o.hk;return}
+  const g=chCfg(c);(HOLD[c.id]=HOLD[c.id]||[]).push(o.hk||1);HANDS[o.id]={skin:g.skin,r:14*(g.size||1)*c.s}})}
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
- const full=isC?person(chCfg(o)):itemSvg(o);
+ const full=isC?person(pcfg(o)):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(o.p&&l!=='b')body+=ptag(o);
- let shd='',ol='';
- if(l!=='f'){shd=isC?pShadow(z):iShadow(it);
-  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"')}}
- return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${cls}" data-i="${i}" transform="${tf(o)}"><g class="shd">${shd}</g><g class="in spr">${ol}${body}</g></g>`;
+ if(o.hb&&l!=='b'&&HANDS[o.id]){const h=HANDS[o.id],y=-TR.grip(o.r),r=h.r/o.s;body+=`<g pointer-events="none">${C(0,y,f1(r),h.skin)+E(f1(-r*.3),f1(y-r*.3),f1(r*.36),f1(r*.28),lt(h.skin,.3),N)}</g>`}
+ const fx=isC?null:FX.parts(o);let fb='',ff='',fc=isC?' fxb-br':'';
+ if(fx){if(l!=='f'&&fx.back)fb=`<g pointer-events="none">${fx.back}</g>`;if(l!=='b'&&fx.front)ff=`<g pointer-events="none">${fx.front}</g>`;fc=fx.cls;if(fx.dim)body=`<g filter="url(#fxOff)">${body}</g>`}
+ let shd='',ol='',xb='';
+ if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
+  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p)xb=xbtn(o,it,z)}}
+ return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${TR.anim===o?' opn':''}${cls}" data-i="${i}" transform="${tf(o)}" style="--d:-${(i*.731%4.2).toFixed(2)}s"><g class="shd">${shd}</g><g class="in spr"><g class="fxb${fc}">${fb}${ol}${body}${ff}</g>${xb}</g></g>`;
 }
-const ptag=o=>`<g transform="scale(${o.f<0?-1:1} 1)">${R(-23,5,46,22,'#fff8ec',7)}<path d="${STAR(-10,16,7.5)}" fill="#ffd23f" style="stroke-width:2"/><text x="7" y="22.5" text-anchor="middle" font-size="15" font-weight="700" fill="#3b2622" font-family="Fredoka,sans-serif">${ITEM[o.r].price}</text></g>`;
+/* Knopf „Aussehen ändern“ an der ausgewählten Sache (immer gleich groß auf dem Bildschirm) */
+function xbtn(o,it,z){
+ const isC=!it,h=isC?330*z:it.h,w=isC?170*z:it.w,k=23*SPX/24;
+ const bx=w*.5*o.f,by=isC?-h*.95:it.hang?-Math.min(h*.42,150):-h*.95;
+ const icon=isC?`<path d="M-9 -13l-9 5l3 8l5 -2v15h20v-15l5 2l3 -8l-9 -5q-4 5 -9 0Z" fill="#ff8fa3" style="stroke-width:2.6"/>`
+  :`<path d="M1 -15c-10 0 -17 7 -17 15s7 15 16 15c4 0 5 -3 3 -6c-2 -3 0 -6 4 -6h4c5 0 7 -3 7 -6c0 -7 -7 -12 -17 -12Z" fill="#f4d7a1" style="stroke-width:2.6"/>`+[[-8,-3,'#ff5d73'],[-1,-9,'#ffd23f'],[7,-7,'#4fa3e0'],[-7,6,'#8cc96b']].map(([x,y,c])=>`<circle class="n" cx="${x}" cy="${y}" r="3.4" fill="${c}"/>`).join('');
+ return`<g class="xb" transform="translate(${bx.toFixed(0)} ${by.toFixed(0)}) scale(${(k*o.f/o.s).toFixed(3)} ${(k/o.s).toFixed(3)})"><circle class="n" r="36" fill="#fff" opacity="0"/><circle r="24" fill="#fff8ec" style="stroke-width:4"/>${icon}</g>`;
+}
+function fgHtml(p){const svg=p.dyn?p.dyn():p.svg,on=p.fix&&pMode==='fix'&&fixId===p.fix;
+ return`<g class="bgs fgp${p.fix?' fix':''}${on?' on':''}${p.door?' door':''}"${p.fix||p.door?'':' pointer-events="none"'}${p.fix?` data-x="${p.fix}"`:''}${p.door?` data-d="${p.door}"`:''} transform="translate(${p.ox} 0)">${svg}</g>`}
+/* Glastüren (Kühlregal): offen oder zu, nur solange das Spiel läuft */
+const DOORS=new Set();let doorAnim=null;
+function toggleDoor(id){if(DOORS.has(id))DOORS.delete(id);else DOORS.add(id);doorAnim=id;snd('door');if(sel>=0)sel=-1;renderObjs()}
+const ptag=o=>{const pr=ITEM[o.r].price;return`<g transform="scale(${o.f<0?-1:1} 1)">${pr?`${R(-23,5,46,22,'#fff8ec',7)}<path d="${STAR(-10,16,7.5)}" fill="#ffd23f" style="stroke-width:2"/><text x="7" y="22.5" text-anchor="middle" font-size="15" font-weight="700" fill="#3b2622" font-family="Fredoka,sans-serif">${pr}</text>`:`${R(-30,5,60,22,'#e9f7d8',7)}<text x="0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6b3a" font-family="Fredoka,sans-serif">gratis</text>`}</g>`};
 function renderObjs(){
+ updPocket();
  if(inW)return;
- const sc=scene(),fg=fgList(),k=depthKeys(sc,fg,zonesOf(sc)),list=[];
+ const sc=scene();linkMaps(sc);
+ const fg=fgList(),k=depthKeys(sc,fg,zonesOf(sc)),list=[];
  sc.forEach((o,i)=>{const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
  fg.forEach(p=>list.push({p,k:2e5+p.yb}));
  list.sort((a,b)=>a.k-b.k);
- $('objs').innerHTML=list.map(e=>e.p?`<g class="bgs fgp" pointer-events="none" transform="translate(${e.p.ox} 0)">${e.p.svg}</g>`:objHtml(sc[e.i],e.i,e.l)).join('');
+ $('objs').innerHTML=list.map(e=>e.p?fgHtml(e.p):objHtml(sc[e.i],e.i,e.l)).join('');
+ doorAnim=null;TR.anim=null;
  pickAnim=false;
 }
 function renderCoins(){
@@ -229,28 +283,36 @@ function renderCoins(){
    Nochmal tippen: Austausch-Inventar. Woanders hintippen: wieder absetzen. */
 let drag=null,pan=null,tileDn=null,lastSpawn=0,edgeT=null;
 const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+const overPocket=e=>{const r=$('pocketT').getBoundingClientRect();return r.width>0&&e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10};
 const overTrash=e=>{const r=$('trash').getBoundingClientRect();return e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10};
 const overPanel=e=>{if(!GAME.classList.contains('pon'))return false;const r=$('panel').getBoundingClientRect();return e.clientX>r.left&&e.clientY>r.top&&e.clientY<r.bottom};
 const mkG=html=>{const t=document.createElementNS('http://www.w3.org/2000/svg','g');t.innerHTML=html;return t.firstElementChild};
 function hop(i){$('objs').querySelectorAll(`g.o[data-i="${i}"]:not(.sel) .in`).forEach(g=>{g.classList.remove('hop');void g.getBBox();g.classList.add('hop')})}
 function selectObj(i){
  if(sel!==i&&(pMode==='swap'||pMode==='dress'))closePanel();
- if(pMode==='pic')closePanel();
- sel=i;pickAnim=true;renderObjs();snd('lift');hideHint();
- const o=scene()[i];if(o&&o.p&&!S.flags.shopHint){S.flags.shopHint=1;toast('Zieh es in den Einkaufswagen oder tipp nochmal drauf zum Kaufen.',3000)}
+ if(pMode==='pic'||pMode==='fix')closePanel();
+ const o=scene()[i],r=o&&o.k==='i'&&!o.p?FX.use(o):0;
+ if(r&&o.on&&ITEM[o.r].cab)TR.anim=o;
+ sel=i;pickAnim=true;renderObjs();if(!r)snd('lift');else if(r===2)save();hideHint();
+ if(o&&o.p&&!S.flags.shopHint){S.flags.shopHint=1;toast('Zieh es in den Einkaufswagen oder tipp nochmal drauf zum Kaufen.',3000)}
+ else if(r&&!S.flags.xbHint){S.flags.xbHint=1;save();toast('Tipp nochmal drauf zum Spielen. Mit der Farbpalette änderst du das Aussehen.',3400)}
 }
+/* Antippen der ausgewählten Sache: Licht, Musik, Geräte, Tiere … */
+function tapAct(i){const o=scene()[i];if(!o||o.k!=='i'||o.p)return false;const r=FX.use(o);if(!r)return false;if(o.on&&ITEM[o.r].cab)TR.anim=o;renderObjs();if(r===2)save();return true}
+const objMid=o=>({x:o.x,y:o.y-(o.k==='c'?150*(chCfg(o).size||1):ITEM[o.r].h*.5)*o.s});
 function deselect(){sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();renderObjs()}
 svg.addEventListener('pointerdown',e=>{
  if(drag||pan||e.button>0)return;
  cancelAnimationFrame(anim);closeMenu();
  try{svg.setPointerCapture(e.pointerId)}catch(_){}
  const g=inW?null:e.target.closest('g.o'),i=g?+g.dataset.i:-1;
- if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId};return}
- pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null};
+ if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb')};return}
+ pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
 });
 function startDrag(){
  const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
- d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');hideHint();
+ d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');if(!d.spawn)$('pocketT').classList.add('on');hideHint();
+ if(o.hb){delete o.hb;delete o.hk}if(o.sit){delete o.sit;delete o.seat}
  const order=[...objs.querySelectorAll('g.o')].map(g=>+g.dataset.i);
  d.car=carriedBy(d.i).map(j=>({j,x0:sc[j].x,y0:sc[j].y})).sort((a,b)=>order.indexOf(a.j)-order.indexOf(b.j));
  const ids=new Set([d.i,...d.car.map(c=>c.j)]);
@@ -286,7 +348,7 @@ addEventListener('pointermove',e=>{
  const o=scene()[drag.i],p=pt(e);
  o.x=clamp(p.x+drag.dx,0,floorW(S.cur));o.y=clamp(p.y+drag.dy,60,1000);
  placeDragged();
- $('trash').classList.toggle('hot',overTrash(e));
+ $('trash').classList.toggle('hot',overTrash(e));$('pocketT').classList.toggle('hot',!drag.spawn&&overPocket(e));
 });
 /* ---------- Aufräumen ----------
    Unordnung (o.m) kommt in die passende Kiste, in den Mülleimer oder mit "Wegräumen" weg. */
@@ -298,12 +360,14 @@ function boxAt(e,i){
 }
 function tidyObj(i,bx){
  const sc=scene(),o=sc[i];if(!o)return;
- sc.splice(i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ unlinkAt(i);sc.splice(i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
  if(o.m){const g=o.m===1?S.cur:o.m;S.tidy[g]=(S.tidy[g]||0)+1}
  S.stats.tidied=(S.stats.tidied||0)+1;
  const left=sc.filter(q=>q.m).length;
  renderObjs();renderCoins();save();
- if(bx>=0)hop(bx>i?bx-1:bx);
+ {const m=objMid(o);FX.poof(m.x,m.y,.75)}
+ if(bx>=0){const j=bx>i?bx-1:bx,b=sc[j];hop(j);if(b)FX.sparkle(b.x,b.y-ITEM[b.r].h*b.s*.8)}
+ if(o.m&&!left)FX.confetti(camX+visW()/2,430,46);
  if(!o.m){snd('pop');toast(`Weggeräumt in ${BOXN[ITEM[o.r].tidy]||'die Kiste'}!`,1500);return}
  snd(left?'coin':'buy');
  toast(left?`Aufgeräumt! Noch ${left} ${left===1?'Sache':'Sachen'}.`:`${starIcon} Alles aufgeräumt! Hol dir deine Sterne bei den Aufgaben.`,left?1500:3200);
@@ -315,14 +379,96 @@ function tillAt(e,i){
   [p,{x:o.x,y:o.y}].forEach(t=>{if(Math.abs(t.x-q.x)<hw&&t.y>top&&t.y<bot){const dd=Math.abs(t.x-q.x);if(dd<bd){bd=dd;best=j}}})});
  return best;
 }
-/* über den Einkaufswagen gezogen: hineinlegen */
-function intoCart(i){
- const sc=scene(),o=sc[i];if(lay(o)!==2)return;
- const zs=zonesOf(sc).filter(z=>z.t==='in'&&z.i!==i&&ITEM[sc[z.i].r].cart);
- if(zs.some(z=>inZ(o,z)))return;
- for(const z of zs)if(o.x>z.x1-36&&o.x<z.x2+36&&o.y>z.y1-70&&o.y<z.y2+80){o.x=clamp(o.x,z.x1+14,z.x2-14);o.y=clamp(o.y,z.y1+10,z.y2-4);return}
+/* Loslassen: in Tüte oder Wagen, in die Hand einer Figur, in Schrank oder Regal; Figuren setzen sich */
+function shift(d,nx,ny){const sc=scene(),o=sc[d.i],dx=nx-o.x,dy=ny-o.y,W=floorW(S.cur);o.x=nx;o.y=ny;d.car.forEach(c=>{const q=sc[c.j];q.x=clamp(q.x+dx,0,W);q.y=clamp(q.y+dy,60,1000)})}
+function dropOn(d,p){
+ const sc=scene(),o=sc[d.i];if(!o||lay(o)!==2)return false;
+ if(o.k==='c'){const r=sitDown(d);snapHeld(d.i);return r}
+ const it=ITEM[o.r];if(it.cart)return false;
+ return intoCont(d,p)||(TR.holdable(o.r)&&giveTo(d,p))||(!it.cab&&!it.bag&&intoCab(d,p));
 }
-function backHome(i){const o=scene()[i],e=o&&SHOP[S.cur]?.list[o.sh];if(!e)return;o.x=e[1];o.y=e[2];o.f=1;o.s=1;o.r=o.r||e[0]}
+function intoCont(d,p){
+ const sc=scene(),o=sc[d.i],it=ITEM[o.r],skip=new Set([d.i,...d.car.map(c=>c.j)]);
+ const zs=zonesOf(sc).filter(z=>z.t==='in'&&!skip.has(z.i)&&ITEM[sc[z.i].r].cont&&!(it.bag&&ITEM[sc[z.i].r].bag)&&!(it.cont&&!it.bag));
+ let best=zs.find(z=>inZo(o,z))||null,bd=1e9;
+ if(best&&!ITEM[sc[best.i].r].bag)return true;
+ if(!best)for(const z of zs){const c=sc[z.i],big=ITEM[c.r].cart,mx=big?36:26,top=(big?70:50)+ITEM[c.r].h*c.s*.25,bot=big?80:34;
+  [p,{x:o.x,y:o.y}].forEach((t,n)=>{if(t.x>z.x1-mx&&t.x<z.x2+mx&&t.y>z.y1-top&&t.y<z.y2+bot){const dd=Math.abs(t.x-(z.x1+z.x2)/2)+Math.abs(t.y-(z.y1+z.y2)/2)+n*30;if(dd<bd){bd=dd;best=z}}})}
+ if(!best)return false;
+ const c=sc[best.i],ny=ITEM[c.r].bag?c.y-84*c.s+ITEM[o.r].h*o.s*.45:o.y;
+ shift(d,clamp(o.x,best.x1+12,best.x2-12),clamp(ny,best.y1+8,best.y2-4));hop(best.i);snd('pop');return true;
+}
+function giveTo(d,p){
+ const sc=scene(),o=sc[d.i];let best=-1,bd=1e9;
+ sc.forEach((c,j)=>{if(c.k!=='c'||j===d.i||d.car.some(x=>x.j===j))return;const z=(chCfg(c).size||1)*c.s,hw=88*z;
+  if(p.x>c.x-hw&&p.x<c.x+hw&&p.y>c.y-370*z&&p.y<c.y-16*z){const dd=Math.abs(p.x-c.x);if(dd<bd){bd=dd;best=j}}});
+ if(best<0)return false;
+ const c=sc[best];oid(c);oid(o);
+ const used=sc.filter(q=>q!==o&&q.hb===c.id).map(q=>q.hk||1);
+ let k=(p.x>=c.x?1:-1)*c.f;if(used.includes(k))k=-k;
+ if(used.includes(k)){const j=sc.findIndex(q=>q!==o&&q.hb===c.id&&(q.hk||1)===k);if(j>=0){delete sc[j].hb;delete sc[j].hk;moveObj(j,(k*c.f)*40,Math.min(1000,c.y+10)-sc[j].y)}}
+ o.hb=c.id;o.hk=k;const h=TR.hand(c,chCfg(c).size||1,k);shift(d,h.x,h.y+TR.grip(o.r)*o.s);hop(best);snd('pop');
+ if(!S.flags.holdHint){S.flags.holdHint=1;toast('Jetzt trägt die Figur das. Zieh die Figur, dann kommt es mit.',3000)}
+ return true;
+}
+function intoCab(d,p){
+ const sc=scene(),o=sc[d.i],skip=new Set([d.i,...d.car.map(c=>c.j)]);let best=null,bd=1e9;
+ sc.forEach((q,j)=>{if(skip.has(j)||q.k!=='i')return;const it=ITEM[q.r];if(!it.shelves)return;
+  const[a,b,y1,y2]=it.inR,xa=q.x+q.f*q.s*a,xb=q.x+q.f*q.s*b,X1=Math.min(xa,xb)-10,X2=Math.max(xa,xb)+10,Y1=q.y+y1*q.s-34,Y2=q.y+y2*q.s+18;
+  [p,{x:o.x,y:o.y}].forEach((t,n)=>{if(t.x>X1&&t.x<X2&&t.y>Y1&&t.y<Y2){const dd=Math.abs(t.x-q.x)+n*20;if(dd<bd){bd=dd;best={j,t}}}})});
+ if(!best)return false;
+ const q=sc[best.j],it=ITEM[q.r];let sh=null,sd=1e9;
+ it.shelves.forEach(([y,a,b])=>{const xa=q.x+q.f*q.s*a,xb=q.x+q.f*q.s*b,lo=Math.min(xa,xb),hi=Math.max(xa,xb),wy=q.y+y*q.s;
+  if(best.t.x<lo-34||best.t.x>hi+34)return;const dd=Math.abs(o.y-wy)*(o.y>wy+24?1.5:1);if(dd<sd){sd=dd;sh={wy,lo,hi}}});
+ if(!sh)return false;
+ if(it.cab&&!q.on){q.on=true;FX.sound('door');TR.anim=q}
+ shift(d,clamp(o.x,sh.lo+10,sh.hi-10),sh.wy);hop(best.j);snd('pop');return true;
+}
+function sitDown(d){
+ const sc=scene(),c=sc[d.i],z=(chCfg(c).size||1)*c.s;let best=null,bd=1e9;
+ sc.forEach((q,j)=>{if(j===d.i||q.k!=='i'||!SEAT[q.r]||d.car.some(x=>x.j===j)||c.y>q.y+14)return;
+  const w=Math.max(60,ITEM[q.r].w*q.s*(SEAT[q.r].length>1?.17:.36));
+  TR.seats(q).forEach(st=>{if(q.id&&sc.some(o=>o!==c&&o.sit===q.id&&(o.seat||0)===st.n))return;
+   const dx=Math.abs(st.x-c.x),rel=c.y-st.y;if(dx<w&&rel>-70&&rel<130){const dd=dx+Math.abs(rel-TR.SITY*z);if(dd<bd){bd=dd;best={j,st}}}})});
+ if(!best)return false;
+ const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;shift(d,best.st.x,best.st.y+TR.SITY*z);snd('pop');
+ if(!S.flags.sitHint){S.flags.sitHint=1;toast('Hingesetzt! Zieh die Figur weg, dann steht sie wieder auf.',2800)}
+ return true;
+}
+/* ---------- Mitnehmen: in die Tasche und in einem anderen Raum wieder auspacken ---------- */
+function toPocket(d){
+ const sc=scene(),o=sc[d.i],js=[d.i,...d.car.map(c=>c.j)];
+ const back=()=>{o.x=d.x0;o.y=d.y0;d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});renderObjs();save()};
+ if(js.some(j=>sc[j].p)){snd('bad');toast('Bezahl das erst an der Kasse!',2400);back();return}
+ if(js.some(j=>sc[j].m)){snd('bad');toast('Räum das lieber auf!',2200);back();return}
+ const strip=q=>{const c=Object.assign({},q);delete c.sh;return c};
+ const g={o:strip(o),car:d.car.map(c=>Object.assign(strip(sc[c.j]),{dx:Math.round(sc[c.j].x-o.x),dy:Math.round(sc[c.j].y-o.y)}))};
+ delete g.o.sit;delete g.o.seat;
+ js.slice().sort((a,b)=>b-a).forEach(j=>{unlinkAt(j);sc.splice(j,1)});
+ S.pocket.push(g);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ const r=$('pocketT').getBoundingClientRect();FX.confettiDom(r.left+r.width/2,r.top,14);snd('swap');
+ toast(S.pocket.length<2?'In der Tasche! Unten links findest du sie wieder, auch in anderen Häusern.':'In der Tasche!',2800);
+ renderObjs();save();if(pMode==='pocket')renderPanel();
+}
+function updPocket(){const b=$('bPocket');if(!b||!S)return;b.hidden=inW||!S.pocket.length;$('pkN').textContent=S.pocket.length}
+const pkName=g=>(g.o.k==='c'?(chCfg(g.o).name||CH[g.o.r].name):ITEM[g.o.r].name)+(g.car.length?` + ${g.car.length}`:'');
+const pkMini=g=>{const o=g.o,[w,h]=o.k==='c'?[320*(chCfg(o).size||1),460*(chCfg(o).size||1)]:[ITEM[o.r].w,ITEM[o.r].h];
+ return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${o.k==='c'?person(chCfg(o)):ITEM[o.r].svg}</g></svg>`};
+function renderPocket(){const T=$('pTitle'),B=$('pbar'),Y=$('pBody');T.textContent='Mitgenommen';B.hidden=true;B.innerHTML='';
+ Y.innerHTML=S.pocket.length?`<p class="sub">Tippe an, was hier ausgepackt werden soll.</p><div class="pgrid">${S.pocket.map((g,n)=>`<button class="tile" data-pk="${n}">${g.car.length?`<span class="pkn">+${g.car.length}</span>`:''}${pkMini(g)}<span>${pkName(g)}</span></button>`).join('')}</div>`
+  :`<p class="sub">Die Tasche ist leer. Zieh beim Verschieben eine Figur oder Sache auf „Mitnehmen“ unten links. Dann kannst du sie in ein anderes Haus mitnehmen.</p>`}
+function unpack(n){
+ const g=S.pocket[n];if(!g||inW)return;const sc=scene(),W=floorW(S.cur),it=g.o.k==='i'?ITEM[g.o.r]:null;
+ const x=clamp(camX+visW()/2+(Math.random()-.5)*160,90,W-90),y=it&&it.hang?300:it&&it.flat?900:860+Math.random()*60;
+ const o=Object.assign({},g.o,{x,y});sc.push(o);
+ g.car.forEach(c=>{const q=Object.assign({},c,{x:clamp(x+c.dx,0,W),y:clamp(y+c.dy,60,1000)});delete q.dx;delete q.dy;sc.push(q)});
+ S.pocket.splice(n,1);sel=sc.indexOf(o);pickAnim=true;
+ if(o.k==='c')snapHeld(sel);
+ const m=objMid(o);FX.poof(m.x,m.y);snd('pop');
+ if(!S.pocket.length)closePanel();else renderPanel();
+ renderObjs();save();
+}
+function backHome(i){const o=scene()[i],e=o&&SHOP[S.cur]?.list[o.sh];if(!e)return;delete o.hb;delete o.hk;o.x=e[1];o.y=e[2];o.f=1;o.s=1;o.r=o.r||e[0]}
 /* Waren kaufen: einmal bezahlen, dann gehört die Sorte dir und liegt auch im Inventar */
 function buyObjs(list,at){
  const sc=scene(),need=[...new Set(list.map(j=>sc[j].r))].filter(id=>!owned('i',id)),cost=need.reduce((a,id)=>a+ITEM[id].price,0);
@@ -331,6 +477,7 @@ function buyObjs(list,at){
  const name=list.length===1?ITEM[sc[list[0]].r].name:list.length+' Sachen';
  list.forEach(j=>{delete sc[j].p;delete sc[j].sh});
  restock(S.cur);renderObjs();renderCoins();save();if(at>=0)hop(at);snd(cost?'buy':'pop');
+ {const q=at>=0?sc[at]:sc[list[0]];if(q){const m=objMid(q);FX.confetti(m.x,m.y-60,cost?36:18)}}
  toast(cost?`${starIcon} ${name} gekauft! ${list.length===1?'Das':'Die'} findest du jetzt auch bei „Möbel“.`:`${name}: mitgenommen!`,2800);
  if(pMode==='swap'&&sel>=0)renderPanel();
  return true;
@@ -341,11 +488,11 @@ function endPointer(e){
   if(p.moved){save();return}
   if(p.b){goBuilding(p.b);return}
   if(inW)return;
-  if(p.cand>=0)selectObj(p.cand);else if(sel>=0)deselect();else if(p.pic)openPic(p.pic);else if(pMode==='pic')closePanel();
+  if(p.cand>=0)selectObj(p.cand);else if(p.door)toggleDoor(p.door);else if(sel>=0)deselect();else if(p.pic)openPic(p.pic);else if(p.fix)openFix(p.fix);else if(pMode==='pic'||pMode==='fix')closePanel();
   return}
  if(!drag||e.pointerId!==drag.pid)return;
- const d=drag;drag=null;const trash=d.moved&&overTrash(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');
- if(!d.moved){openObjPanel(d.i);return}
+ const d=drag;drag=null;const trash=d.moved&&overTrash(e),pocket=d.moved&&!d.spawn&&!trash&&overPocket(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');$('pocketT').classList.remove('on','hot');
+ if(!d.moved){if(d.btn||!tapAct(d.i))openObjPanel(d.i);return}
  if(d.spawn)lastSpawn=Date.now();
  if(SHOP[S.cur])setTimeout(()=>{if(!drag&&restock(S.cur)){renderObjs();save()}},400);
  const sc=scene(),o=sc[d.i];
@@ -356,11 +503,13 @@ function endPointer(e){
    if(!want||want===has){tidyObj(d.i,bx);return}
    o.y=clamp(Math.max(o.y,sc[bx].y+40),60,1000);snd('bad');toast(`Das gehört in ${BOXN[want]}!`,2200)}}
  if(o&&o.p&&trash){backHome(d.i);renderObjs();save();snd('pop');toast('Das gehört dem Laden. Zurück ins Regal!',2000);return}
+ if(o&&pocket){toPocket(d);return}
  if(o&&!trash&&!d.spawn){const tl=tillAt(e,d.i);
-  if(tl>=0){const list=[d.i,...d.car.map(c=>c.j)].filter(j=>sc[j]&&sc[j].p);if(list.length){buyObjs(list,tl);return}}
-  if(o.k==='i'&&!ITEM[o.r].cart)intoCart(d.i)}
+  if(tl>=0){const list=[d.i,...d.car.map(c=>c.j)].filter(j=>sc[j]&&sc[j].p);if(list.length){buyObjs(list,tl);return}}}
  const gone=trash||(d.spawn&&overPanel(e));
- if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});sc.splice(d.i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
+ if(o&&!gone)dropOn(d,pt(e));
+ if(o&&(trash||(d.spawn&&!gone))){const m=objMid(o);FX.poof(m.x,m.y,trash?.8:1)}
+ if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});unlinkAt(d.i,d.y0);sc.splice(d.i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
  else if(d.spawn&&pMode&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
  renderObjs();save();
 }
@@ -383,7 +532,7 @@ const ICO={
  reset:'<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function openPanel(m){pMode=m;GAME.classList.add('pon');$('panel').inert=false;renderPanel();updHud();renderDots();$('pBody').scrollTop=0}
-function closePanel(){if(!pMode)return;pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;if(picId){picId=null;markPic()}updHud();renderDots()}
+function closePanel(){if(!pMode)return;const wasFix=pMode==='fix';pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;if(picId){picId=null;markPic()}if(wasFix){fixId=null;markFix()}updHud();renderDots()}
 function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i');$('bWand').setAttribute('aria-pressed',pMode==='wand')}
 const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
  return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
@@ -401,6 +550,8 @@ function renderPanel(){
   Y.innerHTML=`<div class="pgrid">${FAML.filter(f=>f.cat===invCat).map(famTile).join('')}</div>`;return}
  if(pMode==='wand'){renderWand();return}
  if(pMode==='pic'){renderPic();return}
+ if(pMode==='fix'){renderFix();return}
+ if(pMode==='pocket'){renderPocket();return}
  const o=scene()[sel];if(!o){closePanel();return}
  if(pMode==='swap'&&o.p){const it=ITEM[o.r],own=owned('i',o.r),f=FAM[it.fam];T.textContent=it.name;B.hidden=true;B.innerHTML='';
   Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${starIcon}${it.price}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
@@ -417,6 +568,7 @@ function placeNew(k,id,at){
  const y=at?at.y:it&&it.hang?250+Math.random()*120:it&&it.flat?870+Math.random()*70:790+Math.random()*150;
  sc.push({k,r:id,x,y,f:Math.random()<.5?1:-1,s:1});
  sel=sc.length-1;pickAnim=true;S.stats.placed++;snd('pop');renderObjs();renderCoins();save();hideHint();
+ if(!at){const m=objMid(sc[sel]);FX.poof(m.x,m.y)}
  return sel;
 }
 function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
@@ -433,16 +585,19 @@ function doAct(a){
  if(a==='small')o.s=Math.max(.4,+(o.s-.15).toFixed(2));
  if(a==='buy'){buyObjs([sel],-1);return}
  if(a==='home'||(a==='del'&&o.p)){backHome(sel);sel=-1;closePanel();snd('pop');renderObjs();save();return}
- if(a==='del'){if(o.m){tidyObj(sel,-1);return}scene().splice(sel,1);sel=-1;closePanel();snd('flip');renderObjs();save();return}
+ if(a==='del'){if(o.m){tidyObj(sel,-1);return}const m=objMid(o);unlinkAt(sel);scene().splice(sel,1);sel=-1;closePanel();snd('flip');renderObjs();save();FX.poof(m.x,m.y,.8);return}
  if(a==='rnd'&&o.k==='c'){randomDress(o);if(!dressCounted){dressCounted=true;S.stats.dressed++}}
  if(a==='reset')o.o={};
+ if(a==='flip'||a==='big'||a==='small'||a==='rnd'||a==='reset'){if(o.k==='c'){snapSit(sel);snapHeld(sel)}else snapSitters(sel)}
  snd('pop');renderObjs();if(pMode==='dress')renderPanel();renderCoins();save();
 }
 $('panel').addEventListener('click',e=>{
  const c=e.target.closest('[data-cat]');if(c){invCat=c.dataset.cat;renderPanel();$('pBody').scrollTop=0;return}
  const t=e.target.closest('[data-tab]');if(t){dTab=t.dataset.tab;renderPanel();return}
+ const pk=e.target.closest('[data-pk]');if(pk){unpack(+pk.dataset.pk);return}
  const a=e.target.closest('[data-a]');if(a){doAct(a.dataset.a);return}
  if(pMode==='wand'||pMode==='pic'){wandClick(e);return}
+ if(pMode==='fix'){fixClick(e);return}
  const tl=e.target.closest('.tile');if(tl){if(Date.now()-lastSpawn<600)return;tileTap(tl);return}
  if(pMode==='dress')dressClick(e);
 });
@@ -450,6 +605,7 @@ $('pX').onclick=()=>closePanel();
 $('bChars').onclick=()=>{closeMenu();pMode==='c'?closePanel():openPanel('c')};
 $('bItems').onclick=()=>{closeMenu();pMode==='i'?closePanel():openPanel('i')};
 $('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){closePanel();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};
+$('bPocket').onclick=()=>{closeMenu();if(pMode==='pocket'){closePanel();return}if(sel>=0)deselect();openPanel('pocket')};
 /* Aus dem Inventar in den Raum ziehen */
 $('pBody').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||!t.dataset.k||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
 function tileMove(e){
@@ -515,6 +671,19 @@ function renderPic(){
   +`<div class="chips" style="margin-top:12px"><button class="chip" data-preset="1">${ICO.reset} Wie am Anfang</button></div>`;
 }
 function setPic(ch){if(!picId)return;if(ch===null)delete S.pics[picId];else S.pics[picId]=Object.assign({},S.pics[picId],ch);snd('pop');drawBg();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save()}
+let fixId=null;
+function openFix(id){if(!FIXP[id])return;fixId=id;if(sel>=0)deselect();openPanel('fix');markFix()}
+function markFix(){document.querySelectorAll('#bg .fix.on,#objs .fix.on').forEach(e=>e.classList.remove('on'));if(pMode==='fix'&&fixId)document.querySelectorAll(`#bg .fix[data-x="${fixId}"],#objs .fix[data-x="${fixId}"]`).forEach(e=>e.classList.add('on'))}
+const sameKind=id=>{const r=id.split(':')[0],k=FIXP[id].kind;return Object.keys(FIXP).filter(x=>x.split(':')[0]===r&&FIXP[x].kind===k)};
+function renderFix(){
+ const P=FIXP[fixId];if(!P){closePanel();return}
+ const K=FIXK[P.kind],cur=fixSt(fixId),[x,y,w,h]=P.vb,more=sameKind(fixId).length>1;
+ $('pTitle').textContent=K.t+' ändern';$('pbar').hidden=true;$('pbar').innerHTML='';
+ $('pBody').innerHTML=`<p class="sub">${K.a} bleibt fest stehen. Tippe an, wie ${K.pr} aussehen soll.</p><div class="pgrid">${K.st.map(([n],k)=>`<button class="tile fixt${k===cur?' cur':''}" data-fx="${k}" aria-label="${n}"><svg viewBox="${x} ${y} ${w} ${h}" aria-hidden="true"><g class="bgs">${P.f(k)}</g></svg><span class="nm">${n}</span></button>`).join('')}</div>`
+  +(more&&K.pl?`<div class="chips" style="margin-top:12px"><button class="chip" data-fxall="1">Alle ${K.pl} hier genauso</button></div>`:'');
+}
+function setFix(k,all){const ids=all?sameKind(fixId):[fixId];ids.forEach(id=>{if(k)S.fix[id]=k;else delete S.fix[id]});snd('swap');drawBg();renderObjs();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save()}
+function fixClick(e){const b=e.target.closest('[data-fx]');if(b){setFix(+b.dataset.fx);return}if(e.target.closest('[data-fxall]'))setFix(fixSt(fixId),true)}
 function wandClick(e){
  const q=sel=>e.target.closest(sel);let b;
  if(b=q('[data-wr]')){wRoom=clamp(wRoom+(+b.dataset.wr),0,curRooms().length-1);wLock=Date.now();panTo(wRoom*1600+800-visW()/2);renderPanel();snd('pop');return}
@@ -580,7 +749,7 @@ function drawWorld(){
 function goWorld(atStart){
  const from=bldOf(S.cur).id;
  inW=true;S.inW=true;sel=-1;cancelAnimationFrame(anim);closePanel();closeMenu();
- GAME.classList.add('inw');
+ GAME.classList.add('inw');updPocket();
  drawWorld();
  $('placeT').textContent='Leo Boka · Stadt';
  setCam(atStart?(S.cam.welt??0):WLM[from].door[0]-VW/2);
@@ -684,7 +853,7 @@ function openTasks(){
  const rows=TASKS.map(([id,name,fn,rw])=>{const[a,b]=fn(S),done=a>=b,got=S.claimed.includes(id);
   return`<div class="task"><div class="grow"><b>${name}</b><div class="prog"><i style="width:${Math.min(100,a/b*100)}%"></i></div><small>${Math.min(a,b)} von ${b}</small></div>${got?'<span class="req">Abgeholt</span>':`<button class="btn${done?' go':''}" data-t="${id}" ${done?'':'disabled'} style="display:flex;align-items:center;gap:4px">${starIcon}${rw}</button>`}</div>`}).join('');
  openModal(`<h2>Aufgaben</h2><p>Erledige Aufgaben und hol dir Extra-Sterne ab.</p>${rows}`);
- $('mb').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;const t=TASKS.find(x=>x[0]===b.dataset.t);if(S.claimed.includes(t[0]))return;S.claimed.push(t[0]);addCoins(t[3]);snd('coin');openTasks();toast(`${starIcon} +${t[3]}`)};
+ $('mb').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;const t=TASKS.find(x=>x[0]===b.dataset.t);if(S.claimed.includes(t[0]))return;S.claimed.push(t[0]);addCoins(t[3]);snd('coin');{const r=b.getBoundingClientRect();FX.confettiDom(r.left+r.width/2,r.top+r.height/2)}openTasks();toast(`${starIcon} +${t[3]}`)};
 }
 
 /* ---------- Knöpfe oben, Menü ---------- */

@@ -50,11 +50,11 @@ function eyesFace(o){
  const m=o.mood||'froh',alien=o.type==='alien',ey=-244,ex=alien?44:38,sk=o.skin;let s='';
  const eye=(x,big)=>E(x,ey,big?12:10,big?15:13,'#231a1a',N)+C(x+3,ey-5,big?5:4,'#fff',N)+C(x-3,ey+4,1.8,'#fff',N);
  const shut=x=>L(`M${x-12} ${ey+3}Q${x} ${ey-12} ${x+12} ${ey+3}`,5);
- if(alien)s+=E(-ex,ey,20,26,'#1d1d2b',N)+E(ex,ey,20,26,'#1d1d2b',N)+C(-ex+7,ey-10,7,'#fff',N)+C(ex+7,ey-10,7,'#fff',N);
+ if(alien)s+='<g class="eyes">'+E(-ex,ey,20,26,'#1d1d2b',N)+E(ex,ey,20,26,'#1d1d2b',N)+C(-ex+7,ey-10,7,'#fff',N)+C(ex+7,ey-10,7,'#fff',N)+'</g>';
  else if(m==='lachen')s+=shut(-ex)+shut(ex);
  else if(m==='muede')s+=L(`M${-ex-12} ${ey}Q${-ex} ${ey+9} ${-ex+12} ${ey}M${ex-12} ${ey}Q${ex} ${ey+9} ${ex+12} ${ey}`,5);
  else if(m==='cool')s+=eye(-ex)+shut(ex);
- else s+=eye(-ex,m==='staunen')+eye(ex,m==='staunen');
+ else s+='<g class="eyes">'+eye(-ex,m==='staunen')+eye(ex,m==='staunen')+'</g>';
  if(o.lashes&&!alien&&m!=='lachen'&&m!=='muede')s+=L(`M${-ex-11} ${ey-8}l-8 -6M${-ex-6} ${ey-12}l-4 -8M${ex+11} ${ey-8}l8 -6M${ex+6} ${ey-12}l4 -8`,3.5);
  if(!alien&&o.hs!=='seitenpony'||m==='traurig'){const bc=dk(o.hair||'#3d2516',.2),t=m==='traurig'?6:m==='staunen'?-6:0;
   if(!alien)s+=CL(`M${-ex-14} ${-274+t}Q${-ex} ${-284-t} ${-ex+12} ${-276}`,bc,6)+(o.hs==='seitenpony'?'':CL(`M${ex-12} -276Q${ex} ${-284-t} ${ex+14} ${-274+t}`,bc,6));}
@@ -106,11 +106,13 @@ function torso(o){
 }
 function arms(o){
  const c=o.topC,t=o.top,sk=o.skin,long=['hoodie','pulli','hemd','jacke','kittel'].includes(t),sc=t==='kittel'?'#f4f6f8':c;
- const la='M-42 -150L-64 -96',ra='M42 -150L64 -96';
+ /* hold: Seiten (-1 links, 1 rechts), deren Hand etwas trägt: Arm etwas nach vorn, Hand höher */
+ const hd=o.hold||[],H=k=>hd.includes(k),hx=k=>k*(H(k)?70:66),hy=k=>H(k)?-126:-86;
+ const la=H(-1)?'M-42 -150L-68 -128':'M-42 -150L-64 -96',ra=H(1)?'M42 -150L68 -128':'M42 -150L64 -96';
  let s=LIMB(la,long?sc:sk,24)+LIMB(ra,long?sc:sk,24);
- if(long)s+=LIMB('M-61 -104L-63 -99',dk(sc,.12),26)+LIMB('M61 -104L63 -99',dk(sc,.12),26);
+ if(long)s+=[-1,1].map(k=>H(k)?LIMB(`M${k*65} -133L${k*67} -130`,dk(sc,.12),26):LIMB(`M${k*61} -104L${k*63} -99`,dk(sc,.12),26)).join('');
  else if(t!=='kleid'||true)s+=LIMB('M-42 -152L-50 -130',sc,30)+LIMB('M42 -152L50 -130',sc,30);
- return s+C(-66,-86,14,sk)+C(66,-86,14,sk)+E(-70,-90,5,4,lt(sk,.3),N)+E(62,-90,5,4,lt(sk,.3),N);
+ return s+[-1,1].map(k=>C(hx(k),hy(k),14,sk)+E(hx(k)-4,hy(k)-4,5,4,lt(sk,.3),N)).join('');
 }
 function bib(o){
  if(o.bot!=='latz'||o.top==='kleid'||o.top==='kittel')return '';
@@ -171,10 +173,20 @@ function person(o){
  if(o.top==='hoodie')back+=P('M-64 -148Q-82 -200 -46 -204L46 -204Q82 -200 64 -148Z',dk(o.topC,.18));
  let legs='';
  const skinLegs=dress||o.bot==='rock'||o.bot==='shorts';
- if(skinLegs)legs+=P('M-29 -96L-7 -96L-9 -18L-27 -18Z',sk)+P('M7 -96L29 -96L27 -18L9 -18Z',sk)+P('M14 -96L29 -96L27 -18L20 -18Z','#000',SH);
- if(!dress)legs+=bottoms(o);
- let s=up(back)+`<g transform="translate(0 -20) scale(1 ${K}) translate(0 20)">${legs}</g>`;
- s+=shoe(-19,o.shoes,o.shoeC||'#f7f2e8')+shoe(19,o.shoes,o.shoeC||'#f7f2e8');
+ let s;
+ if(o.pose==='sit'){
+  /* Sitzen: Oberschenkel zeigen nach vorn (kurz), Unterschenkel hängen herunter, Schuhe höher */
+  const tc=o.top==='kittel'?'#f4f6f8':dress?o.topC:o.botC,lc=skinLegs?sk:o.botC;
+  legs+=P('M-46 -130L-2 -130L-4 -96Q-26 -88 -48 -96Z',tc)+P('M2 -130L46 -130L48 -96Q26 -88 4 -96Z',tc)
+   +P('M-40 -100L-12 -100L-14 -44L-36 -44Z',lc)+P('M12 -100L40 -100L36 -44L14 -44Z',lc)+P('M24 -100L40 -100L36 -44L28 -44Z','#000',SH)
+   +E(-26,-98,22,9,dk(tc,.12),N)+E(26,-98,22,9,dk(tc,.12),N);
+  s=up(back)+legs+`<g transform="translate(0 -38)">${shoe(-25,o.shoes,o.shoeC||'#f7f2e8')+shoe(25,o.shoes,o.shoeC||'#f7f2e8')}</g>`;
+ }else{
+  if(skinLegs)legs+=P('M-29 -96L-7 -96L-9 -18L-27 -18Z',sk)+P('M7 -96L29 -96L27 -18L9 -18Z',sk)+P('M14 -96L29 -96L27 -18L20 -18Z','#000',SH);
+  if(!dress)legs+=bottoms(o);
+  s=up(back)+`<g transform="translate(0 -20) scale(1 ${K}) translate(0 20)">${legs}</g>`;
+  s+=shoe(-19,o.shoes,o.shoeC||'#f7f2e8')+shoe(19,o.shoes,o.shoeC||'#f7f2e8');
+ }
  let top=arms(o)+torso(o)+bib(o)+extraSvg(o);
  // Kopf
  top+=R(-16,-182,32,24,dk(sk,.12),8)+C(-90,-246,18,sk)+C(90,-246,18,sk)+E(-92,-246,8,10,dk(sk,.12),N)+E(92,-246,8,10,dk(sk,.12),N);

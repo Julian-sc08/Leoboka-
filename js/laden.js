@@ -290,6 +290,40 @@ fam('w_brotkorb','Brotkorb',[
  W('w_brotkorb','Brotkorb',4,100,62,bkorb('#c99a6a',tr(-12,-30,-8,.5,loaf)+tr(16,-28,6,.55,loaf)),'e').id,
  W('w_brotkorb_broetchen','Brötchenkorb',4,100,58,bkorb('#d9b47a',C(-20,-34,12,'#d9a05b')+C(0,-38,13,'#e0aa66')+C(20,-34,12,'#d9a05b')),'e').id,
  W('w_brotkorb_brezel','Brezelkorb',4,100,60,bkorb('#a5683f',CL('M-30 -34q8 -18 16 0q-8 10 -16 0zM2 -34q8 -18 16 0q-8 10 -16 0z','#b5651d',6)),'e').id]);
+
+/* ---------- Tiefkühltruhe ---------- */
+const frost=(pts)=>pts.map(([x,y,r])=>P(STAR(x,y,r||4),'#fff','class="n" opacity=".75"')).join('');
+const pizzaBox=(c,top)=>R(-42,-78,84,78,c,6)+R(-42,-78,84,16,dk(c,.2),5)+T(0,-65,'PIZZA',12)+C(0,-34,24,'#f0c26a')+C(0,-34,19,'#d8432f',N)+top
+ +sh('M32 -60H38V-4H32Z',.12)+frost([[-32,-20,4],[30,-12,3]])+R(-38,-75,30,4,'#fff',2,'class="n" opacity=".4"');
+fam('w_tk_pizza','Pizza',[
+ W('w_tk_pizza','Pizza Margherita',6,88,82,pizzaBox('#e05a47',[[-8,-40],[8,-30],[-6,-26],[9,-44],[0,-36]].map(([x,y])=>C(x,y,4.4,'#fff3c4',N)).join('')+leaf(-12,-30,10,-30,'#3f8f3a')+leaf(10,-40,10,150,'#3f8f3a'))).id,
+ W('w_tk_pizza_salami','Salami-Pizza',6,88,82,pizzaBox('#3d5aa8',[[-9,-40],[9,-41],[-8,-27],[8,-27],[0,-34]].map(([x,y])=>C(x,y,5.4,'#a33a2c')+C(x-1.5,y-1.5,1.3,'#e8a08a',N)).join(''))).id,
+ W('w_tk_pizza_gemuese','Gemüse-Pizza',6,88,82,pizzaBox('#4f9a6a',CL('M-12 -42q5 -4 10 0M4 -28q5 -4 10 0','#5ea84a',4)+[[-6,-30],[10,-42],[-12,-36]].map(([x,y])=>C(x,y,3.6,'#2a2a33',N)+C(x,y,1.4,'#f0c26a',N)).join('')+C(6,-34,4,'#f2d15c',N))).id]);
+const tub=(c,lid,lab)=>P('M-33 -52H33L27 0H-27Z',c)+E(0,-52,35,7,lid)+R(-35,-58,70,8,lid,4)+R(-29,-40,58,20,'#fff8ec',5,N)+T(0,-26,lab,10.5,dk(c,.45))
+ +C(-16,-46,7,lt(c,.35),N)+sh('M22 -52H33L27 0H18Z',.12)+frost([[-22,-10,3.5],[18,-14,3]]);
+fam('w_eiscreme','Eiscreme',[
+ W('w_eiscreme','Vanilleeis',5,74,62,tub('#f7e3a1','#f2c94c','Vanille')).id,
+ W('w_eiscreme_schoko','Schokoeis',5,74,62,tub('#9a5a34','#6b3b20','Schoko')).id,
+ W('w_eiscreme_erdbeer','Erdbeereis',5,74,62,tub('#ffa8bf','#e85d84','Erdbeer')).id]);
+const lolly=(body,extra='')=>R(-4,-30,8,30,'#e8c48a',3)+body+extra+gl(-8,-74,3,10,.5);
+fam('w_eis_stiel','Eis am Stiel',[
+ W('w_eis_stiel','Erdbeer-Eis am Stiel',3,44,96,lolly(P('M-16 -26V-78Q-16 -94 0 -94Q16 -94 16 -78V-26Z','#ff7a9c')+P('M-16 -60Q-8 -52 0 -60Q8 -68 16 -60V-26H-16Z','#ffd1dc'))).id,
+ W('w_eis_stiel_schoko','Schoko-Eis am Stiel',3,44,96,lolly(P('M-16 -26V-78Q-16 -94 0 -94Q16 -94 16 -78V-26Z','#7a4426')+P('M-16 -84Q-10 -78 -6 -86Q0 -78 6 -86Q10 -78 16 -84V-78Q16 -94 0 -94Q-16 -94 -16 -78Z','#5a2f18',N),[[-8,-60],[6,-48],[-4,-40],[8,-70]].map(([x,y])=>C(x,y,2.2,'#e8c48a',N)).join(''))).id,
+ W('w_eis_stiel_rakete','Raketen-Eis',3,44,104,lolly(P('M-14 -26V-66H14V-26Z','#4fa3e0')+P('M-14 -66V-80H14V-66Z','#f2d15c')+P('M-14 -80L0 -102L14 -80Z','#e05a47')+P('M-14 -26l-6 8V-40ZM14 -26l6 8V-40Z','#e05a47'))).id]);
+const tray=(w,inner)=>R(-w/2,-14,w,14,'#f4f6f8',5)+inner+R(-w/2+2,-36,w-4,34,'#e8f6fb',8,'class="n" opacity=".35"')+frost([[-w/2+12,-26,3.4]]);
+fam('w_fisch','Fisch',[
+ W('w_fischstaebchen','Fischstäbchen',5,86,62,R(-40,-58,80,58,'#2f6fb3',6)+R(-40,-58,80,15,'#1f4f86',5)+T(0,-46,'Fisch',11.5)+[0,1,2].map(k=>R(-28,-36+k*10,44,8,'#e8a64a',3)).join('')+P('M22 -26q6 -8 14 0q-8 8 -14 0ZM22 -26l-5 -4v8Z','#f2d15c')+frost([[-30,-8,3.5],[30,-50,3]])).id,
+ W('w_lachs','Lachs',6,90,42,tray(86,P('M-36 -16Q-30 -36 0 -34Q30 -36 36 -16Z','#f48a5a')+CL('M-24 -18Q-20 -28 -10 -30M-8 -18Q-4 -28 6 -31M8 -18Q12 -28 22 -30','#ffd8c0',3))).id,
+ W('w_fisch_ganz','Ganzer Fisch',6,110,44,tray(104,P('M-34 -22Q-10 -40 22 -24L40 -34V-10L22 -20Q-10 -6 -34 -22Z','#9fb8c8')+C(-24,-25,3,'#2a2a33',N)+CL('M-14 -30V-16M-4 -32V-14','#7a96a8',2))).id]);
+fam('w_fleisch','Fleisch',[
+ W('w_haehnchen','Hähnchen',6,96,56,tray(92,E(0,-24,30,20,'#f4cfa6')+E(-26,-18,10,7,'#f4cfa6')+E(26,-18,10,7,'#f4cfa6')+gl(-8,-32,10,4,.5))).id,
+ W('w_keulen','Hähnchenkeulen',5,90,40,tray(86,[-18,14].map(x=>E(x,-24,13,10,'#f0c08e')+R(x+8,-26,16,5,'#f7e8d4',2)+C(x+24,-24,4,'#f7e8d4')).join(''))).id,
+ W('w_wuerstchen','Würstchen',4,90,36,tray(86,[-22,0,22].map(x=>R(x-9,-32,18,22,'#d9734f',9)+CL(`M${x-4} -26v10`,'#f0a080',2)).join(''))).id]);
+const fbag=(c,lab,pic)=>P('M-30 -84Q0 -90 30 -84L28 -4Q0 2 -28 -4Z',c)+CL('M-30 -84Q0 -90 30 -84','#fff',4)+E(0,-44,20,22,'#fff8ec',N)+pic+T(0,-66,lab,11)+sh('M20 -84L28 -84L26 -4L18 -4Z',.12)+frost([[-20,-16,3.4],[20,-74,3]]);
+fam('w_tk_gemuese','Tiefkühl-Gemüse',[
+ W('w_tk_erbsen','Erbsen',4,64,88,fbag('#4f9a6a','Erbsen',[[-8,-48],[6,-50],[-2,-38],[10,-38],[-12,-36],[2,-56]].map(([x,y])=>C(x,y,5,'#7cc35a')).join(''))).id,
+ W('w_tk_spinat','Spinat',4,64,88,fbag('#2f6b3f','Spinat',leaf(-14,-40,16,-20,'#3f8f3a')+leaf(-4,-50,18,-60,'#2f7a34')+leaf(2,-36,16,10,'#4fa34a'))).id,
+ W('w_tk_beeren','Beeren',4,64,88,fbag('#7a3b8f','Beeren',C(-8,-46,7,'#d8324c')+C(6,-40,6,'#5a3b9a')+C(-2,-34,5,'#2f4a9a')+C(8,-52,5,'#d8324c'))).id]);
 }
 
 /* ---------- Wohin damit? ---------- */
@@ -326,7 +360,35 @@ const SHOP={};
  row(['w_milch','w_kakao','w_hafermilch'],o+1256,o+1446,390);
  row(['w_joghurt_erdbeer','w_joghurt_vanille','w_joghurt_blau','w_butter'],o+1256,o+1446,500);
  row(['w_kaese','w_frischkaese','w_eier'],o+1256,o+1446,610);
- SHOP['laden:eg']={list:L.filter(e=>ITEM[e[0]]),clear:[[400,1200,680,880],[2830,3100,700,810]]};}
+ /* Kühltruhe in der Mitte: hinten die hohen Sachen, vorne Eisbecher, Fisch und Fleisch */
+ row(['w_tk_pizza','w_tk_pizza_salami','w_tk_pizza_gemuese','w_tk_erbsen','w_tk_spinat','w_tk_beeren','w_eis_stiel','w_eis_stiel_schoko','w_eis_stiel_rakete'],o+500,o+1100,746);
+ row(['w_eiscreme','w_eiscreme_schoko','w_eiscreme_erdbeer','w_fischstaebchen','w_lachs','w_fisch_ganz','w_haehnchen','w_keulen','w_wuerstchen'],o+500,o+1100,776);
+ SHOP['laden:eg']={list:L.filter(e=>ITEM[e[0]]),clear:[[400,1200,680,880],[2830,3100,700,810]],clear2:[[2060,2740,680,900]]};}
+
+/* Kühltruhe (fest, Art änderbar) und Glastüren am Kühlregal */
+const TRU={x1:480,x2:1120,yb:890,h:110,d:52};
+const isLight=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114>170};
+function truheSvg(st){const c=fixC('truhe',st),{x1,x2,yb,h,d}=TRU,yt=yb-h,yk=yt-d,s1=fgS(x1,d),s2=fgS(x2,d),cx=(x1+x2)/2;
+ let s=E(cx,yb+4,(x2-x1)/2+30,16,'#2b1d1a',`${N} opacity=".14"`);
+ s+=P(`M${x1-8} ${yt+4}L${x2+8} ${yt+4}L${f1(x2+8+s2)} ${yk}L${f1(x1-8+s1)} ${yk}Z`,c.r);
+ s+=P(`M${x1+10} ${yt-4}L${x2-10} ${yt-4}L${f1(x2-12+s2*.9)} ${yk+7}L${f1(x1+12+s1*.9)} ${yk+7}Z`,c.i);
+ s+=[[.18,.4],[.42,.7],[.66,.35],[.86,.65]].map(([u,t])=>E(f1(x1+(x2-x1)*u),f1(yt-4-(d-10)*t),22,5,'#fff',`${N} opacity=".55"`)).join('');
+ s+=R(x1,yt,x2-x1,h,c.b,10)+R(x1+12,yb-20,x2-x1-24,20,dk(c.b,.32),4,N);
+ s+=R(x1+18,yt+38,x2-x1-36,36,c.s,9,N)+`<text x="${cx}" y="${yt+63}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="${isLight(c.s)?dk(c.r,.35):'#fff'}" class="n">Tiefkühltruhe</text>`;
+ s+=[x1+50,x2-50].map(x=>{const y=yt+56;return`<g transform="translate(${x} ${y})" class="n">`+[0,60,120].map(a=>`<path d="M0 -12V12M-4 -9L0 -5L4 -9M-4 9L0 5L4 9" transform="rotate(${a})" style="fill:none;stroke:${isLight(c.s)?dk(c.r,.35):'#fff'};stroke-width:2.6;stroke-linecap:round"/>`).join('')+'</g>'}).join('');
+ return s}
+function truheLip(st){const c=fixC('truhe',st),{x1,x2,yb,h}=TRU,yt=yb-h;
+ return R(x1-8,yt-26,x2-x1+16,30,'#e3f6fc',6,'fill-opacity=".62"')+R(x1-8,yt-26,x2-x1+16,7,c.r,4)+R(x1-10,yt-2,x2-x1+20,12,c.r,5)
+  +[.2,.55,.85].map(u=>P(`M${f1(x1+(x2-x1)*u)} ${yt-17}l26 0l-10 14l-26 0Z`,'#fff',`${N} opacity=".5"`)).join('')}
+/* Glastüren: zu = man sieht hinein, antippen macht sie auf */
+function doorSvg(st,open,anim){const c=fixC('kuehl',st);
+ const door=(xa,xb,side)=>`<g class="dr${side}${open?' op':''}${anim?(open?' opening':' closing'):''}">`
+  +R(xa,279,xb-xa,344,'#e6f8fd',6,'fill-opacity=".3"')+R(xa+3,282,xb-xa-6,338,'none',5,`style="fill:none;stroke:${c.t};stroke-width:7"`)
+  +R(side==='L'?xb-18:xa+10,400,8,80,'#eef1f4',4)+P(`M${xa+14} 300h22l-30 90v-40Z`,'#fff',`${N} opacity=".55"`)+'</g>';
+ return door(1252,1351,'L')+door(1351,1450,'R')}
+FG.markt=[{x1:TRU.x1-12,x2:TRU.x2+12,yb:TRU.yb,yt:TRU.yb-TRU.h,d:TRU.d,fix:'markt:truhe0',dyn:()=>truheSvg(fixSt('markt:truhe0'))},
+ {x1:1240,x2:1462,yb:641,yt:280,d:0,top:false,door:'markt:kuehl0',dyn:()=>doorSvg(fixSt('markt:kuehl0'),typeof DOORS!=='undefined'&&DOORS.has('markt:kuehl0'),typeof doorAnim!=='undefined'&&doorAnim==='markt:kuehl0')}];
+FIXP['markt:truhe0']={kind:'truhe',f:st=>truheSvg(st),vb:[440,700,720,220]};
 
 /* Gemüse-Insel: steht frei im Raum, Figuren dahinter sind halb verdeckt */
 FG.obst=[(()=>{const x1=450,x2=1150,yb=860,h=110,d=40,yt=yb-h,cx=(x1+x2)/2;

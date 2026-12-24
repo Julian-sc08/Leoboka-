@@ -62,6 +62,10 @@ const WPAP={punkte:['Punkte',0],streifen:['Streifen',0],sterne:['Sterne',15],her
 /* Bilder an der Wand: jedes bekommt eine feste Nummer pro Raum, damit man es austauschen kann (S.pics) */
 const PICX={r:'',p:'a',n:0};
 const picSlot=(t,f)=>{if(!PICX.r)return f(null);const id=PICX.r+':'+PICX.p+(PICX.n++),o=(typeof S!=='undefined'&&S&&S.pics||{})[id];return`<g class="pic" data-p="${id}" data-t="${t}">${f(o)}</g>`};
+/* Feste Einrichtung (Regale, Kühlregal, Stände): bleibt stehen, aber man kann ihre Art ändern (S.fix) */
+const FIXX={r:'',n:{}},FIXP={};
+const fixSt=id=>(typeof S!=='undefined'&&S&&S.fix||{})[id]||0;
+const fixSlot=(kind,f,vb)=>{if(!FIXX.r)return f(0);const n=FIXX.n[kind]=(FIXX.n[kind]||0)+1,id=FIXX.r+':'+kind+(n-1);FIXP[id]={kind,f,vb};return`<g class="fix" data-x="${id}">${f(fixSt(id))}</g>`};
 const outside=(w,h,kind)=>{
  if(kind==='nacht')return R(0,0,w,h,'#1d2b4f',0,N)+C(w*.7,h*.3,24,'#fff3b0',N)+[[.2,.2],[.4,.5],[.8,.7],[.3,.8],[.6,.15]].map(([a,b])=>C(w*a,h*b,3,'#fff',N)).join('');
  if(kind==='stadt')return R(0,0,w,h,'#bfe3f0',0,N)+cloud(w*.3,h*.25,.5)+[[.05,.45],[.25,.3],[.45,.5],[.62,.25],[.82,.4]].map(([a,b],k)=>R(w*a,h*b,w*.17,h,['#d9b38c','#9fb6c9','#e8a87c','#b7a6cf','#c9d6a3'][k],4)+R(w*a+10,h*b+14,w*.05,h*.06,'#fff3b0',2,N)+R(w*a+w*.1,h*b+14,w*.05,h*.06,'#fff3b0',2,N)).join('');
@@ -138,9 +142,9 @@ const RM={
   +[100,620,1140].map(x=>R(x,180,400,20,'#e05a47')+R(x,380,400,20,'#e05a47')+R(x,580,400,20,'#e05a47')+R(x,170,16,470,'#3d5aa8')+R(x+384,170,16,470,'#3d5aa8')+[0,1,2].map(r=>[0,1,2].map(c=>R(x+30+c*120,90+r*200,100,90,'#d6a86a',4)+L(`M${x+30+c*120} ${135+r*200}H${x+130+c*120}`,3)).join('')).join('')).join('')
   +base('#6c757d')+tileFloor('#9a9a9a','#8a8a8a',200)+R(0,780,1600,16,'#f2d15c',0,N)+R(0,900,1600,16,'#f2d15c',0,N),
  obst:()=>wallC('#fff4dc')+R(0,0,1600,120,'#4f9a6a',0,N)+Array.from({length:16},(_,k)=>P(`M${k*100} 120H${k*100+100}V150A50 50 0 0 1 ${k*100} 150Z`,k%2?'#fff':'#4f9a6a')).join('')+sign(520,180,560,'Obst & Gemüse','#4f9a6a')
-  +base('#4f9a6a')+checkFloor('#f4efe4','#e3dccd')+[[150,'Äpfel & Birnen'],[480,'Bananen & Zitrus'],[810,'Beeren & Trauben'],[1140,'Gemüse']].map(([x,t])=>pStand(x,310,t)).join(''),
+  +base('#4f9a6a')+checkFloor('#f4efe4','#e3dccd')+[[150,'Äpfel & Birnen'],[480,'Bananen & Zitrus'],[810,'Beeren & Trauben'],[1140,'Gemüse']].map(([x,t])=>fixSlot('stand',st=>pStand(x,310,t,st),[x-30,360,370,310])).join(''),
  markt:()=>wallC('#eef3f6')+R(0,0,1600,120,'#e05a47',0,N)+sign(150,150,300,'Supermarkt','#e05a47')
-  +base('#9aa3ad')+tileFloor('#f4f4f2','#dedcd6',100)+breadRack(150,430)+mShelf(460,820)+mShelf(860,1220)+fridgeW(1240,1462),
+  +base('#9aa3ad')+tileFloor('#f4f4f2','#dedcd6',100)+fixSlot('brot',st=>breadRack(150,430,st),[118,236,344,430])+fixSlot('regal',st=>mShelf(460,820,st),[440,110,400,560])+fixSlot('regal',st=>mShelf(860,1220,st),[840,110,400,560])+fixSlot('kuehl',st=>fridgeW(1240,1462,st),[1214,236,274,430]),
  mode:()=>wallC('#fbe7ec')+wallPat('pat-wand2')+sign(560,60,480,'Mode & Schuhe','#c46a9b')
   +R(160,180,420,20,'#cfd6dd',6)+[190,250,310,370,430,490].map((x,k)=>L(`M${x+20} 200v12`,3)+P(`M${x} 222L${x+20} 210L${x+40} 222L${x+46} 330H${x-6}Z`,['#e05a47','#4fa3e0','#f2d15c','#9b7ad8','#8cc96b','#f49ac1'][k])).join('')
   +R(1040,160,400,20,woodD,4)+R(1040,280,400,20,woodD,4)+R(1040,400,400,20,woodD,4)+[1060,1150,1240,1330].map((x,k)=>P(`M${x} 160Q${x} 130 ${x+30} 130H${x+60}Q${x+80} 140 ${x+80} 160Z`,['#e05a47','#4a4a58','#f2d15c','#f49ac1'][k])+P(`M${x} 280Q${x} 250 ${x+30} 250H${x+60}Q${x+80} 260 ${x+80} 280Z`,['#4fa3e0','#a5683f','#8cc96b','#9b7ad8'][k])).join('')
@@ -201,22 +205,33 @@ const RM={
 /* ---------- Häuser und Etagen ---------- */
 /* Supermarkt-Möbel an der Wand (die Waren darauf sind echte Sachen zum Nehmen) */
 const fShadow=(x1,x2)=>E((x1+x2)/2,FY+10,(x2-x1)/2+16,12,'#2b1d1a',`${N} opacity=".12"`);
-const pStand=(x,w,t)=>{const wl='#d6a774',wd='#a8743f';
- return fShadow(x,x+w)+R(x+6,392,w-12,FY-392,'#6b4a2e',4)+R(x-8,382,16,FY+14-382,wd,4)+R(x+w-8,382,16,FY+14-382,wd,4)
-  +R(x+8,418,w-16,52,'#553a24',3,N)+R(x-4,466,w+8,24,wl,4)+CL(`M${x} 478H${x+w}`,wd,2)
-  +R(x+8,500,w-16,60,'#553a24',3,N)+R(x-4,556,w+8,26,wl,4)+CL(`M${x} 569H${x+w}`,wd,2)
+/* Arten der festen Möbel: [Name, Farben …] */
+const FIXK={
+ stand:{a:'Der Obststand',pr:'er',pl:'Obststände',t:'Obststand',st:[['Holz',{l:'#d6a774',d:'#a8743f',i:'#6b4a2e',j:'#553a24'}],['Grün',{l:'#86c784',d:'#4f9a6a',i:'#2f5f43',j:'#24503a'}],['Weiß',{l:'#f4efe4',d:'#c9bfae',i:'#8a7f70',j:'#6f6658'}],['Rot',{l:'#ea7b70',d:'#b8453c',i:'#6b2a24',j:'#58221d'}],['Blau',{l:'#86bde4',d:'#3d7aa8',i:'#2a4a66',j:'#203c55'}],['Rosa',{l:'#f7b3c6',d:'#d2708f',i:'#7a3b52',j:'#633043'}]]},
+ brot:{a:'Das Bäckerei-Regal',pr:'es',pl:'',t:'Bäckerei-Regal',st:[['Orange',{a:'#e8743b',l:'#d6a774',d:'#a8743f',b:'#f3e2c4'}],['Rot',{a:'#e05a47',l:'#d6a774',d:'#a8743f',b:'#f3e2c4'}],['Blau',{a:'#4fa3e0',l:'#e8e2d6',d:'#9aa3ad',b:'#eef3f6'}],['Grün',{a:'#5ea84a',l:'#d6a774',d:'#a8743f',b:'#eef5e4'}],['Rosa',{a:'#ff8fa3',l:'#f4efe4',d:'#c9bfae',b:'#fff1f4'}],['Dunkles Holz',{a:'#3d5aa8',l:'#8a5a3b',d:'#5e3a22',b:'#e9d3b0'}]]},
+ regal:{a:'Das Regal',pr:'es',pl:'Regale',t:'Regal',st:[['Metall',{b:'#dfe4e8',p:'#9aa3ad',s:'#b8c0c8',l:'#fff',perf:1}],['Holz',{b:'#ecd3aa',p:'#a8743f',s:'#c99a62',l:'#f6e6c8',wood:1}],['Weiß',{b:'#f8f8f6',p:'#cfd6dd',s:'#e3e8ec',l:'#fff',perf:1}],['Rosa',{b:'#ffdbe4',p:'#e58aa5',s:'#f4a9bd',l:'#fff5f8'}],['Mint',{b:'#d3f0e9',p:'#5fb3a1',s:'#9fd9d1',l:'#f2fbf9'}],['Sternenhimmel',{b:'#3e4c70',p:'#26306b',s:'#6a7aa0',l:'#9aa8c8',stars:1}]]},
+ kuehl:{a:'Das Kühlregal',pr:'es',pl:'',t:'Kühlregal',st:[['Blau',{b:'#7fd3ea',t:'#4fa3e0',i:'#eaf9fd',s:'#b8d8e4'}],['Mint',{b:'#a6e3d3',t:'#3fae94',i:'#effbf7',s:'#bfe3d8'}],['Rosa',{b:'#ffc6d4',t:'#ff7a9c',i:'#fff3f6',s:'#f2c9d4'}],['Silber',{b:'#cdd4db',t:'#7d8994',i:'#f4f6f8',s:'#d5dbe1'}],['Lila',{b:'#cfbcf2',t:'#8f6fd1',i:'#f6f1ff',s:'#d9cdef'}],['Gelb',{b:'#f7e08a',t:'#e0a92a',i:'#fffbea',s:'#efe0a8'}]]},
+ truhe:{a:'Die Kühltruhe',pr:'sie',pl:'',t:'Kühltruhe',st:[['Weiß',{b:'#f4f6f8',s:'#4fa3e0',r:'#dfe5ea',i:'#d9f2fb'}],['Blau',{b:'#5aa9e6',s:'#f4f6f8',r:'#3d86c4',i:'#d9f2fb'}],['Rot',{b:'#e8604f',s:'#fff8ec',r:'#c0453a',i:'#dff4fb'}],['Mint',{b:'#9fd9d1',s:'#2f8f7f',r:'#78bfb5',i:'#e2f7f4'}],['Gelb',{b:'#f7d65c',s:'#3d5aa8',r:'#d9b53a',i:'#e2f5fb'}],['Lila',{b:'#b49be6',s:'#fff8ec',r:'#8f6fd1',i:'#e6e9fb'}]]}};
+const fixC=(k,st)=>(FIXK[k].st[st]||FIXK[k].st[0])[1];
+const pStand=(x,w,t,st=0)=>{const c=fixC('stand',st),wl=c.l,wd=c.d;
+ return fShadow(x,x+w)+R(x+6,392,w-12,FY-392,c.i,4)+R(x-8,382,16,FY+14-382,wd,4)+R(x+w-8,382,16,FY+14-382,wd,4)
+  +R(x+8,418,w-16,52,c.j,3,N)+R(x-4,466,w+8,24,wl,4)+CL(`M${x} 478H${x+w}`,wd,2)
+  +R(x+8,500,w-16,60,c.j,3,N)+R(x-4,556,w+8,26,wl,4)+CL(`M${x} 569H${x+w}`,wd,2)
   +R(x+2,582,w-4,FY+6-582,wl,3)+CL(`M${x+4} 600H${x+w-4}M${x+4} 622H${x+w-4}`,wd,2)
   +R(x+w/2-84,588,168,34,'#2f3b36',7)+`<text x="${x+w/2}" y="611" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" fill="#fff" class="n">${t}</text>`};
-const breadRack=(x1,x2)=>{const w=x2-x1,wl='#d6a774',wd='#a8743f';let s=fShadow(x1,x2)+R(x1+6,292,w-12,FY-292,'#f3e2c4',4)+R(x1-8,276,16,FY+14-276,wd,4)+R(x2-8,276,16,FY+14-276,wd,4);
- s+=P(`M${x1-18} 256H${x2+18}L${x2+8} 290H${x1-8}Z`,'#e8743b')+Array.from({length:Math.ceil((w+16)/40)},(_,k)=>P(`M${x1-8+k*40} 290h40v8a20 20 0 0 1 -40 0Z`,k%2?'#fff8ec':'#e8743b')).join('')
+const breadRack=(x1,x2,st=0)=>{const c=fixC('brot',st),w=x2-x1,wl=c.l,wd=c.d;let s=fShadow(x1,x2)+R(x1+6,292,w-12,FY-292,c.b,4)+R(x1-8,276,16,FY+14-276,wd,4)+R(x2-8,276,16,FY+14-276,wd,4);
+ s+=P(`M${x1-18} 256H${x2+18}L${x2+8} 290H${x1-8}Z`,c.a)+Array.from({length:Math.ceil((w+16)/40)},(_,k)=>P(`M${x1-8+k*40} 290h40v8a20 20 0 0 1 -40 0Z`,k%2?'#fff8ec':c.a)).join('')
   +`<text x="${(x1+x2)/2}" y="281" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="21" fill="#fff" class="n">Bäckerei</text>`;
  [390,506,620].forEach(y=>{s+=R(x1-2,y,w+4,14,wl,4)+CL(`M${x1} ${y+7}H${x2}`,wd,2)});return s};
-const mShelf=(x1,x2)=>{const w=x2-x1;let s=fShadow(x1,x2)+R(x1,130,w,FY-130,'#dfe4e8',6)+R(x1,130,w,FY-130,'url(#pat-perf)',6,N)+R(x1-6,122,14,FY+14-122,'#9aa3ad',4)+R(x2-8,122,14,FY+14-122,'#9aa3ad',4);
- [250,370,490,610].forEach(y=>{s+=R(x1-2,y,w+4,12,'#b8c0c8',3)+R(x1+4,y+12,w-8,10,'#fff',2)});return s};
-const fridgeW=(x1,x2)=>{const w=x2-x1;
- return fShadow(x1,x2)+R(x1,248,w,FY+12-248,'#7fd3ea',10)+R(x1+12,280,w-24,FY-20-280,'#eaf9fd',6)+R(x1,248,w,28,'#4fa3e0',8)
+const mShelf=(x1,x2,st=0)=>{const c=fixC('regal',st),w=x2-x1;let s=fShadow(x1,x2)+R(x1,130,w,FY-130,c.b,6)+(c.perf?R(x1,130,w,FY-130,'url(#pat-perf)',6,N):'')
+  +(c.wood?Array.from({length:Math.floor(w/64)},(_,k)=>CL(`M${x1+40+k*64} 136V${FY-6}`,dk(c.b,.14),2)).join(''):'')
+  +(c.stars?Array.from({length:Math.floor(w/26)},(_,k)=>C(x1+14+((k*53)%(w-28)),146+((k*89)%(FY-170)),k%4?1.8:3,'#fff3b0',`${N} opacity=".8"`)).join(''):'')
+  +R(x1-6,122,14,FY+14-122,c.p,4)+R(x2-8,122,14,FY+14-122,c.p,4);
+ [250,370,490,610].forEach(y=>{s+=R(x1-2,y,w+4,12,c.s,3)+R(x1+4,y+12,w-8,10,c.l,2)});return s};
+const fridgeW=(x1,x2,st=0)=>{const c=fixC('kuehl',st),w=x2-x1;
+ return fShadow(x1,x2)+R(x1,248,w,FY+12-248,c.b,10)+R(x1+12,280,w-24,FY-20-280,c.i,6)+R(x1,248,w,28,c.t,8)
   +`<text x="${(x1+x2)/2}" y="270" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="#fff" class="n">Kühlregal</text>`
-  +[390,500,610].map(y=>R(x1+12,y,w-24,10,'#b8d8e4',2)).join('')+P(`M${x1+40} 286h34l-58 150v-60Z`,'#fff',`${N} opacity=".45"`)+R(x1+6,FY-10,w-12,22,'#4fa3e0',4)};
+  +[390,500,610].map(y=>R(x1+12,y,w-24,10,c.s,2)).join('')+R(x1+6,FY-10,w-12,22,c.t,4)};
 const BUILD=[
  {id:'haus',name:'Mein Haus',wall:'#f2c38b',roof:'#c9573f',floors:[
   {id:'keller',name:'Keller',rooms:['waschkeller','werkstatt']},
@@ -300,14 +315,15 @@ function frameCut(parts,cut){
 }
 /* Was jemand in diesen Räumen geändert hat (Wände, Böden, Bilder): gehört zum Zwischenspeicher-Schlüssel */
 function floorSig(fl){
- if(typeof S==='undefined'||!S)return'';const W=S.wand||{},PI=S.pics||{};
- return fl.rooms.map(r=>JSON.stringify(W[r]||0)).join('|')+'#'+Object.keys(PI).filter(k=>fl.rooms.includes(k.split(':')[0])).sort().map(k=>k+'='+JSON.stringify(PI[k])).join(',');
+ if(typeof S==='undefined'||!S)return'';const W=S.wand||{},PI=S.pics||{},FI=S.fix||{},mine=k=>fl.rooms.includes(k.split(':')[0]);
+ return fl.rooms.map(r=>JSON.stringify(W[r]||0)).join('|')+'#'+Object.keys(PI).filter(mine).sort().map(k=>k+'='+JSON.stringify(PI[k])).join(',')
+  +'#'+Object.keys(FI).filter(mine).sort().map(k=>k+'='+FI[k]).join(',');
 }
 function floorBg(key){
  const fl=floorOf(key),sig=floorSig(fl),c=_bgCache[key];
  if(c&&c.sig===sig)return c.s;
  const bld=BMAP[key.split(':')[0]],cut=bld.wall,W=typeof S!=='undefined'&&S&&S.wand||{};
- const parts=fl.rooms.map(r=>{_rw={};_wov=isIn(r)?W[r]||null:null;Object.assign(PICX,{r,p:'a',n:0});const art=RM[r]();_wov=null;return{r,art,w:_rw}});
+ const parts=fl.rooms.map(r=>{_rw={};_wov=isIn(r)?W[r]||null:null;Object.assign(PICX,{r,p:'a',n:0});Object.assign(FIXX,{r,n:{}});const art=RM[r]();FIXX.r='';_wov=null;return{r,art,w:_rw}});
  let s=BOXDEFS+parts.map((p,k)=>{
   Object.assign(PICX,{r:p.r,p:'b',n:0});const deco=typeof DECO!=='undefined'&&DECO[p.r]?DECO[p.r]():'';
   Object.assign(PICX,{r:p.r,p:'c',n:0});const det=typeof DET!=='undefined'&&DET[p.r]?'<g class="dt">'+DET[p.r]()+'</g>':'';
@@ -323,7 +339,7 @@ const DEF={
  'haus:og2':[['i','bett',600,820],['i','nachttisch',300,780],['i','schrank',1050,720],['i','sitzsack',2300,860],['i','kloetze',2440,940],['i','ball',2000,940]],
  'haus:keller':[['i','waschmaschine',700,760],['i','werkbank',2400,780]],
  'haus:dach':[['i','truhe',500,760,1,.8],['i','sitzsack',2600,860],['i','topfpflanze',2200,760]],
- 'laden:eg':[['i','obstkiste',300,880],['i','wagen',1250,905],['i','kasse',2900,850],['c','ben',2440,930]],
+ 'laden:eg':[['i','obstkiste',300,880],['i','wagen',1250,905],['i','kasse',2900,850],['c','ben',2010,960]],
  'laden:keller':[['i','obstkiste',600,800],['i','obstkiste',900,820]],
  'laden:og1':[['i','kleiderstaender',800,820],['i','spiegel',1500,600],['i','hocker',2200,880]],
  'cafe:eg':[['i','tisch',800,860],['i','stuhl',680,880],['i','stuhl',920,880,-1],['i','kaffeemaschine',2900,420],['i','croissant',2400,415],['c','paul',2420,700]],

@@ -118,6 +118,15 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 #place svg{width:30px;height:30px;flex:none}
 #trash{position:absolute;z-index:2;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 14px);width:88px;height:88px;border-radius:50%;background:#fff;border:4px solid var(--line);display:none;place-items:center;transition:transform .1s}
 #trash.on{display:grid}#trash.hot{transform:scale(1.2);background:var(--coral)}
+#pocketT{position:absolute;z-index:2;left:calc(var(--sl) + 116px);bottom:calc(var(--sb) + 14px);width:88px;height:88px;border-radius:50%;background:#fff;border:4px solid var(--line);display:none;place-items:center;transition:transform .1s}
+#pocketT.on{display:grid}#pocketT.hot{transform:scale(1.2);background:#9fe6c0}
+#pocketT span,#bPocket span{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);background:#fff8ec;border:2px solid var(--line);border-radius:99px;padding:1px 9px;font-size:13px;font-weight:700;white-space:nowrap}
+#bPocket{position:absolute;z-index:2;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 96px);width:66px;height:66px;border-radius:50%;background:#fff8ec;border:4px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 0 rgba(59,38,34,.25);cursor:pointer;padding:0}
+#bPocket[hidden],.drag #bPocket,.inw #bPocket{display:none}
+#bPocket svg{width:40px;height:40px}#bPocket span{bottom:-20px;font-size:12px}
+.dpn{transform-box:view-box}.opn .dpn{animation:dpn .34s cubic-bezier(.3,1.4,.5,1)}.opn .dwr{animation:dwr .3s ease-out}
+@keyframes dpn{from{transform:scaleX(.06)}}@keyframes dwr{from{transform:translate(var(--dx),var(--dy))}}
+.tile .pkn{position:absolute;top:6px;left:6px;background:var(--coral);color:#fff;border:2px solid var(--line);border-radius:99px;font-size:12px;font-weight:700;padding:0 6px}
 #game.drag #place{visibility:hidden}
 #toast{position:absolute;z-index:7;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:#fff;color:#1d2b2a;border:4px solid var(--line);border-radius:20px;padding:10px 22px;font-size:24px;font-weight:700;transition:.25s;display:flex;gap:8px;align-items:center;justify-content:center;white-space:normal;text-align:center;line-height:1.25;width:max-content;max-width:min(90vw,760px)}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -128,7 +137,39 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 #game.inw #panR{right:calc(var(--sr) + 10px)}
 .bd{cursor:pointer;outline:none}.bd:hover{filter:brightness(1.04)}.bd:focus-visible{filter:url(#glow)}.bd.lock{filter:saturate(.55)}
 .arw>g{animation:arw 1.1s ease-in-out infinite}@keyframes arw{50%{transform:translateY(-16px)}}
-.smk{animation:smk 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes smk{50%{transform:translate(8px,-10px) scale(1.08);opacity:.7}}
+.smk{animation:smk 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+/* Leben: Licht, Dampf, Noten, Tiere, Puff und Konfetti */
+.fxb{transform-box:fill-box;transform-origin:50% 100%}
+.fxb-br{animation:fxbr 3.8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes fxbr{50%{transform:scale(1.014,.986)}}
+.fxb-hop{animation:fxhop .5s ease-out 2}@keyframes fxhop{40%{transform:translateY(-9%) scale(.96,1.05)}70%{transform:scale(1.05,.95)}}
+.fxb-dance{animation:fxdance .5s ease-in-out infinite}@keyframes fxdance{25%{transform:rotate(-3deg) scaleY(1.03)}75%{transform:rotate(3deg) scaleY(1.03)}}
+.fxb-sh{animation:fxsh .14s linear infinite}@keyframes fxsh{25%{transform:translateX(-2.5%)}75%{transform:translateX(2.5%)}}
+.fxb-rum{animation:fxrum .22s linear infinite}@keyframes fxrum{50%{transform:translate(1.2%,-.6%)}}
+.fxb-bump{animation:fxbump .27s ease-out 5}@keyframes fxbump{40%{transform:scale(1.06,.92)}}
+.fxb-wig{animation:fxwig .3s ease-in-out 4}@keyframes fxwig{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.fxb-bob{animation:fxbob 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes fxbob{50%{transform:translateY(-3%) rotate(1.5deg)}}
+.eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite;animation-delay:var(--d,0s)}@keyframes blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.12)}}
+.fxs{opacity:0;animation:fxs 2.4s ease-out infinite}@keyframes fxs{0%{transform:translateY(8px) scaleY(.5);opacity:0}30%{opacity:.85}100%{transform:translateY(-40px) scaleY(1.15);opacity:0}}
+.fxn{opacity:0;animation:fxn 2.1s ease-out infinite}@keyframes fxn{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-80px) scale(1.15) rotate(12deg);opacity:0}}
+.fxn.b{animation:fxn 1.5s ease-out both}
+.fxu{opacity:0;animation:fxu 2.6s ease-in infinite}@keyframes fxu{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(4px,calc(var(--h) * -1px));opacity:0}}
+.fx-spin{animation:fxspin 3.2s linear infinite}.fx-spin.fast{animation-duration:1s}@keyframes fxspin{to{transform:rotate(360deg)}}
+.fx-tick{animation:fxspin 60s steps(60) infinite}
+.fxg{animation:fxg 2.6s ease-in-out infinite}@keyframes fxg{50%{opacity:.78}}
+.fxt{animation:fxt 1.6s ease-in-out infinite}@keyframes fxt{50%{opacity:.35}}
+.fxf{transform-box:fill-box;transform-origin:50% 100%;animation:fxf .45s ease-in-out infinite alternate}@keyframes fxf{to{transform:scale(.9,1.1) skewX(3deg)}}
+.fxk{opacity:0;animation:fxk 1.5s ease-out infinite}@keyframes fxk{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translate(6px,-60px);opacity:0}}
+.fxsw{animation:fxsw 2.8s ease-in-out infinite alternate}@keyframes fxsw{to{transform:translateX(var(--mx))}}
+.fxmv{animation:fxmv 7s linear infinite}@keyframes fxmv{from{transform:translateX(-60px)}to{transform:translateX(var(--mx))}}
+.fxbo{animation:fxbo .9s cubic-bezier(.3,0,.7,1) infinite alternate}@keyframes fxbo{to{transform:translateY(var(--my))}}
+.fxp{animation:fxp 1.1s cubic-bezier(.3,1.5,.55,1) both}@keyframes fxp{0%{transform:translateY(34px)}40%{transform:translateY(-26px)}100%{transform:translateY(0)}}
+.fxc{animation:fxc .5s linear infinite}@keyframes fxc{to{stroke-dashoffset:-18}}
+.fxsp{opacity:0;animation:fxsp .9s ease-out both}@keyframes fxsp{0%{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(90deg);opacity:0}}
+.fxpf circle{animation:fxpf .7s ease-out both}@keyframes fxpf{0%{transform:translate(0,0) scale(.3);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3);opacity:0}}
+.fxcf{animation:fxcf 1.6s cubic-bezier(.2,.6,.4,1) both}@keyframes fxcf{0%{transform:translate(0,0) rotate(0);opacity:1}45%{transform:translate(calc(var(--dx) * .7),var(--dy)) rotate(calc(var(--r) * .5))}80%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) * -.4 + 160px)) rotate(var(--r));opacity:0}}
+.xb{cursor:pointer}
+#dconf{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}#dconf i{position:absolute;width:12px;height:8px;border-radius:2px;animation:dcf 1.6s cubic-bezier(.2,.6,.4,1) both}
+@keyframes dcf{0%{transform:translate(0,0) rotate(0);opacity:1}45%{transform:translate(calc(var(--dx) * .7),var(--dy)) rotate(calc(var(--r) * .5))}80%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) * -.4 + 180px)) rotate(var(--r));opacity:0}}@keyframes smk{50%{transform:translate(8px,-10px) scale(1.08);opacity:.7}}
 .wkin{transform-box:fill-box;transform-origin:50% 100%}#wk.walk .wkin{animation:bob .32s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5%) rotate(3deg)}}
 
 /* ---------- Fenster (Spiele, Eltern, Kaufen) ---------- */
@@ -196,7 +237,11 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .tile.pat{aspect-ratio:auto;padding:5px 5px 6px}
 .tile.pat>svg{flex:none;width:100%;aspect-ratio:1;border-radius:10px}
 .tile.pat.cur>svg{outline:none}
-.pic.on{filter:url(#tglow)}
+.pic.on,.fix.on{filter:url(#tglow)}
+.drL,.drR{transform-box:fill-box}.drL{transform-origin:0% 50%}.drR{transform-origin:100% 50%}.drL.op,.drR.op{transform:scaleX(-.2)}
+.drL.opening,.drR.opening{animation:dOpen .38s ease-out}.drL.closing,.drR.closing{animation:dClose .32s ease-in}
+@keyframes dOpen{from{transform:scaleX(1)}to{transform:scaleX(-.2)}}@keyframes dClose{from{transform:scaleX(-.2)}to{transform:scaleX(1)}}
+.door{cursor:pointer}.tile.fixt svg{width:100%;height:auto;aspect-ratio:1.25;background:#f3ede2;border-radius:10px}.tile.fixt .nm{font-size:13px;font-weight:600;margin-top:4px}
 .shopbox{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:4px 0 8px}
 .shopbox>svg{width:min(150px,60%);height:auto;aspect-ratio:1}
 .shopbox .price{display:flex;align-items:center;gap:6px;font-size:26px;font-weight:700}
@@ -228,7 +273,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 @media(max-width:760px){.bigb>span{display:none}.bigb{padding:0 4px}#game{--pw:clamp(230px,46vw,330px)}}
 @media(max-height:520px){#game{--hb:52px}.rb{width:44px;height:44px}.pill{height:44px;font-size:18px}.rb svg{width:22px;height:22px}#lift .lb{width:40px;height:40px}#lift .lf i{height:8px}.pan{width:44px;height:44px}#panR{right:calc(var(--sr) + var(--po) + 70px)}#place{height:40px}#hint{display:none}}
 @media(max-width:600px){.card h2{font-size:26px}.buy{grid-template-columns:1fr}.q{font-size:40px}.pan{width:42px;height:42px}#panR{right:calc(var(--sr) + var(--po) + 70px)}#lift .lb{width:40px;height:40px}}
-@media(prefers-reduced-motion:reduce){.hop,.fs,.shake,.arw>g,.smk,#wk.walk .wkin,.o.sel>.in,.o.sel.new>.in,.o.tgt>.in{animation:none}.o.sel>.in{transform:translateY(-16px)}#toast,.btn,#panel,#lift,.pan,#dots{transition:none}}
+@media(prefers-reduced-motion:reduce){.hop,.fs,.shake,.arw>g,.smk,#wk.walk .wkin,.o.sel>.in,.o.sel.new>.in,.o.tgt>.in,.fxb,.fxb *,.eyes,#fx *{animation:none!important}#fx{display:none}.o.sel>.in{transform:translateY(-16px)}#toast,.btn,#panel,#lift,.pan,#dots{transition:none}}
 
 /* ---------- Spielstände ---------- */
 #game.onsl>:not(#slots):not(#toast){visibility:hidden}
@@ -331,8 +376,8 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 </defs></svg>
 <div id="game">
   <svg id="stage" viewBox="0 0 1600 1000" preserveAspectRatio="xMinYMin meet" aria-label="Spielfläche">
-    <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#ffffff" flood-opacity="1"/></filter><filter id="tglow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#ffd23f" flood-opacity="1"/></filter></defs>
-    <g id="bg"></g><g id="objs"></g>
+    <defs><radialGradient id="fxGlow"><stop offset="0" stop-color="#fff6b8" stop-opacity=".95"/><stop offset=".42" stop-color="#ffe27a" stop-opacity=".42"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient><radialGradient id="fxDisco"><stop offset="0" stop-color="#ff8fe0" stop-opacity=".6"/><stop offset=".5" stop-color="#9b7ad8" stop-opacity=".25"/><stop offset="1" stop-color="#5ec7c2" stop-opacity="0"/></radialGradient><radialGradient id="fxFire"><stop offset="0" stop-color="#ffcf5c" stop-opacity=".7"/><stop offset=".5" stop-color="#ff8a3d" stop-opacity=".28"/><stop offset="1" stop-color="#ff6b3d" stop-opacity="0"/></radialGradient><filter id="fxOff" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="saturate" values=".55"/><feComponentTransfer><feFuncR type="linear" slope=".74"/><feFuncG type="linear" slope=".74"/><feFuncB type="linear" slope=".8"/></feComponentTransfer></filter><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#ffffff" flood-opacity="1"/></filter><filter id="tglow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#ffd23f" flood-opacity="1"/></filter></defs>
+    <g id="bg"></g><g id="objs"></g><g id="fx" pointer-events="none"></g>
   </svg>
   <div class="hud" id="hudL">
     <button class="rb" id="bMap" aria-label="Raus in die Stadt" title="Stadt"><svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h4.5v-6h3v6H18V10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -364,6 +409,8 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
   <div id="dots"></div>
   <button class="pill" id="place"><svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10" fill="none" stroke="#3b2622" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="#ff5d73" stroke="#3b2622" stroke-width="2"/></svg><span id="placeT"></span></button>
   <div id="hint" class="off"></div>
+  <div id="pocketT" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Mitnehmen</span></div>
+  <button id="bPocket" hidden aria-label="Mitgenommene Sachen"><svg viewBox="0 0 48 48" ><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><b class="badge" id="pkN">0</b><span>Tasche</span></button>
   <div id="trash" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M10 14h28l-3 28H13z" fill="#ff5d73" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M7 12h34M19 12V7h10v5M19 20v16M29 20v16" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/></svg></div>
   <div id="slots" hidden>
     <svg id="slotsBg" viewBox="150 -330 2500 1330" preserveAspectRatio="xMinYMax slice" aria-hidden="true"></svg>
@@ -391,6 +438,8 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/variants.js"></script>
 <script src="js/sorten.js"></script>
 <script src="js/laden.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/tragen.js"></script>
 <script src="js/details.js"></script>
 <script src="js/world.js"></script>
 <script src="js/games.js"></script>
