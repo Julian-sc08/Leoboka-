@@ -1,0 +1,736 @@
+/* Leo Boka: Spielablauf, Speichern, Etagen, Inventar, Eltern-Code */
+const $=i=>document.getElementById(i);
+
+/* ---------- Aufgaben ---------- */
+const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messN(k)),messN(k)],n];
+const TASKS=[
+ ['t1','Stelle 3 Sachen auf',s=>[s.stats.placed,3],20],
+ tidyT('a1','Räum das Wohnzimmer auf','haus:eg',30),
+ ['t2','Zieh jemanden neu an',s=>[s.stats.dressed,1],20],
+ ['t14','Tausche 3 Sachen gegen andere aus',s=>[s.stats.swapped,3],20],
+ ['t3','Kauf etwas mit Sternen',s=>[s.stats.bought,1],20],
+ tidyT('a2','Räum das Kinderzimmer auf','haus:og1',40),
+ tidyT('a3','Räum das Spielzimmer auf','haus:og2',40),
+ tidyT('a4','Bring die Wäsche im Keller in den Wäschekorb','haus:keller',40),
+ tidyT('a5','Räum das Klassenzimmer auf','schule:eg',50),
+ ['t4','Gewinne ein Spiel',s=>[s.stats.wins,1],20],
+ ['t5','Habe 6 Figuren',s=>[s.own.c.length,6],60],
+ ['t6','Stelle 20 Sachen in eine Etage',s=>[Math.max(0,...Object.values(s.scenes).map(a=>a.length)),20],60],
+ ['t15','Tausche 20 Sachen gegen andere aus',s=>[s.stats.swapped,20],80],
+ ['t7','Alle leichten Spiele geschafft',s=>[all3(1).filter(f=>s.flags[f]).length,3],60],
+ ['t8','Gewinne 10 Spiele',s=>[s.stats.wins,10],100],
+ ['t9','Alle mittleren Spiele geschafft',s=>[all3(2).filter(f=>s.flags[f]).length,3],150],
+ ['t10','Habe 5 Etagen offen',s=>[s.own.f.length,5],100],
+ ['t11','Kauf 25 Sachen',s=>[s.stats.bought,25],250],
+ ['t12','Alle schweren Spiele geschafft',s=>[all3(3).filter(f=>s.flags[f]).length,3],400],
+ ['t13','Alle Häuser offen',s=>[s.own.b.length,BUILD.length],500]
+];
+
+/* ---------- Spielstand ---------- */
+function fresh(){
+ return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
+  own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[]},
+  scenes:{},flags:{},tidy:{},stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0},claimed:[]};
+}
+function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
+ delete s.code;delete s.fails;delete s.lockUntil;
+ for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]));return s}
+let S,SLOT=null,sel=-1,G=null;
+let ELT=lget(LK.eltern)||{code:null,t:0},LOCK=lget(LK.sperre)||{fails:0,until:0};
+/* soft = nur Kamera oder Etage gewechselt: wird gemerkt, zählt aber nicht als Änderung zum Abgleichen */
+function save(soft){if(SLOT==null||!S)return;if(!soft)S.t=Date.now();lset(LK.slot(SLOT),S);if(!soft)Sync.mark('slot'+SLOT)}
+function setCode(v){ELT={code:v?hcode(v):null,t:Date.now()};lset(LK.eltern,ELT);Sync.mark('eltern')}
+
+/* ---------- Besitz & Code ---------- */
+const OWNK={b:'b',f:'f',c:'c',i:'i',w:'w'};
+const owned=(k,id)=>S.own[OWNK[k]].includes(id);
+const give=(k,id)=>{if(!owned(k,id))S.own[OWNK[k]].push(id)};
+const wardPrice=key=>{const[slot,v]=key.split(':');const e=WARD[slot].find(x=>x[0]===v);return e&&e[2]||0};
+const wardName=key=>{const[slot,v]=key.split(':');return WARD[slot].find(x=>x[0]===v)[1]};
+const hcode=s=>{let h=2166136261;for(const ch of'bunthausen:'+s+':ok'){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+
+/* ---------- Kleine Helfer ---------- */
+const view=(w,h)=>`${-w/2-10} ${-h-10} ${w+20} ${h+20}`;
+const chCfg=inst=>Object.assign({},CH[inst.r],inst.o||{});
+const sizeOf=(t,id)=>{if(t==='c'){const z=chSize(id);return[320*z,460*z]}const i=ITEM[id];return[i.w,i.h]};
+const miniC={};
+const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
+/* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
+const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
+const itemSvg=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);return l==='b'?(v?it.svgBL:it.svgB):l==='f'?(v?it.svgFL:it.svgF):(v?it.svgL:it.svg)};
+const tf=o=>`translate(${o.x.toFixed(0)} ${o.y.toFixed(0)}) scale(${(o.f*o.s).toFixed(2)} ${o.s.toFixed(2)})`;
+const scene=()=>S.scenes[S.cur];
+const bldOf=key=>BMAP[key.split(':')[0]];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+let AC,toastT;
+function snd(type){
+ if(S&&S.snd===false)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const notes={pop:[660],lift:[520,780],coin:[880,1175,1568],bad:[260,200],buy:[523,659,784,1046],flip:[520],ok:[700,940],door:[392,523,659],swap:[600,900,1200]}[type]||[600];
+  notes.forEach((f,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;const t=AC.currentTime+k*.07;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2)});
+ }catch(e){}
+}
+function toast(html,ms=1600){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function addCoins(n){S.coins+=n;renderCoins();save()}
+
+/* ---------- Vollbild-Kamera ----------
+   Die Spielfläche ist immer 1000 hoch; wie breit man sieht, hängt vom Bildschirm ab. */
+const svg=$('stage'),GAME=$('game');
+let camX=0,inW=false,wkDir=1,wkT,VW=1600;
+const curW=()=>inW?WW:floorW(S.cur);
+const camRange=()=>{const W=curW();return W>=VW?[0,W-VW]:[(W-VW)/2,(W-VW)/2]};
+const svgPx=()=>svg.getBoundingClientRect().width||1;
+const panelPx=()=>GAME.classList.contains('pon')&&!inW?$('panel').offsetWidth+14:0;
+const visW=()=>VW*Math.max(.25,1-panelPx()/svgPx());
+function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0)VW=1000*r.width/r.height;if(S)setCam(camX)}
+function setCam(x,saveIt){
+ const[a,b]=camRange(),old=camX;camX=clamp(x,a,b);
+ svg.setAttribute('viewBox',`${camX.toFixed(1)} 0 ${VW.toFixed(1)} 1000`);
+ S.cam[inW?'welt':S.cur]=Math.round(camX);renderDots();
+ if(inW)moveWalker(camX-old);
+ if(saveIt)save(1);
+}
+function moveWalker(d){
+ const g=$('wk');if(!g)return;
+ if(d>.5)wkDir=1;else if(d<-.5)wkDir=-1;
+ g.setAttribute('transform',`translate(${(camX+VW/2).toFixed(0)} ${GY+52}) scale(${wkDir*.36} .36)`);
+ if(Math.abs(d)>.5){g.classList.add('walk');clearTimeout(wkT);wkT=setTimeout(()=>g.classList.remove('walk'),180)}
+}
+let anim=null;
+function panTo(x){
+ const[a,b]=camRange(),to=clamp(x,a,b),from=camX,t0=performance.now(),d=reduced()?1:380;
+ cancelAnimationFrame(anim);
+ const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);setCam(from+(to-from)*e);if(k<1)anim=requestAnimationFrame(step);else save(1)};
+ anim=requestAnimationFrame(step);
+}
+
+/* ---------- Etagen ---------- */
+function enterFloor(key,quiet){
+ inW=false;S.inW=false;GAME.classList.remove('inw');
+ S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ if(!S.scenes[key])S.scenes[key]=(DEF[key]||[]).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
+ if(MESS[key]&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
+ $('bg').innerHTML=`<g class="bgs">${floorBg(key)}</g>`;
+ renderObjs();
+ setCam(S.cam[key]??0);
+ const b=bldOf(key),f=floorOf(key);
+ $('placeT').textContent=`${b.name} · ${f.name}`;
+ renderLift();
+ if(!quiet){snd('door');save(1)}
+ const left=S.scenes[key].filter(o=>o.m).length;
+ if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb oder den Papierkorb.',3600),quiet?900:450)}
+}
+function renderLift(){
+ const b=bldOf(S.cur),i=b.floors.findIndex(f=>f.key===S.cur);
+ const up=b.floors[i+1],dn=b.floors[i-1];
+ $('lift').innerHTML=`<button class="lb" id="lUp" ${up?'':'disabled'} aria-label="Eine Etage hoch">${up?(owned('f',up.key)?'':lockIcon):''}<svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="lf" id="lHouse" aria-label="Alle Etagen">${b.floors.slice().reverse().map(f=>`<i class="${f.key===S.cur?'on':''}${owned('f',f.key)?'':' lo'}"></i>`).join('')}</button>
+  <button class="lb" id="lDn" ${dn?'':'disabled'} aria-label="Eine Etage runter">${dn?(owned('f',dn.key)?'':lockIcon):''}<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="lb out" id="lOut" aria-label="Raus in die Stadt" title="Raus in die Stadt"><svg viewBox="0 0 24 24"><path d="M4 21V10l8-6 8 6v11h-6v-6h-4v6Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg></button>`;
+ $('lOut').onclick=()=>goWorld();$('lUp').onclick=()=>up&&goFloor(up.key);$('lDn').onclick=()=>dn&&goFloor(dn.key);$('lHouse').onclick=()=>openHouse(b.id);
+}
+function goFloor(key){if(owned('f',key))enterFloor(key);else openLock('f',key)}
+function renderDots(){
+ const[a,b]=camRange();$('panL').hidden=camX<=a+1;$('panR').hidden=camX>=b-1;
+ if(inW){const mid=camX+VW/2;let cur=0,best=1e9;WL.forEach((l,k)=>{const d=Math.abs(l.x+l.w/2-mid);if(d<best){best=d;cur=k}});
+  $('dots').innerHTML=WL.map((l,k)=>`<button data-w="${l.id}" aria-label="${BMAP[l.id].name}" class="${k===cur?'on':''}"></button>`).join('');return}
+ const n=floorOf(S.cur).rooms.length,cur=clamp(Math.floor((camX+visW()/2)/1600),0,n-1);
+ $('dots').innerHTML=n>1?floorOf(S.cur).rooms.map((r,k)=>`<button data-k="${k}" aria-label="Raum ${k+1}" class="${k===cur?'on':''}"></button>`).join(''):'';
+}
+$('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w){const l=WLM[b.dataset.w];panTo(l.x+l.w/2-VW/2)}else panTo(+b.dataset.k*1600+800-visW()/2)});
+$('panL').onclick=()=>panTo(camX-visW()*.62);$('panR').onclick=()=>panTo(camX+visW()*.62);
+svg.addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.shiftKey?e.deltaY:0;if(!d)return;e.preventDefault();cancelAnimationFrame(anim);setCam(camX+d*2)},{passive:false});
+
+/* ---------- Anzeige der Sachen ---------- */
+const fgList=()=>floorOf(S.cur).rooms.flatMap((r,k)=>(FG[r]||[]).map(p=>Object.assign({ox:k*1600},p)));
+const lay=o=>o.k==='i'?(ITEM[o.r].flat?0:ITEM[o.r].hang?1:2):2;
+/* Flächen zum Draufstellen (Tisch, Sofa) und Hineinlegen (Bett, Wanne) */
+function zonesOf(sc){
+ const zones=[];
+ sc.forEach((p,i)=>{if(p.k!=='i')return;const it=ITEM[p.r];
+  const mk=(a,b,y1,y2,t)=>{const xa=p.x+p.f*p.s*a,xb=p.x+p.f*p.s*b;zones.push({i,t,x1:Math.min(xa,xb),x2:Math.max(xa,xb),y1:p.y+y1*p.s,y2:p.y+y2*p.s})};
+  if(it.inR){const[a,b,y1,y2]=it.inR;mk(a,b,y1,y2,'in')}
+  if(it.sf){const[a,b,y0,d]=it.sf,w=A3*d;mk(a-w,b+w,y0-B3*d-8,y0+14,'on')}});
+ return zones;
+}
+const inZ=(o,z)=>o.x>z.x1&&o.x<z.x2&&o.y>z.y1&&o.y<z.y2;
+/* Tiefe: weiter hinten = früher gemalt; was auf oder in etwas steht, kommt danach */
+function depthKeys(sc,fg,zones){
+ const k=sc.map(o=>lay(o)*1e5+o.y);
+ sc.forEach((o,i)=>{if(lay(o)!==2)return;for(const p of fg)if(p.top!==false&&o.x>p.x1+p.ox&&o.x<p.x2+p.ox&&o.y>p.yt-p.d-34&&o.y<p.yt+14){k[i]=2e5+p.yb+.5;break}});
+ for(let n=0;n<3;n++)sc.forEach((o,i)=>{if(lay(o)!==2)return;const z=zones.find(z=>z.i!==i&&inZ(o,z));if(z)k[i]=Math.max(k[i],k[z.i]+(z.t==='in'?.001:.003))});
+ return k;
+}
+/* Was oben drauf steht oder drin liegt, wandert beim Verschieben mit */
+function carriedBy(i){
+ const sc=scene(),zones=zonesOf(sc),out=[];
+ const add=p=>zones.filter(z=>z.i===p).forEach(z=>sc.forEach((o,j)=>{if(j===i||out.includes(j)||lay(o)!==2||!inZ(o,z))return;out.push(j);add(j)}));
+ if(lay(sc[i])===2)add(i);
+ return out;
+}
+let pickAnim=false;
+function objHtml(o,i,l,cls=''){
+ const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
+ const full=isC?person(chCfg(o)):itemSvg(o);
+ const body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
+ let shd='',ol='';
+ if(l!=='f'){shd=isC?pShadow(z):iShadow(it);
+  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"')}}
+ return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${cls}" data-i="${i}" transform="${tf(o)}"><g class="shd">${shd}</g><g class="in spr">${ol}${body}</g></g>`;
+}
+function renderObjs(){
+ if(inW)return;
+ const sc=scene(),fg=fgList(),k=depthKeys(sc,fg,zonesOf(sc)),list=[];
+ sc.forEach((o,i)=>{const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
+ fg.forEach(p=>list.push({p,k:2e5+p.yb}));
+ list.sort((a,b)=>a.k-b.k);
+ $('objs').innerHTML=list.map(e=>e.p?`<g class="bgs fgp" pointer-events="none" transform="translate(${e.p.ox} 0)">${e.p.svg}</g>`:objHtml(sc[e.i],e.i,e.l)).join('');
+ pickAnim=false;
+}
+function renderCoins(){
+ $('coins').textContent=S.coins;
+ const n=TASKS.filter(t=>!S.claimed.includes(t[0])&&(([a,b])=>a>=b)(t[2](S))).length;
+ const b=$('tbadge');b.hidden=!n;b.textContent=n;
+ $('sndT').textContent=S.snd?'Ton an':'Ton aus';$('bSnd').setAttribute('aria-pressed',S.snd);
+}
+
+/* ---------- Antippen, Hochheben, Verschieben ----------
+   1x tippen: hochheben (ausgewählt). Dann ziehen: verschieben.
+   Nochmal tippen: Austausch-Inventar. Woanders hintippen: wieder absetzen. */
+let drag=null,pan=null,tileDn=null,lastSpawn=0,edgeT=null;
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+const overTrash=e=>{const r=$('trash').getBoundingClientRect();return e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10};
+const overPanel=e=>{if(!GAME.classList.contains('pon'))return false;const r=$('panel').getBoundingClientRect();return e.clientX>r.left&&e.clientY>r.top&&e.clientY<r.bottom};
+const mkG=html=>{const t=document.createElementNS('http://www.w3.org/2000/svg','g');t.innerHTML=html;return t.firstElementChild};
+function hop(i){$('objs').querySelectorAll(`g.o[data-i="${i}"]:not(.sel) .in`).forEach(g=>{g.classList.remove('hop');void g.getBBox();g.classList.add('hop')})}
+function selectObj(i){
+ if(sel!==i&&(pMode==='swap'||pMode==='dress'))closePanel();
+ sel=i;pickAnim=true;renderObjs();snd('lift');hideHint();
+}
+function deselect(){sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();renderObjs()}
+svg.addEventListener('pointerdown',e=>{
+ if(drag||pan||e.button>0)return;
+ cancelAnimationFrame(anim);closeMenu();
+ try{svg.setPointerCapture(e.pointerId)}catch(_){}
+ const g=inW?null:e.target.closest('g.o'),i=g?+g.dataset.i:-1;
+ if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId};return}
+ pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId};
+});
+function startDrag(){
+ const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
+ d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');hideHint();
+ const order=[...objs.querySelectorAll('g.o')].map(g=>+g.dataset.i);
+ d.car=carriedBy(d.i).map(j=>({j,x0:sc[j].x,y0:sc[j].y})).sort((a,b)=>order.indexOf(a.j)-order.indexOf(b.j));
+ const ids=new Set([d.i,...d.car.map(c=>c.j)]);
+ objs.querySelectorAll('g.o').forEach(g=>{if(ids.has(+g.dataset.i))g.remove()});
+ if(o.m&&o.k==='i'){const want=ITEM[o.r].tidy;objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].box&&(!want||ITEM[q.r].box===want))g.classList.add('tgt')})}
+ d.v=itemVar(o);d.g=mkG(objHtml(o,d.i,'',' drg'));objs.appendChild(d.g);
+ d.car.forEach(c=>{c.v=itemVar(sc[c.j]);c.g=mkG(objHtml(sc[c.j],c.j,'',' car'));objs.appendChild(c.g)});
+ if(!edgeT)edgeT=requestAnimationFrame(edgePan);
+}
+function placeDragged(){
+ const d=drag,sc=scene(),o=sc[d.i],W=floorW(S.cur);
+ if(itemVar(o)!==d.v){d.v=itemVar(o);const g=mkG(objHtml(o,d.i,'',' drg'));d.g.replaceWith(g);d.g=g}
+ d.g.setAttribute('transform',tf(o));
+ d.car.forEach(c=>{const q=sc[c.j];q.x=clamp(c.x0+o.x-d.x0,0,W);q.y=clamp(c.y0+o.y-d.y0,60,1000);
+  if(itemVar(q)!==c.v){c.v=itemVar(q);const g=mkG(objHtml(q,c.j,'',' car'));c.g.replaceWith(g);c.g=g}
+  c.g.setAttribute('transform',tf(q))});
+}
+function edgePan(){
+ if(!drag||!drag.moved){edgeT=null;return}
+ const r=svg.getBoundingClientRect(),right=r.right-panelPx(),m=Math.max(36,Math.min(80,r.width*.07));let dd=0;
+ if(drag.lx<r.left+m)dd=-22;else if(drag.lx>right-m)dd=22;
+ if(dd){const before=camX;setCam(camX+dd);if(camX!==before){const o=scene()[drag.i];o.x=clamp(o.x+(camX-before),0,floorW(S.cur));placeDragged()}}
+ edgeT=requestAnimationFrame(edgePan);
+}
+addEventListener('pointermove',e=>{
+ if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileMove(e);return}
+ if(pan&&e.pointerId===pan.pid){const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;if(!pan.moved&&Math.hypot(dx,dy)>9)pan.moved=true;if(pan.moved)setCam(pan.cx-dx*VW/svgPx());return}
+ if(!drag||e.pointerId!==drag.pid)return;
+ drag.lx=e.clientX;drag.ly=e.clientY;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>9)startDrag();
+ if(!drag.moved)return;
+ const o=scene()[drag.i],p=pt(e);
+ o.x=clamp(p.x+drag.dx,0,floorW(S.cur));o.y=clamp(p.y+drag.dy,60,1000);
+ placeDragged();
+ $('trash').classList.toggle('hot',overTrash(e));
+});
+/* ---------- Aufräumen ----------
+   Unordnung (o.m) kommt in die passende Kiste, in den Mülleimer oder mit "Wegräumen" weg. */
+function boxAt(e,i){
+ const sc=scene(),o=sc[i],p=pt(e),it=ITEM[o.r],c={x:o.x,y:o.y-it.h*o.s*.5};let best=-1,bd=1e9;
+ sc.forEach((q,j)=>{if(j===i||q.k!=='i'||!ITEM[q.r].box)return;const b=ITEM[q.r],hw=b.w*q.s*.5+26,top=q.y-b.h*q.s-34,bot=q.y+26;
+  [p,c].forEach(t=>{if(Math.abs(t.x-q.x)<hw&&t.y>top&&t.y<bot){const dd=Math.abs(t.x-q.x)+Math.abs(t.y-(q.y-b.h*q.s*.5));if(dd<bd){bd=dd;best=j}}})});
+ return best;
+}
+function tidyObj(i,bx){
+ const sc=scene(),o=sc[i];if(!o)return;
+ sc.splice(i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ S.tidy[S.cur]=(S.tidy[S.cur]||0)+1;S.stats.tidied=(S.stats.tidied||0)+1;
+ const left=sc.filter(q=>q.m).length;
+ renderObjs();renderCoins();save();
+ if(bx>=0)hop(bx>i?bx-1:bx);
+ snd(left?'coin':'buy');
+ toast(left?`Aufgeräumt! Noch ${left} ${left===1?'Sache':'Sachen'}.`:`${starIcon} Alles aufgeräumt! Hol dir deine Sterne bei den Aufgaben.`,left?1500:3200);
+}
+function endPointer(e){
+ if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileDn=null;return}
+ if(pan&&e.pointerId===pan.pid){const p=pan;pan=null;
+  if(p.moved){save();return}
+  if(p.b){goBuilding(p.b);return}
+  if(inW)return;
+  if(p.cand>=0)selectObj(p.cand);else if(sel>=0)deselect();
+  return}
+ if(!drag||e.pointerId!==drag.pid)return;
+ const d=drag;drag=null;GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');
+ if(!d.moved){openObjPanel(d.i);return}
+ if(d.spawn)lastSpawn=Date.now();
+ const sc=scene();
+ if(sc[d.i]&&sc[d.i].m&&!d.spawn){const o=sc[d.i];
+  if(overTrash(e)){tidyObj(d.i,-1);return}
+  const bx=boxAt(e,d.i);
+  if(bx>=0){const want=ITEM[o.r].tidy,has=ITEM[sc[bx].r].box;
+   if(!want||want===has){tidyObj(d.i,bx);return}
+   o.y=clamp(Math.max(o.y,sc[bx].y+40),60,1000);snd('bad');toast(`Das gehört in ${BOXN[want]}!`,2200)}}
+ const gone=overTrash(e)||(d.spawn&&overPanel(e));
+ if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});sc.splice(d.i,1);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
+ else if(d.spawn&&pMode&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
+ renderObjs();save();
+}
+addEventListener('pointerup',endPointer);
+addEventListener('pointercancel',e=>{
+ if(drag&&e.pointerId===drag.pid){if(drag.moved)endPointer({pointerId:e.pointerId,clientX:-9999,clientY:-9999});else drag=null;return}
+ if(pan&&e.pointerId===pan.pid)pan=null;if(tileDn&&e.pointerId===tileDn.pid)tileDn=null;
+});
+
+/* ---------- Inventar rechts ---------- */
+let pMode=null,invCat='m',dTab='kopf',dressCounted=false;
+const ICO={
+ flip:'<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3"/><path d="M9 7L3 17h6ZM15 7l6 10h-6Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+ big:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M11 8v6M8 11h6M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ small:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 11h6M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ del:'<svg viewBox="0 0 24 24"><path d="M6 8h12l-1.2 12H7.2Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M4 6h16M10 6V3.5h4V6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
+ rnd:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/></svg>',
+ reset:'<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+function openPanel(m){pMode=m;GAME.classList.add('pon');$('panel').inert=false;renderPanel();updHud();renderDots();$('pBody').scrollTop=0}
+function closePanel(){if(!pMode)return;pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;updHud();renderDots()}
+function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i')}
+const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
+ return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
+const famRep=f=>f.ids.find(id=>owned('i',id))||f.ids.slice().sort((a,b)=>ITEM[a].price-ITEM[b].price)[0];
+const famTile=f=>{const rep=famRep(f),ok=owned('i',rep);
+ return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':`<span class="tag">${starIcon}${ITEM[rep].price}</span>`}${f.ids.length>1?`<span class="cnt" title="${f.ids.length} Sorten">${f.ids.length}</span>`:''}${mini('i',rep)}<span>${f.name}</span></button>`};
+const actsHtml=o=>`<div class="acts">${[['flip','Spiegeln'],['big','Größer'],['small','Kleiner']].concat(o.k==='c'?[['rnd','Zufall'],['reset','Wie vorher']]:[]).concat([['del',o.m?'Wegräumen':'Weg']]).map(([a,n])=>`<button class="act${a==='del'?' go':''}" data-a="${a}"><i>${ICO[a]}</i>${n}</button>`).join('')}</div>`;
+function renderPanel(){
+ const T=$('pTitle'),B=$('pbar'),Y=$('pBody');
+ if(pMode==='c'){T.textContent='Figuren';B.hidden=true;B.innerHTML='';
+  const ids=Object.keys(CH).sort((a,b)=>(owned('c',b)-owned('c',a))||(CH[a].price-CH[b].price));
+  Y.innerHTML=`<p class="sub">Tippe eine Figur an oder zieh sie in den Raum.</p><div class="pgrid">${ids.map(id=>tileHtml('c',id)).join('')}</div>`;return}
+ if(pMode==='i'){T.textContent='Möbel & Sachen';B.hidden=false;
+  B.innerHTML=Object.entries(CAT).map(([k,n])=>`<button class="chip" role="tab" data-cat="${k}" aria-selected="${k===invCat}">${n}</button>`).join('');
+  Y.innerHTML=`<div class="pgrid">${FAML.filter(f=>f.cat===invCat).map(famTile).join('')}</div>`;return}
+ const o=scene()[sel];if(!o){closePanel();return}
+ if(pMode==='swap'){const f=FAM[ITEM[o.r].fam];T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
+  Y.innerHTML=actsHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:`<p class="sub">Davon gibt es nur eins.</p>`);return}
+ if(pMode==='dress')renderDress(o);
+}
+function openObjPanel(i){const o=scene()[i];if(!o)return;dressCounted=false;openPanel(o.k==='c'?'dress':'swap');
+ requestAnimationFrame(()=>{const vw=visW(),l=camX+90,r=camX+vw-90;if(o.x<l||o.x>r)panTo(o.x-vw/2)})}
+function placeNew(k,id,at){
+ const sc=scene(),it=k==='i'?ITEM[id]:null,W=floorW(S.cur),vw=visW();
+ const x=at?at.x:clamp(camX+vw/2+(Math.random()-.5)*Math.min(420,vw*.4),70,W-70);
+ const y=at?at.y:it&&it.hang?250+Math.random()*120:it&&it.flat?870+Math.random()*70:790+Math.random()*150;
+ sc.push({k,r:id,x,y,f:Math.random()<.5?1:-1,s:1});
+ sel=sc.length-1;pickAnim=true;S.stats.placed++;snd('pop');renderObjs();renderCoins();save();hideHint();
+ return sel;
+}
+function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
+function tileTap(t){
+ const k=t.dataset.k,id=t.dataset.id;
+ if(pMode==='swap'){if(!owned('i',id)){openLock('i',id,()=>{closeModal();swapTo(id)});return}swapTo(id);return}
+ if(!owned(k,id)){openLock(k,id,()=>{closeModal();renderPanel();placeNew(k,id)});return}
+ placeNew(k,id);
+}
+function doAct(a){
+ const o=scene()[sel];if(!o)return;
+ if(a==='flip')o.f*=-1;
+ if(a==='big')o.s=Math.min(2.2,+(o.s+.15).toFixed(2));
+ if(a==='small')o.s=Math.max(.4,+(o.s-.15).toFixed(2));
+ if(a==='del'){if(o.m){tidyObj(sel,-1);return}scene().splice(sel,1);sel=-1;closePanel();snd('flip');renderObjs();save();return}
+ if(a==='rnd'&&o.k==='c'){randomDress(o);if(!dressCounted){dressCounted=true;S.stats.dressed++}}
+ if(a==='reset')o.o={};
+ snd('pop');renderObjs();if(pMode==='dress')renderPanel();renderCoins();save();
+}
+$('panel').addEventListener('click',e=>{
+ const c=e.target.closest('[data-cat]');if(c){invCat=c.dataset.cat;renderPanel();$('pBody').scrollTop=0;return}
+ const t=e.target.closest('[data-tab]');if(t){dTab=t.dataset.tab;renderPanel();return}
+ const a=e.target.closest('[data-a]');if(a){doAct(a.dataset.a);return}
+ const tl=e.target.closest('.tile');if(tl){if(Date.now()-lastSpawn<600)return;tileTap(tl);return}
+ if(pMode==='dress')dressClick(e);
+});
+$('pX').onclick=()=>closePanel();
+$('bChars').onclick=()=>{closeMenu();pMode==='c'?closePanel():openPanel('c')};
+$('bItems').onclick=()=>{closeMenu();pMode==='i'?closePanel():openPanel('i')};
+/* Aus dem Inventar in den Raum ziehen */
+$('pBody').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
+function tileMove(e){
+ const d=tileDn,dx=e.clientX-d.sx,dy=e.clientY-d.sy;
+ if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){tileDn=null;return}
+ if(dx<-22&&Math.abs(dx)>Math.abs(dy)*1.2){
+  tileDn=null;if(!owned(d.k,d.id)||inW)return;
+  const p=pt(e),W=floorW(S.cur),i=placeNew(d.k,d.id,{x:clamp(p.x,0,W),y:clamp(p.y+50,60,1000)}),o=scene()[i];
+  GAME.classList.add('ghost');
+  drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,spawn:true};
+  startDrag();
+ }
+}
+
+/* ---------- Anziehen (im Inventar rechts) ---------- */
+const DTABS=[['haare','Haare'],['gesicht','Gesicht'],['kopf','Mützen'],['brille','Brillen'],['oben','Oberteil'],['unten','Hose & Rock'],['schuhe','Schuhe'],['extra','Extras']];
+function renderDress(o){
+ const c=chCfg(o),robo=c.type==='robo',alien=c.type==='alien';
+ const tabs=DTABS.filter(([k])=>robo?['gesicht','oben'].includes(k):!(alien&&k==='haare'));
+ if(!tabs.some(t=>t[0]===dTab))dTab=tabs[0][0];
+ $('pTitle').textContent=c.name;
+ const B=$('pbar');B.hidden=false;B.innerHTML=tabs.map(([k,n])=>`<button class="chip" data-tab="${k}" aria-selected="${k===dTab}">${n}</button>`).join('');
+ const sw=(key,list)=>`<div class="sw">${list.map(v=>`<button data-k="${key}" data-v="${v}" style="background:${v}" aria-label="Farbe ${v}" aria-pressed="${c[key]===v}"></button>`).join('')}</div>`;
+ const ch=(slot,list)=>`<div class="chips">${list.map(([v,n,pr])=>{const key=slot+':'+v,lk=pr&&!owned('w',key);return`<button class="chip${String(c[slot])===String(v)?' on':''}" data-k="${slot}" data-v="${v}"${lk?` data-lock="${key}"`:''}>${n}${lk?' '+lockIcon:''}</button>`}).join('')}</div>`;
+ const tog=(key,label)=>`<button class="chip${c[key]?' on':''}" data-k="${key}" data-v="${c[key]?0:1}">${label}</button>`;
+ const body={
+  haare:`<b>Frisur</b>${ch('hs',WARD.hs)}<b>Haarfarbe</b>${sw('hair',HAIRPAL)}`,
+  gesicht:`<b>Gesicht</b>${ch('mood',WARD.mood)}${robo?'':`<b>Haut</b>${sw('skin',SKINPAL)}<div class="chips">${tog('lashes','Wimpern')}${tog('freckles','Sommersprossen')}</div><b>Bart</b>${ch('beard',WARD.beard)}`}`,
+  kopf:`<b>Mützen und Hüte</b>${ch('hat',WARD.hat)}<b>Farbe</b>${sw('hatC',PAL)}`,
+  brille:`<b>Brille</b>${ch('glasses',WARD.glasses)}<b>Gestell</b>${sw('glC',PAL)}`,
+  oben:robo?`<b>Farbe</b>${sw('topC',PAL)}`:`<b>Oberteil</b>${ch('top',WARD.top)}<b>Farbe</b>${sw('topC',PAL)}<b>Muster</b>${ch('pat',WARD.pat)}`,
+  unten:`<b>Hose oder Rock</b>${ch('bot',WARD.bot)}<b>Farbe</b>${sw('botC',PAL)}${c.top==='kleid'||c.top==='kittel'?'<p class="req">Beim Kleid und Kittel sieht man die Hose nur halb oder gar nicht.</p>':''}`,
+  schuhe:`<b>Schuhe</b>${ch('shoes',WARD.shoes)}<b>Farbe</b>${sw('shoeC',PAL)}`,
+  extra:`<b>Extras</b>${ch('extra',WARD.extra)}<b>Farbe</b>${sw('extraC',PAL)}`
+ }[dTab];
+ $('pBody').innerHTML=actsHtml(o)+`<div class="opt">${body}</div>`;
+}
+function dressClick(e){
+ const o=scene()[sel];if(!o||o.k!=='c')return;o.o=o.o||{};
+ const b=e.target.closest('button[data-k]');if(!b)return;
+ if(b.dataset.lock){openLock('w',b.dataset.lock,()=>{closeModal();renderPanel()});return}
+ let v=b.dataset.v;if(['lashes','freckles'].includes(b.dataset.k))v=+v;o.o[b.dataset.k]=v;
+ if(!dressCounted){dressCounted=true;S.stats.dressed++}
+ snd('pop');const st=$('pBody').scrollTop;renderObjs();renderPanel();$('pBody').scrollTop=st;renderCoins();save();
+}
+function randomDress(o){
+ o.o=o.o||{};const pick=a=>a[Math.floor(Math.random()*a.length)],free=slot=>WARD[slot].filter(x=>!x[2]||owned('w',slot+':'+x[0]));
+ const c=chCfg(o);if(c.type!=='robo'){['hat','glasses','top','pat','bot','shoes','extra'].forEach(sl=>o.o[sl]=pick(free(sl))[0]);if(c.type!=='alien'){o.o.hs=pick(free('hs'))[0];o.o.hair=pick(HAIRPAL)}}
+ ['topC','botC','hatC','shoeC','extraC','glC'].forEach(k=>o.o[k]=pick(PAL));o.o.mood=pick(WARD.mood)[0];
+}
+
+/* ---------- Fenster ---------- */
+function openModal(html,wide){closeMenu();$('mb').onclick=null;$('mb').innerHTML=html;$('card').classList.toggle('wide',!!wide);$('modal').classList.add('on');$('mx').focus()}
+function closeModal(){stopGame();$('modal').classList.remove('on');$('mb').innerHTML='';$('mb').onclick=null;if(inW&&SLOT!=null)drawWorld()}
+function stopGame(){if(G){G.timers.forEach(t=>{clearInterval(t);clearTimeout(t)});G=null}}
+$('mx').addEventListener('click',closeModal);
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+
+/* ---------- Stadt ---------- */
+function drawWorld(){
+ $('bg').innerHTML=`<g class="bgs">${worldBg()}</g>`;
+ $('objs').innerHTML=`<g id="wk"><g class="wkin spr">${pShadow(1)+person(CH[S.avatar]||CH.mia)}</g></g>`;
+ moveWalker(0);
+}
+function goWorld(atStart){
+ const from=bldOf(S.cur).id;
+ inW=true;S.inW=true;sel=-1;cancelAnimationFrame(anim);closePanel();closeMenu();
+ GAME.classList.add('inw');
+ drawWorld();
+ $('placeT').textContent='Leo Boka · Stadt';
+ setCam(atStart?(S.cam.welt??0):WLM[from].door[0]-VW/2);
+ if(!atStart){snd('door');save(1)}
+}
+let goT;
+function goBuilding(id){
+ if(!owned('b',id)){openLock('b',id);return}
+ const b=BMAP[id],last=bldOf(S.cur).id===id&&owned('f',S.cur)?S.cur:null;
+ const f=last||(b.floors.find(f=>f.id==='eg'&&owned('f',f.key))||b.floors.find(f=>owned('f',f.key))).key;
+ panTo(WLM[id].door[0]-VW/2);clearTimeout(goT);
+ goT=setTimeout(()=>{if(inW)enterFloor(f)},reduced()?50:450);
+}
+function openHouse(id){
+ const b=BMAP[id];
+ openModal(`<h2>${b.name}</h2><p>Wähle eine Etage. Verschlossene Etagen öffnet der Eltern-Code.</p><div class="house">${b.floors.slice().reverse().map(f=>{const own=owned('f',f.key);
+  return`<button class="fr${own?'':' lock'}${f.key===S.cur?' cur':''}" data-f="${f.key}"><svg viewBox="0 0 ${floorW(f.key)} 1000" preserveAspectRatio="xMinYMid slice"><g class="bgs">${floorPic(f.key)}</g></svg><span>${f.name}${own?'':' '+lockIcon}</span></button>`}).join('')}</div><div class="row" style="justify-content:flex-start"><button class="btn alt" id="toMap">Raus in die Stadt</button></div>`,1);
+ $('mb').onclick=e=>{const f=e.target.closest('[data-f]');if(f){if(owned('f',f.dataset.f)){closeModal();enterFloor(f.dataset.f)}else openLock('f',f.dataset.f)}if(e.target.id==='toMap'){closeModal();goWorld()}};
+}
+
+/* ---------- Freischalten ---------- */
+function lockInfo(k,id){
+ if(k==='b')return{name:BMAP[id].name,pic:bldPic(id),price:0};
+ if(k==='f'){const f=floorOf(id),b=bldOf(id);return{name:`${b.name}: ${f.name}`,pic:`<svg viewBox="0 0 ${floorW(id)} 1000" preserveAspectRatio="xMidYMid slice"><g class="bgs">${floorPic(id)}</g></svg>`,price:0}}
+ if(k==='w'){const[slot,v]=id.split(':');const demo=Object.assign({},CH.mia,{[slot]:v});return{name:wardName(id),pic:`<svg viewBox="${view(320,460)}"><g class="spr">${person(demo)}</g></svg>`,price:wardPrice(id)}}
+ const d=k==='c'?CH[id]:ITEM[id];return{name:d.name,pic:mini(k,id),price:d.price};
+}
+function keypad(id){return`<div class="pad" id="${id}"><div class="dots" aria-live="polite"></div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="btn alt" data-n="${n}">${n}</button>`).join('')}<button class="btn alt" data-n="del">Löschen</button><button class="btn alt" data-n="0">0</button><button class="btn go" data-n="ok">OK</button></div><p class="msg"></p></div>`}
+function wirePad(id,onOk){
+ const el=$(id);let v='';
+ const show=()=>{el.querySelector('.dots').innerHTML=Array.from({length:Math.max(4,v.length)},(_,k)=>`<i class="${k<v.length?'on':''}"></i>`).join('')};show();
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;
+  if(n==='del')v=v.slice(0,-1);else if(n==='ok'){const r=onOk(v);v='';if(!el.isConnected)return;if(r){el.querySelector('.msg').textContent=r;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}}
+  else if(v.length<6)v+=n;show()};
+}
+function tryCode(v){
+ if(Date.now()<LOCK.until)return`Zu viele Versuche. Warte ${Math.ceil((LOCK.until-Date.now())/1000)} Sekunden.`;
+ if(hcode(v)===ELT.code){LOCK.fails=0;lset(LK.sperre,LOCK);return true}
+ LOCK.fails++;if(LOCK.fails>=5){LOCK.fails=0;LOCK.until=Date.now()+60000}lset(LK.sperre,LOCK);snd('bad');return false;
+}
+function unlockNow(k,id){
+ give(k,id);
+ if(k==='b'){const b=BMAP[id],first=b.floors.find(f=>f.id==='eg')||b.floors[0];give('f',first.key)}
+ if(k==='f'){give('b',id.split(':')[0])}
+ snd('buy');save();if(pMode)renderPanel();renderCoins();
+}
+function openLock(k,id,after){
+ const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w',rich=S.coins>=info.price;
+ const msg=k==='b'?'Dieses Haus ist noch zu. Lern fleißig oder schreib eine gute Note, dann bekommst du den Code!':k==='f'?'Diese Etage ist noch verschlossen. Nach dem Lernen gibt es den Code dafür!':'';
+ openModal(`<div class="buy">${info.pic}<div><h2>${info.name}</h2>
+  ${star?`<p class="big" style="display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700">${starIcon} ${info.price}</p>${rich?'<button class="btn go" id="doBuy">Mit Sternen kaufen</button>':`<p>Dir fehlen noch ${info.price-S.coins} Sterne. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}<p class="req" style="margin-top:14px">Oder mit dem Eltern-Code freischalten:</p>`:`<p>${msg}</p>`}
+  ${ELT.code?keypad('lockpad'):'<p class="req">Es gibt noch keinen Eltern-Code. Er wird im Eltern-Bereich festgelegt.</p>'}
+  </div></div>`);
+ const done=()=>{unlockNow(k,id);toast(`${info.name} ist offen!`);
+  if(after){after();return}
+  if(k==='b'){const b=BMAP[id];closeModal();enterFloor((b.floors.find(f=>f.id==='eg')||b.floors[0]).key);return}
+  if(k==='f'){closeModal();enterFloor(id);return}
+  closeModal()};
+ $('doBuy')?.addEventListener('click',()=>{S.coins-=info.price;S.stats.bought++;done()});
+ $('toGames')?.addEventListener('click',openGames);
+ if(ELT.code)wirePad('lockpad',v=>{const r=tryCode(v);if(r===true){done();return null}return r||'Der Code stimmt leider nicht.'});
+}
+
+/* ---------- Eltern-Bereich ---------- */
+function codeSetup(after){
+ openModal(`<h2>Eltern-Bereich</h2><p>Leg einen Geheimcode mit 4 bis 6 Ziffern fest. Mit ihm schaltest du Häuser, Etagen und alles andere frei. Er gilt für alle Spielstände. Schreib ihn dir auf und verrat ihn nicht!</p>${keypad('pp')}`);
+ let first=null;
+ wirePad('pp',v=>{if(v.length<4)return'Mindestens 4 Ziffern.';if(!first){first=v;$('pp').querySelector('.msg').textContent='Gib den Code zur Sicherheit noch einmal ein.';return null}
+  if(v!==first){first=null;return'Die Codes waren verschieden. Bitte nochmal von vorn.'}setCode(v);after();return null});
+}
+function openParent(){
+ if(!ELT.code){codeSetup(parentPanel);return}
+ openModal(`<h2>Eltern-Bereich</h2><p>Bitte den Eltern-Code eingeben.</p>${keypad('pp')}`);
+ wirePad('pp',v=>{const r=tryCode(v);if(r===true){parentPanel();return null}return r||'Der Code stimmt leider nicht.'});
+}
+function parentPanel(){
+ const row=(k,id,label)=>`<button class="chip${owned(k,id)?' on':''}" data-k="${k}" data-id="${id}">${owned(k,id)?'Offen':'Zu'} · ${label}</button>`;
+ openModal(`<h2>Eltern-Bereich</h2>
+  <p class="req">Vorschlag: 30 Minuten lernen = 1 neue Etage. Eine 2 oder besser in der Schulaufgabe = 1 neues Haus. Du entscheidest!</p>
+  <h3>Häuser und Etagen</h3>
+  ${BUILD.map(b=>`<div class="pblock"><b>${b.name}</b><div class="chips">${row('b',b.id,'Haus')}${b.floors.map(f=>row('f',f.key,f.name)).join('')}</div></div>`).join('')}
+  <h3>Sterne schenken</h3><div class="chips"><button class="chip" data-gift="25">+25 Sterne</button><button class="chip" data-gift="100">+100 Sterne</button><button class="chip" data-gift="500">+500 Sterne</button></div>
+  <h3>Alles auf einmal</h3><div class="chips"><button class="chip" data-all="c">Alle Figuren</button><button class="chip" data-all="i">Alle Sachen</button><button class="chip" data-all="w">Alle Kleider</button></div>
+  <h3>Code und Geräte</h3><div class="chips"><button class="chip" id="newCode">Code ändern</button>${window.claude?.use?'':'<button class="chip" id="pSync">Geräte verbinden</button>'}</div>`,1);
+ $('mb').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const k=b.dataset.k,id=b.dataset.id;
+   if(owned(k,id)){if(id==='haus'||id==='haus:eg'){toast('Das bleibt immer offen');return}
+    S.own[k]=S.own[k].filter(x=>x!==id);if(k==='b')S.own.f=S.own.f.filter(x=>!x.startsWith(id+':'));
+    if(!owned('f',S.cur)||!owned('b',S.cur.split(':')[0]))enterFloor('haus:eg',true)}
+   else unlockNow(k,id);
+   if(!inW)renderLift();save();parentPanel();return}
+  if(b.dataset.gift){addCoins(+b.dataset.gift);snd('coin');toast(`${starIcon} +${b.dataset.gift}`);return}
+  if(b.dataset.all){const k=b.dataset.all;if(k==='c')Object.keys(CH).forEach(id=>give('c',id));if(k==='i')IT.forEach(a=>give('i',a[0]));if(k==='w')Object.keys(WARD).forEach(sl=>WARD[sl].forEach(x=>x[2]&&give('w',sl+':'+x[0])));save();if(pMode)renderPanel();snd('buy');toast('Freigeschaltet!');return}
+  if(b.id==='newCode'){codeSetup(()=>{parentPanel();toast('Neuer Code gespeichert')});return}
+  if(b.id==='pSync')openSync()};
+}
+
+/* ---------- Aufgaben ---------- */
+function openTasks(){
+ const rows=TASKS.map(([id,name,fn,rw])=>{const[a,b]=fn(S),done=a>=b,got=S.claimed.includes(id);
+  return`<div class="task"><div class="grow"><b>${name}</b><div class="prog"><i style="width:${Math.min(100,a/b*100)}%"></i></div><small>${Math.min(a,b)} von ${b}</small></div>${got?'<span class="req">Abgeholt</span>':`<button class="btn${done?' go':''}" data-t="${id}" ${done?'':'disabled'} style="display:flex;align-items:center;gap:4px">${starIcon}${rw}</button>`}</div>`}).join('');
+ openModal(`<h2>Aufgaben</h2><p>Erledige Aufgaben und hol dir Extra-Sterne ab.</p>${rows}`);
+ $('mb').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;const t=TASKS.find(x=>x[0]===b.dataset.t);if(S.claimed.includes(t[0]))return;S.claimed.push(t[0]);addCoins(t[3]);snd('coin');openTasks();toast(`${starIcon} +${t[3]}`)};
+}
+
+/* ---------- Knöpfe oben, Menü ---------- */
+function closeMenu(){$('menu').hidden=true;$('bMenu').setAttribute('aria-expanded','false')}
+$('bMenu').onclick=()=>{const open=$('menu').hidden;closeMenu();if(open){$('menu').hidden=false;$('bMenu').setAttribute('aria-expanded','true')}};
+document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu,#bMenu'))closeMenu()},true);
+$('bMap').onclick=()=>{if(!inW)goWorld()};$('bGames').onclick=openGames;$('bCoins').onclick=openGames;$('bTasks').onclick=openTasks;
+$('mParent').onclick=()=>{closeMenu();openParent()};
+$('bSnd').onclick=()=>{S.snd=!S.snd;renderCoins();save();snd('pop')};
+$('place').onclick=()=>{if(inW)toast('Tippe auf ein Haus!');else openHouse(bldOf(S.cur).id)};
+const fsEl=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('bFull').hidden=false;
+ $('bFull').onclick=()=>{closeMenu();try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl)}catch(e){}};
+ document.addEventListener('fullscreenchange',()=>{$('fullT').textContent=fsOn()?'Bildschirm verkleinern':'Ganzer Bildschirm'})}
+addEventListener('keydown',e=>{
+ if($('modal').classList.contains('on')){if(e.key==='Escape')closeModal();return}
+ if(SLOT==null)return;
+ if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
+ if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();else if(pMode)closePanel();else if(sel>=0)deselect();return}
+ if(e.key==='ArrowLeft')panTo(camX-visW()*.5);if(e.key==='ArrowRight')panTo(camX+visW()*.5);
+ if(inW){if(e.key==='Enter'||e.key===' '){const b=document.activeElement?.closest?.('.bd');if(b){e.preventDefault();goBuilding(b.dataset.b)}}return}
+ if(e.key==='ArrowUp')$('lUp')?.click();if(e.key==='ArrowDown')$('lDn')?.click();
+ if((e.key==='Delete'||e.key==='Backspace')&&sel>=0&&!e.target.closest?.('#panel'))doAct('del');
+});
+/* Bildchen auf den großen Knöpfen */
+function hudIcons(){
+ $('icoC').setAttribute('viewBox','-118 -398 236 236');$('icoC').innerHTML=`<g class="spr">${person(CH[S.avatar]||CH.mia)}</g>`;
+ $('icoI').setAttribute('viewBox','-186 -236 372 268');$('icoI').innerHTML=`<g class="spr">${ITEM.sofa.svg}</g>`;
+}
+let hintT;
+function showHint(){if((S.hint||0)>=4)return;S.hint=(S.hint||0)+1;const h=$('hint');h.textContent='Tippe etwas an, dann hebt es sich hoch und du kannst es verschieben. Tipp nochmal drauf zum Austauschen.';h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(hideHint,9000)}
+function hideHint(){$('hint').classList.add('off')}
+
+/* ---------- Spielstände ---------- */
+const AVS=['mia','ben','noah','lina','emil','lu','robo','nova'];
+const SLC=['#ff9aa8','#ffd23f','#93d9ab'];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icoHouse='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10" fill="#fff8ec" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icoPen='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L9 17.5Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13.5 7l3 3" stroke="currentColor" stroke-width="2.4"/></svg>';
+const icoBin='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V4.8h5V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icoCloud='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 18.5Z" fill="#fff" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></svg>';
+function avatarSvg(id){if(!CH[id])id='mia';const[w,h]=sizeOf('c',id),a=w*.74;return`<svg viewBox="${(-a/2).toFixed(0)} ${(-h+2).toFixed(0)} ${a.toFixed(0)} ${a.toFixed(0)}" aria-hidden="true"><g class="spr">${person(CH[id])}</g></svg>`}
+function wann(t){
+ if(!t)return'';const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+ if(t>=d0)return'Heute gespielt';const n=Math.ceil((d0-t)/864e5);if(n<=1)return'Gestern gespielt';if(n<7)return`Vor ${n} Tagen gespielt`;
+ return'Gespielt am '+new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+}
+function renderSlots(){
+ $('slotGrid').innerHTML=[1,2,3].map(n=>{
+  const r=lget(LK.slot(n)),c=SLC[n-1];
+  if(!isGame(r))return`<button class="slot leer" data-act="new" data-n="${n}" style="--c:${c}"><span class="sl-av sl-plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span><span class="sl-txt"><b class="sl-name">Neues Spiel</b><span class="sl-when">Platz ${n} ist frei</span></span></button>`;
+  const name=esc(r.name||'Spielstand '+n);
+  return`<div class="slot" style="--c:${c}"><button class="sl-main" data-act="play" data-n="${n}"><span class="sl-av">${avatarSvg(r.avatar)}</span><span class="sl-txt"><b class="sl-name">${name}</b><span class="sl-stats"><span>${starIcon}${r.coins|0}</span><span>${icoHouse}${(r.own.b||[]).length} von ${BUILD.length}</span></span><span class="sl-when">${wann(r.t)}</span></span><span class="btn sl-go">Spielen</span></button><button class="rb sl-edit" data-act="edit" data-n="${n}" aria-label="${name}: Name und Bild ändern" title="Ändern">${icoPen}</button><button class="rb sl-del" data-act="del" data-n="${n}" aria-label="${name} löschen" title="Löschen">${icoBin}</button></div>`;
+ }).join('');
+ renderSyncPill();
+}
+function syncText(){
+ const st=Sync.state,k=Sync.kind;
+ if(k==='claude')return st==='offline'?'Gerade offline':'Im Claude-Konto gespeichert';
+ if(!k)return window.claude?.use?'Auf diesem Gerät gespeichert':'Geräte verbinden';
+ return{ok:'Auf allen Geräten gleich',laedt:'Lädt …',speichert:'Speichert …',offline:'Offline – speichert später',schluessel:'Schlüssel prüfen'}[st]||'';
+}
+function renderSyncPill(){const b=$('bSync');b.innerHTML=icoCloud+`<span>${syncText()}</span>`;b.dataset.st=Sync.kind?Sync.state:'lokal'}
+function withCode(msg,fn){
+ if(!ELT.code){fn();return}
+ openModal(`<h2>Eltern-Code</h2><p>${msg}</p>${keypad('wc')}`);
+ wirePad('wc',v=>{const r=tryCode(v);if(r===true){fn();return null}return r||'Der Code stimmt leider nicht.'});
+}
+function editSlot(n,isNew){
+ const r=isNew?null:lget(LK.slot(n));if(!isNew&&!isGame(r))return;
+ let av=r&&r.avatar||AVS[(n-1)*2%AVS.length];
+ openModal(`<h2>${isNew?'Neues Spiel':'Spielstand ändern'}</h2><p class="sl-q">Wie heißt du?</p><input id="slName" class="inp" maxlength="16" autocomplete="off" placeholder="Dein Name" value="${esc(r&&r.name||'')}" aria-label="Name"><p class="sl-q">Such dir ein Bild aus:</p><div class="avs">${AVS.map(id=>`<button class="av" data-av="${id}" aria-pressed="${id===av}" aria-label="${esc(CH[id].name)}">${avatarSvg(id)}</button>`).join('')}</div><button class="btn go sl-ok" id="slOk">${isNew?'Los geht’s!':'Fertig'}</button>`);
+ $('mb').onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;av=b.dataset.av;$('mb').querySelectorAll('[data-av]').forEach(x=>x.setAttribute('aria-pressed',x===b));snd('pop')};
+ $('slOk').onclick=()=>{
+  const name=$('slName').value.trim().slice(0,16);
+  if(isNew){const s=fresh();s.name=name;s.avatar=av;s.t=Date.now();lset(LK.slot(n),s);Sync.mark('slot'+n);closeModal();snd('door');openSlot(n);return}
+  const s=lget(LK.slot(n));if(isGame(s)){s.name=name;s.avatar=av;s.t=Date.now();lset(LK.slot(n),s);Sync.mark('slot'+n)}
+  closeModal();renderSlots();
+ };
+}
+function delSlot(n){
+ const r=lget(LK.slot(n));if(!isGame(r))return;const name=esc(r.name||'Spielstand '+n);
+ withCode('Zum Löschen den Eltern-Code eingeben.',()=>{
+  openModal(`<h2>„${name}“ löschen?</h2><p>Alles in diesem Spielstand ist dann weg: Sterne, Häuser und eingerichtete Räume.</p><div class="chips sl-yn"><button class="btn alt" id="slNo">Behalten</button><button class="btn go" id="slYes">Löschen</button></div>`);
+  $('slNo').onclick=closeModal;
+  $('slYes').onclick=()=>{lset(LK.slot(n),{leer:true,t:Date.now()});Sync.mark('slot'+n);closeModal();renderSlots();snd('flip');toast('Spielstand gelöscht')};
+ });
+}
+function openSync(){
+ if(window.claude?.use){openModal(`<h2>Speichern</h2><p>${Sync.kind==='claude'?'Die Spielstände sind in deinem Claude-Konto gespeichert und überall gleich, wo du Leo Boka in Claude öffnest.':'Die Spielstände sind auf diesem Gerät gespeichert.'}</p>`);return}
+ const tok=lget(LK.token);
+ if(tok&&Sync.kind==='gh'&&Sync.state!=='schluessel'){
+  const zeit=Sync.lastOk?new Date(Sync.lastOk).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
+  openModal(`<h2>Geräte verbunden</h2><p>Die Spielstände liegen in deinem privaten GitHub-Repo und sind auf allen verbundenen Geräten gleich.</p><p class="req">${syncText()}${zeit&&Sync.state==='ok'?' · zuletzt abgeglichen um '+zeit+' Uhr':''}</p><div class="chips sl-yn"><button class="btn" id="syNow">Jetzt abgleichen</button><button class="btn alt" id="syOff">Dieses Gerät trennen</button></div>`);
+  $('syNow').onclick=async()=>{$('syNow').disabled=true;await Sync.flushNow();await Sync.pull();if($('syNow'))openSync();if(!$('slots').hidden)renderSlots()};
+  $('syOff').onclick=()=>withCode('Zum Trennen den Eltern-Code eingeben.',()=>{ldel(LK.token);ldel(LK.verbunden);Sync.stop();closeModal();if(!$('slots').hidden)renderSlots();toast('Getrennt. Die Spielstände bleiben auf diesem Gerät.',2400)});
+  return;
+ }
+ openModal(`<h2>Geräte verbinden</h2><p>Mit dem GitHub-Schlüssel sind die Spielstände auf allen Geräten gleich. Der Schlüssel bleibt nur auf diesem Gerät gespeichert.</p><form id="syForm" class="syf"><input id="syTok" class="inp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-Schlüssel" required><button class="btn go" type="submit">Verbinden</button></form><p class="req" id="syMsg">${tok&&Sync.state==='schluessel'?'Der gespeicherte Schlüssel funktioniert nicht mehr. Bitte neu eingeben.':''}</p>`);
+ $('syForm').onsubmit=async e=>{e.preventDefault();const v=$('syTok').value.trim();if(!v)return;$('syMsg').textContent='Verbinde …';
+  const err=await connectGh(v);if(err){if($('syMsg'))$('syMsg').textContent=err;return}
+  closeModal();if(!$('slots').hidden)renderSlots();toast('Verbunden! Die Spielstände sind jetzt auf allen Geräten gleich.',2600)};
+}
+async function connectGh(tok){
+ const be=ghBackend(tok);
+ try{await be.check()}catch(e){return e.code==='schluessel'?`Der Schlüssel passt nicht. Er braucht Zugriff auf das Repo „${DATEN_REPO.split('/')[1]}“ mit „Contents: Read and write“.`:'Keine Verbindung. Ist das Gerät online?'}
+ lset(LK.token,tok);await Sync.use(be);return null;
+}
+function openSlot(n,s){
+ const r=s||lget(LK.slot(n));if(!isGame(r)){showSlots();return}
+ SLOT=n;S=fix(r);
+ IT.filter(x=>!x[3]).forEach(x=>give('i',x[0]));Object.keys(CH).filter(k=>!CH[k].price).forEach(k=>give('c',k));
+ if(!owned('f',S.cur))S.cur='haus:eg';
+ $('slots').hidden=true;GAME.classList.remove('onsl');
+ sel=-1;closePanel();closeMenu();
+ fitStage();renderCoins();hudIcons();
+ if(S.inW)goWorld(true);else enterFloor(S.cur,true);
+ if(!S.inW)showHint();
+ save(1);
+}
+function showSlots(){
+ if(SLOT!=null){save(1);Sync.flushNow()}
+ SLOT=null;sel=-1;closePanel();closeMenu();if($('modal').classList.contains('on'))closeModal();
+ cancelAnimationFrame(anim);hideHint();
+ GAME.classList.add('onsl');$('slots').hidden=false;$('slots').scrollTop=0;
+ slotsBg();renderSlots();Sync.pullSoon();
+}
+let slBg=false;
+function slotsBg(){
+ if(slBg)return;slBg=true;
+ const keep=S;let s='';
+ try{S={own:{b:BUILD.map(b=>b.id),f:BUILD.flatMap(b=>b.floors.map(f=>f.key)),c:[],i:[],w:[]},flags:{},scenes:{}};s=worldBg()}catch(e){}
+ S=keep;worldCache={k:'',s:''};
+ $('slotsBg').innerHTML=`<g class="bgs">${s}</g>`;
+}
+$('slotGrid').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const n=+b.dataset.n,a=b.dataset.act;
+ if(a==='play'){snd('door');openSlot(n)}else if(a==='new')editSlot(n,true);else if(a==='edit')editSlot(n,false);else if(a==='del')delSlot(n)};
+$('bSync').onclick=openSync;
+$('mSlots').onclick=()=>{closeMenu();showSlots()};
+
+/* ---------- Abgleich ---------- */
+async function syncStart(){
+ if(window.claude?.use){
+  try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(id)await Sync.use(cdBackend(db,id))}catch(e){}
+  return;
+ }
+ const tok=lget(LK.token);if(tok)await Sync.use(ghBackend(tok));
+}
+let keyWarned=false;
+Sync.hooks((n,data)=>{
+ if(n==='eltern'){ELT=data&&data.t!=null?data:{code:null,t:0};return}
+ const k=+n.slice(4);
+ if(!$('slots').hidden)renderSlots();
+ if(k!==SLOT)return;
+ if(!isGame(data)){SLOT=null;showSlots();toast('Dieser Spielstand wurde auf einem anderen Gerät gelöscht.',2800);return}
+ S=fix(data);sel=-1;closePanel();if($('modal').classList.contains('on'))closeModal();
+ renderCoins();hudIcons();if(S.inW)goWorld(true);else enterFloor(S.cur,true);
+ toast('Neuer Stand von einem anderen Gerät',2200);
+},st=>{
+ if(!$('slots').hidden)renderSyncPill();
+ if(st==='schluessel'&&!keyWarned&&Sync.kind==='gh'){keyWarned=true;toast('Speichern auf anderen Geräten klappt gerade nicht. Eltern: Schlüssel prüfen.',3200)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Sync.flushNow(true);else Sync.pullSoon()});
+addEventListener('pagehide',()=>Sync.flushNow(true));
+setInterval(()=>{if(!$('slots').hidden&&document.visibilityState==='visible')Sync.pullSoon()},30000);
+
+/* ---------- Start ---------- */
+/* der frühere einzelne Spielstand wird Spielstand 1 */
+function migrate(d){
+ let old=lget(LK.alt);const h=d&&!d.slot&&d.s;
+ if(h&&(!old||(h.t||0)>=(old.t||0)))old=h;
+ if(!old||!old.own)return false;
+ if(!lget(LK.slot(1))){const s=Object.assign({},old);delete s.code;delete s.fails;delete s.lockUntil;lset(LK.slot(1),s)}
+ if(old.code&&!lget(LK.eltern))lset(LK.eltern,{code:old.code,t:old.t||1});
+ ldel(LK.alt);return true;
+}
+function start(d){
+ const mig=migrate(d);
+ ELT=lget(LK.eltern)||{code:null,t:0};
+ fitStage();
+ if(d&&d.slot&&isGame(d.s))openSlot(d.slot,d.s);
+ else if(mig&&d&&d.s&&!d.slot)openSlot(1);
+ else showSlots();
+ syncStart();
+}
+addEventListener('resize',fitStage);
+if(window.ResizeObserver)new ResizeObserver(()=>fitStage()).observe(svg);
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({slot:SLOT,s:SLOT!=null?S:null}));
+hot&&hot.ready?hot.ready(start):start(hot?.data??{});
