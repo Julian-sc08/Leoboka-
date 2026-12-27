@@ -76,10 +76,10 @@ const PFL=(()=>{
  /* eine Pflanze im Grundmaßstab; c0 ist die alte Topffarbe, o.fl die Blütenfarbe */
  const art=(p,t,c0,o={})=>{const pl=PL[p]||PL[0],fc=o.fl||'#ff6f91';return pl[1](fc)+(TP[t]||TP[0])[1](c0||'#e8743b')+(pl[2]?pl[2](fc):'')};
  /* Platz für eine Pflanze in einem Raum: stehend (x,y = Mitte unten) oder hängend (len = Oberkante vom Topf) */
- const slot=(x,y,s,p0,c0,o={})=>fixSlot('pflanze',st=>{const[p,t]=dec(st,p0),w=(3.2/s).toFixed(2);
+ const slot=(x,y,s,p0,c0,o={})=>OB('Pflanze',fixSlot('pflanze',st=>{const[p,t]=dec(st,p0),w=(3.2/s).toFixed(2);
   const ropes=o.hang?CL(`M${x} 0L${x-50*s} ${y-70*s}M${x} 0L${x+50*s} ${y-70*s}M${x} 0V${y-72*s}`,'#c9a97a',3):'';
   return ropes+`<g class="pfl" style="--psw:${w}" transform="translate(${x} ${y}) scale(${s})">${art(p,t,c0,p===p0?o:{})}</g>`},
-  o.hang?[x-150*s,0,300*s,y+120*s]:[x-150*s,y-300*s,300*s,320*s],{p0});
+  o.hang?[x-150*s,0,300*s,y+120*s]:[x-150*s,y-300*s,300*s,320*s],{p0}),{t:o.hang?'h':'s'});
  return{PL,TP,enc,dec,art,slot};
 })();
 const plantFix=PFL.slot,potPlantFx=(x,y,c)=>plantFix(x,y,.5,2,c);
