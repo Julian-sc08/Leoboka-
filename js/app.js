@@ -3,19 +3,23 @@ const $=i=>document.getElementById(i);
 
 /* ---------- Spielstand ---------- */
 function fresh(){
- return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
+ return {v:2,gv:GV,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
   own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
   scenes:{},off:{},flags:{schlicht:1},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
 }
-function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
+function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(k!=='gv'&&s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
- for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]));
+ /* Dinge, die diese Version nicht kennt, werden aufgehoben statt gelöscht und kommen später an ihren Platz zurück */
+ const kennt=o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]),unb=[];
+ (s.unb||[]).forEach(u=>{if(kennt(u.o)&&s.scenes[u.f])s.scenes[u.f].push(u.o);else unb.push(u)});
+ for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>kennt(o)||(o&&unb.push({f:k,o}),false));
+ if(unb.length)s.unb=unb;else delete s.unb;
  schlichtAlt(s);
  s.pocket=(s.pocket||[]).filter(g=>g&&g.o&&(g.o.k==='c'?CH[g.o.r]:ITEM[g.o.r])).map(g=>(g.car=(g.car||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r])),g));return s}
 let S,SLOT=null,sel=-1,G=null;
 let ELT=lget(LK.eltern)||{code:null,t:0},LOCK=lget(LK.sperre)||{fails:0,until:0};
 /* soft = nur Kamera oder Etage gewechselt: wird gemerkt, zählt aber nicht als Änderung zum Abgleichen */
-function save(soft){if(SLOT==null||!S)return;if(!soft)S.t=Date.now();lset(LK.slot(SLOT),packS());if(!soft)Sync.mark('slot'+SLOT)}
+function save(soft){if(SLOT==null||!S)return;if(!soft){S.t=Date.now();if(!S.alt)S.gv=GV}lset(LK.slot(SLOT),packS());if(!soft)Sync.mark('slot'+SLOT)}
 function setCode(v){ELT={code:v?hcode(v):null,t:Date.now()};lset(LK.eltern,ELT);Sync.mark('eltern')}
 
 /* ---------- Besitz & Code ---------- */
@@ -1056,6 +1060,7 @@ async function connectGh(tok){
 }
 function openSlot(n,s){
  const r=s||lget(LK.slot(n));if(!isGame(r)){showSlots();return}
+ if(r.gv>GV){showSlots();toast('Das Spiel wird erst aktualisiert. Bitte gleich nochmal antippen.',3200);Version.pruef(true);return}
  SLOT=n;S=fix(r);
  IT.filter(x=>!x[3]).forEach(x=>give('i',x[0]));Object.keys(CH).filter(k=>!CH[k].price).forEach(k=>give('c',k));
  if(!owned('f',S.cur))S.cur='haus:eg';
@@ -1108,10 +1113,10 @@ Sync.hooks((n,data)=>{
 },st=>{
  if(!$('slots').hidden)renderSyncPill();
  if(st==='schluessel'&&!keyWarned&&Sync.kind==='gh'){keyWarned=true;toast('Speichern auf anderen Geräten klappt gerade nicht. Eltern: Schlüssel prüfen.',3200)}
-});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Sync.flushNow(true);else Sync.pullSoon()});
+},n=>{if(SLOT===+n.slice(4)&&S){delete S.alt;S.gv=GV}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Sync.flushNow(true);else{Version.pruef();Sync.pullSoon()}});
 addEventListener('pagehide',()=>Sync.flushNow(true));
-setInterval(()=>{if(!$('slots').hidden&&document.visibilityState==='visible')Sync.pullSoon()},30000);
+setInterval(()=>{if(!$('slots').hidden&&document.visibilityState==='visible'){Version.pruef();Sync.pullSoon()}},30000);
 
 /* ---------- Start ---------- */
 /* der frühere einzelne Spielstand wird Spielstand 1 */
@@ -1130,7 +1135,7 @@ function start(d){
  if(d&&d.slot&&isGame(d.s))openSlot(d.slot,d.s);
  else if(mig&&d&&d.s&&!d.slot)openSlot(1);
  else showSlots();
- syncStart();
+ syncStart();Version.pruef();
 }
 addEventListener('resize',fitStage);
 if(window.ResizeObserver)new ResizeObserver(()=>fitStage()).observe(svg);
