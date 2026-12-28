@@ -70,7 +70,7 @@ haus('2027-01-04',{name,breite,wand,dach,fassade:(l,on)=>…,moebel:{schluessel:
 - `fassade`: steht auf `GY`, Mitte ist `l.cx`, höchstens etwa 60 bis `GY` hoch, `breite` 620 bis 900. `on` = gehört schon jemandem, dann leuchten die Fenster (`<g class="wf" data-w="x,y,b,h"></g>` dahinter). Sie soll sich deutlich von den anderen Häusern in der Straße unterscheiden (Dachform, Material, Balkone, Garten). Tür etwas neben der Mitte: `tuer:±px`.
 - `bild` eines Raums: 1600 breit, Wand bis `FY` (640). Reihenfolge: `wallC(farbe)`, dann Muster und Wandschmuck in `wd(…)` (verschwindet, wenn man die Wand selbst streicht), dann Fenster, dann `base(farbe)` und einer der Böden `woodFloor(a,b)` `tileFloor(a,b,größe)` `checkFloor(a,b)`.
   Links und rechts verdecken die Seitenwände je 132 Punkte.
-- Fenster nur mit `fenster(x,y,b,h,rahmen,form,aussicht,vorhang)`; Formen 0–7 stehen in `js/frisch.js`, Aussicht `tag` oder `stadt`.
+- Fenster nur mit `fenster(x,y,b,h,rahmen,form,aussicht,vorhang)`; Formen 0–7 stehen in `js/frisch.js`, Aussicht `tag` (Wiesen), `stadt`, `meer` oder `berge`: nimm die, die zum Haus passt (Strandvilla `meer`, Berghütte `berge`, Hochhaus `stadt`).
 - Wände so reich wie im Einkaufszentrum: Muster, Leisten, Nischen, Balken, Ranken, etwas Leuchtendes. Jeder Raum hat eine eigene Farbe und eine eigene Idee, alle zusammen passen zum Haus.
 - **Kein `OB(…)`** und keine Möbel in der Wand. Alles, was man wegräumen können soll, steht in `sachen`: `['i',name,x,y,spiegeln,größe]`, eigene Möbel mit `'$schluessel'`.
 - Räume dürfen ziemlich leer sein (drei bis sechs Sachen), aber was dasteht, ist besonders schön. Fünf bis neun eigene Möbel pro Haus, sie gehören danach zum Möbelmenü.

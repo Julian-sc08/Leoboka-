@@ -75,7 +75,27 @@ const fixSlot=(kind,f,vb,ex)=>{if(!FIXX.r)return f(0);const n=FIXX.n[kind]=(FIXX
 const nachtBlick=(w,h,kind)=>R(0,0,w,h,'#1d2b4f',0,N)+C(w*.76,h*.24,Math.min(w,h)*.1,'#fff3b0',N)+[[.12,.16],[.3,.34],[.46,.12],[.6,.4],[.9,.5],[.2,.6]].map(([a,b],k)=>C(f1(w*a),f1(h*b),k%2?2.4:3.4,'#fff',N)).join('')
  +(kind==='stadt'?[[.05,.45],[.25,.3],[.45,.5],[.62,.25],[.82,.4]].map(([a,b])=>R(w*a,h*b,w*.17,h,'#141d3a',4,N)+R(w*a+8,h*b+14,w*.05,h*.06,'#ffd86b',2,N)+R(w*a+w*.1,h*b+14,w*.05,h*.06,'#ffd86b',2,N)+R(w*a+8,h*b+14+h*.14,w*.05,h*.06,'#ffd86b',2,N)).join('')
  :`<g transform="translate(${w*.72} ${h})">${R(-12,-h*.4,24,h*.4,'#2b2030',6,N)+C(-40,-h*.5,44,'#1f4038',N)+C(40,-h*.5,44,'#1f4038',N)+C(0,-h*.66,54,'#264d42',N)}</g>`)+(kind==='milch'?R(0,0,w,h,'#fff',0,`${N} opacity=".18"`):'');
+/* Aussicht aufs Meer oder in die Berge, abends mit Sonnenuntergang, nachts mit Mond */
+const fernBlick=(w,h,kind,n)=>{const y=f1(h*.6),sx=f1(w*.66),m=Math.min(w,h),L=(d,c)=>P(d,c,N);
+ const id='fb'+kind+(n?1:0)+Math.round(w)+'_'+Math.round(h);
+ let s=`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${(n?['#16224a','#2b3b6e','#4a5a8c']:['#5b78c4','#e59ab0','#ffc98f']).map((c,i)=>`<stop offset="${i/2}" stop-color="${c}"/>`).join('')}</linearGradient>`+R(0,0,w,h*.75,`url(#${id})`,0,N);
+ if(n)s+=[[.12,.16],[.3,.3],[.46,.12],[.9,.36],[.2,.44]].map(([a,b],k)=>C(f1(w*a),f1(h*b),k%2?2.4:3.4,'#fff',N)).join('')+C(sx,f1(h*.24),f1(m*.09),'#fff3b0',N);
+ else s+=C(sx,f1(h*.5),f1(m*.19),'#ffe9a8',`${N} opacity=".4"`)+C(sx,f1(h*.5),f1(m*.12),'#ffe58f',N)+E(f1(w*.26),f1(h*.2),f1(w*.15),f1(h*.018),'#ffd9c4',`${N} opacity=".8"`)+E(f1(w*.36),f1(h*.235),f1(w*.1),f1(h*.013),'#ffd9c4',`${N} opacity=".7"`);
+ if(kind==='meer'){
+  s+=R(0,y,w,h-y,n?'#22417a':'#4f9fc4',0,N)+R(0,f1(h*.74),w,f1(h*.26),n?'#1b3566':'#3f8bb5',0,N);
+  s+=[.625,.66,.7,.745,.79].map((q,k)=>E(sx,f1(h*q),f1(m*(.1+.022*k*(k%2?1:.6))),f1(h*.008+1),n?'#fff3b0':'#ffe2a0',`${N} opacity="${n?.55:.8}"`)).join('');
+  s+=[[.12,.67],[.4,.7],[.88,.68],[.24,.77],[.5,.8]].map(([a,b])=>E(f1(w*a),f1(h*b),f1(w*.05),f1(h*.005+1),'#fff',`${N} opacity="${n?.25:.6}"`)).join('');
+  const bx=w*.27,by=h*.635,z=m*.1;
+  s+=L(`M${f1(bx-z*.6)} ${f1(by)}H${f1(bx+z*.6)}L${f1(bx+z*.4)} ${f1(by+z*.26)}H${f1(bx-z*.4)}Z`,n?'#0f1c3d':'#a5533f')+L(`M${f1(bx)} ${f1(by-z*1.3)}V${f1(by-z*.08)}H${f1(bx+z*.6)}Z`,n?'#8c9ac2':'#fffaf0')+L(`M${f1(bx-z*.08)} ${f1(by-z*1.05)}V${f1(by-z*.08)}H${f1(bx-z*.5)}Z`,n?'#7785b0':'#ffe3c2');
+  s+=L(`M0 ${f1(h*.9)}Q${f1(w*.3)} ${f1(h*.83)} ${f1(w*.6)} ${f1(h*.88)}T${w} ${f1(h*.86)}V${h}H0Z`,n?'#7f93bd':'#eaf6f4')+L(`M0 ${f1(h*.925)}Q${f1(w*.3)} ${f1(h*.855)} ${f1(w*.6)} ${f1(h*.905)}T${w} ${f1(h*.885)}V${h}H0Z`,n?'#6a6a7c':'#eccf9f');
+ }else{
+  const zug=(b,o,c,sn)=>{const q=[[-.1,0],[.1,.24],[.2,.15],[.36,.34],[.52,.12],[.66,.27],[.78,.16],[.94,.3],[1.1,0]].map(([a,e])=>[w*(a+o),h*(b-e)]);return L('M'+q.map(p=>p.map(f1).join(' ')).join('L')+`V${h}H${f1(q[0][0])}Z`,c)+(sn?q.filter((p,i)=>i%2).map(([a,e])=>L(`M${f1(a)} ${f1(e)}L${f1(a+w*.045)} ${f1(e+h*.085)}L${f1(a+w*.015)} ${f1(e+h*.065)}L${f1(a-w*.008)} ${f1(e+h*.095)}L${f1(a-w*.045)} ${f1(e+h*.08)}Z`,sn)).join(''):'')};
+  s+=zug(.7,0,n?'#3b4a7a':'#9a8fc0',n?'#c5cfee':'#fff6f0')+zug(.86,-.08,n?'#2a3862':'#6f74a8','')+L(`M0 ${f1(h*.82)}Q${f1(w*.35)} ${f1(h*.74)} ${f1(w*.7)} ${f1(h*.83)}T${w} ${f1(h*.8)}V${h}H0Z`,n?'#1d3b3c':'#5f9268');
+  s+=Array.from({length:9},(_,k)=>{const a=w*(.03+k*.12),b=h*(.9+(k%3)*.03),z=m*(.12+(k*5%4)*.018);return L(`M${f1(a)} ${f1(b-z*1.5)}L${f1(a+z*.45)} ${f1(b)}H${f1(a-z*.45)}Z`,n?'#142c2f':'#3a6b4d')}).join('')+R(0,f1(h*.93),w,f1(h*.08),n?'#142c2f':'#3a6b4d',0,N);
+ }
+ return s};
 const outside=(w,h,kind)=>{
+ if(kind==='meer'||kind==='berge')return fernBlick(w,h,kind,_ob&&Tag.nacht());
  if(_ob){if(kind==='nacht'&&!Tag.nacht())kind='tag';else if(kind!=='nacht'&&Tag.nacht())return nachtBlick(w,h,kind)}
  if(kind==='nacht')return R(0,0,w,h,'#1d2b4f',0,N)+C(w*.7,h*.3,24,'#fff3b0',N)+[[.2,.2],[.4,.5],[.8,.7],[.3,.8],[.6,.15]].map(([a,b])=>C(w*a,h*b,3,'#fff',N)).join('');
  if(kind==='milch')return outside(w,h,'tag')+R(0,0,w,h,'#fff',0,`${N} opacity=".45"`);
