@@ -26,7 +26,7 @@ function drawSpots(){
  const g=$('spots');if(!g)return;
  if(inW||!S||SLOT==null||!S.cur){g.innerHTML='';return}
  const fl=floorOf(S.cur);if(!fl){g.innerHTML='';return}
- g.innerHTML=GM.filter(x=>x.room&&fl.rooms.includes(x.room)).map(x=>{const P0=(S.gpos||{})[x.id]||x.spot,X=fl.rooms.indexOf(x.room)*1600+P0[0],won=[1,2,3].filter(k=>S.flags[x.id+k]).length;
+ g.innerHTML=GM.filter(x=>x.room&&!x.automat&&fl.rooms.includes(x.room)).map(x=>{const P0=(S.gpos||{})[x.id]||x.spot,X=fl.rooms.indexOf(x.room)*1600+P0[0],won=[1,2,3].filter(k=>S.flags[x.id+k]).length;
   return`<g class="gsp" data-g="${x.id}" transform="translate(${X} ${P0[1]}) scale(${(SPX*1.05).toFixed(3)})" role="button" aria-label="Spiel: ${x.name}"><g class="gspi">
    <circle r="40" fill="#fff" opacity="0"/><circle r="27" fill="#fff8ec" style="stroke:#3b2622;stroke-width:3.5"/><g class="spr gss">${GSI[x.id]||''}</g>
    <g transform="translate(19 19)"><circle r="11" fill="#ff6f91" style="stroke:#3b2622;stroke-width:3"/><path d="M-3.5 -6L6 0L-3.5 6Z" fill="#fff" class="n"/></g>

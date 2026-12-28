@@ -292,6 +292,11 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .gt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}.gt>svg{width:64px;height:64px}.gt span{font-weight:600;font-size:15px;line-height:1.1;flex:1;display:grid;place-items:center;text-align:center}.gt.all{background:#eafbd9}
 .gt i{display:flex;gap:2px}.gt i svg{width:18px;height:18px}.gt i path{fill:#e3dccf;stroke:var(--line);stroke-width:2}.gt i .on path{fill:var(--sun)}
 .sil .hit{display:none}.sicn *{stroke-width:7}.sil *{fill:#3b2622!important;stroke:#3b2622!important}
+.mzu{transform-box:fill-box;transform-origin:50% 100%;transform:scaleX(.26)}.mbuch{display:flex;border:3px solid var(--line);border-radius:14px;background:#fffdf6;overflow:hidden;margin:6px 0 14px}.mbs{flex:1;min-width:0;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:min(42dvh,280px);box-shadow:inset 14px 0 18px -16px #0007}.mbs svg{height:min(34dvh,210px);max-width:100%}.mbs p{font-size:clamp(17px,2.6vw,23px);line-height:1.45;margin:0 0 12px}.mbz{color:#e8b93a;font-size:22px}.mbr{display:flex;gap:10px;justify-content:center}.fbw2{max-height:calc(100dvh - 190px);overflow:auto;padding:4px}
+.fbox{display:flex;gap:16px;align-items:flex-start}.fbl{flex:0 0 auto;width:min(38%,calc((100dvh - 250px)*.9));min-width:170px;text-align:center}.fbs{position:relative;border:8px solid #ff7fbf;border-radius:16px;box-shadow:0 0 0 3px var(--line);overflow:hidden;margin:3px 3px 12px}.fbs svg{display:block;width:100%}.fbz{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.fbz b{font-size:110px;line-height:1;color:#fff;-webkit-text-stroke:10px #3b2622;paint-order:stroke fill;animation:fbz .6s ease-out both}.fbf{position:absolute;inset:0;background:#fff;animation:fbf .43s ease-out both}
+.fbr{flex:1;min-width:0;padding-top:12px}.fbt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.fbw{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;max-height:calc(100dvh - 235px);overflow:auto;padding:4px}.fbk{display:block;width:100%;border:3px solid transparent;background:#fff;border-radius:14px;padding:5px;font:600 13px/1.15 inherit;font-family:inherit;color:var(--ink,#1d2b2a);cursor:pointer;overflow:hidden}.fbk svg{display:block;width:100%;height:88px;border-radius:9px;margin-bottom:4px}.fbk.on{border-color:#1b8fd6;background:#e2f3ff}.fbe{text-align:center}.fbe .fbg{height:min(46dvh,360px);max-width:100%;animation:fbg .5s ease-out both}.fbe .row{display:flex;gap:10px;justify-content:center;margin:12px 0}
+@keyframes fbz{0%{transform:scale(1.7);opacity:0}30%{opacity:1}100%{transform:scale(1)}}@keyframes fbf{0%{opacity:1}100%{opacity:0}}@keyframes fbg{0%{transform:translateY(-30px);opacity:0}}
+@media(max-width:620px){.fbox{flex-direction:column;align-items:stretch}.fbl{width:min(62%,240px);margin:0 auto}.fbw,.fbw2{max-height:none}}
 .ar{--mh:min(60dvh,560px);display:block;width:min(100%,calc(var(--mh)*var(--ar,1.6)));margin:0 auto;border:3px solid var(--line);border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none;background:#fff}.ar text,.qc text{font-family:Fredoka,sans-serif}.ar.sm{--mh:36dvh}
 .qz{min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:22px;margin:4px 0 10px}.qz .xl{font-size:44px;line-height:1.1}.qz .sp{letter-spacing:.12em}
 .qi{display:inline-grid;width:112px;height:112px;place-items:center;background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px}.qi svg{width:100%;height:100%}.qi.mi{width:60px;height:60px}.qi.leer{color:#1d2b2a;font-weight:700;font-size:40px;background:var(--sun)}
@@ -744,6 +749,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/alltag.js"></script>
 <script src="js/mallwaren.js"></script>
 <script src="js/mallmoebel.js"></script>
+<script src="js/fotobox.js"></script>
 <script src="js/camping2.js"></script>
 <script src="js/muster.js"></script>
 <script src="js/verwandt.js"></script>
@@ -765,6 +771,8 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/spiele4.js"></script>
 <script src="js/spiele5.js"></script>
 <script src="js/spiele6.js"></script>
+<script src="js/spiele7.js"></script>
+<script src="js/mallspiel.js"></script>
 <script src="js/aufgaben.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/menue.js"></script>

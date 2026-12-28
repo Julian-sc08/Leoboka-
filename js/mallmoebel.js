@@ -61,9 +61,6 @@
  M('Rolltreppe',eins(700,'whirr','',stern,hoch));
  M('Glasaufzug',eins(500,'door','',null,()=>{if(S.cur.startsWith('mall'))setTimeout(()=>openHouse('mall'),350)}));
  /* Greifautomat: ein Plüschtier fällt heraus (kostet nichts, liegt aber nur einmal da) */
- M('Greifautomat',eins(1300,'game','fxb-sh',stern,o=>{const l=FAM.ml_pluesch.ids,k=S.cur;if(!S.cur.startsWith('mall')||scene().filter(q=>q.gw).length>=3)return;setTimeout(()=>{if(S.cur!==k||inW)return;const i=placeNew('i',l[Math.floor(Math.random()*l.length)],{x:o.x,y:Math.min(960,o.y+60)});scene()[i].gw=1;snd('pop');renderObjs();save()},900)}));
- M('Spielautomat',eins(1500,'game','fxb-sh',(o,it)=>X.notes(0,-it.h,4,1)));
- M('Fotobox',eins(800,'schnapp','',(o,it)=>`<circle class="n fxsp" cx="-60" cy="${-it.h*.45}" r="110" fill="#fff"/>`));
  M('Wasserrutsche',eins(1700,'wasser','',(o,it)=>X.bubbles(it.w*.4,-it.h*.35,70,7,40)));
  M('Außendusche',eins(2200,'wasser','',(o,it)=>Array.from({length:4},(_,k)=>`<path class="fxc" d="M${-36+k*12} ${-it.h+70}v${f1(it.h-90)}" style="fill:none;stroke:#8fd8f0;stroke-width:5;stroke-dasharray:12 9;stroke-linecap:round"/>`).join('')));
  M('Keksofen',eins(1500,'klingel','',(o,it)=>X.steam(0,-it.h,4,1.3)));

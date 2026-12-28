@@ -96,6 +96,7 @@ function fotoLage(o){
  if(!o.ft||o.v)return'';const it=ITEM[o.r];if(!fotoDing(it))return'';
  return fotoFenster(o.r).map((w,k)=>{const v=o.ft[k];if(!v)return'';const a=v.slice(2);let s;
   if(v[0]==='f'){if(!Fotos.hat(a))return'';s=`<use class="n" href="#ph-${a}" x="${f1(w.x)}" y="${f1(w.y)}" width="${f1(w.w)}" height="${f1(w.h)}"/>`}
+  else if(v[0]==='b'){s=typeof Fotobox!=='undefined'?Fotobox.svg(a,w):'';if(!s)return''}
   else if(MOTS.includes(a))s=R(+f1(w.x),+f1(w.y),+f1(w.w),+f1(w.h),DET._pb[a]||'#fff8ec',0,N)+`<g transform="translate(${f1(w.x+w.w/2)} ${f1(w.y+w.h/2)})">${DET._mot(a,w.w/2,w.h/2)}</g>`;
   else return'';
   /* gespiegelte Sachen: das Foto selbst bleibt richtig herum */
@@ -109,6 +110,7 @@ function fotoHtml(o){
  const t=(v,n,s,x='')=>`<div class="fow"><button class="tile pat${cur===v?' cur':''}" data-fo="${v}" aria-label="${n}">${s}</button>${x}</div>`;
  return`<div class="opt"><b>${w.length>1?'Welches Foto tauschen?':'Foto oder Bild'}</b></div>${w.length>1?`<div class="chips">${w.map((_,k)=>`<button class="chip${k===FPL?' on':''}" data-fpl="${k}" aria-pressed="${k===FPL}">${k+1}</button>`).join('')}</div>`:''}
  <div class="pgrid sm"><div class="fow"><button class="tile pat fneu" data-fneu="1"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="30" width="72" height="50" rx="9" fill="#8df3e3" stroke="#3b2622" stroke-width="5"/><path d="M36 30l6-11h16l6 11" fill="#8df3e3" stroke="#3b2622" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="55" r="15" fill="#fff" stroke="#3b2622" stroke-width="5"/></svg><span>Eigenes Foto</span></button></div>`
+  +(typeof Fotobox!=='undefined'?Fotobox.kachel(t):'')
   +Fotos.ids().map((k,i)=>t('f:'+k,'Eigenes Foto '+(i+1),`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ph-${k}" width="100" height="100"/></svg>`,`<button class="fx" data-fweg="${k}" aria-label="Foto ${i+1} löschen">×</button>`)).join('')
   +t('','Wie am Anfang',`<svg viewBox="-12 -12 48 48" aria-hidden="true" style="color:#1d2b2a">${ICO.reset.replace('<svg ','<svg width="24" height="24" ')}</svg>`)
   +MOTS.map(m=>t('m:'+m,'Bild '+m,`<svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-50" y="-50" width="100" height="100" fill="${DET._pb[m]||'#fff8ec'}"/>${DET._mot(m,42,42)}</svg>`)).join('')+'</div>';

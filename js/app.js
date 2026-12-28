@@ -632,11 +632,11 @@ function placeNew(k,id,at){
  const x=at?at.x:clamp(camX+vw/2+(Math.random()-.5)*Math.min(420,vw*.4),70,W-70);
  const y=at?at.y:it&&it.hang?250+Math.random()*120:it&&it.flat?870+Math.random()*70:790+Math.random()*150;
  sc.push({k,r:id,x,y,f:it&&it.kat||Math.random()<.5?1:-1,s:1});
- sel=sc.length-1;pickAnim=true;S.stats.placed++;if(k==='i'&&it.fam&&!it.kat)S.flags['pl:'+it.fam]=1;snd('pop');renderObjs();renderCoins();save();hideHint();
+ Fotobox.neu(sc[sc.length-1]);sel=sc.length-1;pickAnim=true;S.stats.placed++;if(k==='i'&&it.fam&&!it.kat)S.flags['pl:'+it.fam]=1;snd('pop');renderObjs();renderCoins();save();hideHint();
  if(!at){const m=objMid(sc[sel]);FX.poof(m.x,m.y)}
  return sel;
 }
-function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;if(o.k==='i')snapSitters(sel);S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
+function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;if(o.k==='i'){Fotobox.neu(o);snapSitters(sel)}S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
 function tileTap(t){
  const k=t.dataset.k,id=t.dataset.id;
  if(pMode==='swap'){const o=scene()[sel];if(o&&o.p){swapTo(id);return}if(!owned('i',id)){openLock('i',id,()=>{closeModal();swapTo(id)});return}swapTo(id);return}
