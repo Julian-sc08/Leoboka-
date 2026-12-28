@@ -97,7 +97,7 @@ const item=(o,it,s)=>paint(s,it.dyn?s:o.r,o,it.w,it.h);
 /* ---------- Aussuchen ---------- */
 const pic=(it,s,cls)=>`<svg viewBox="${view(it.w,it.h)}" aria-hidden="true"><g class="${cls}">${s}</g></svg>`;
 function html(o){
- const it=ITEM[o.r],pr=!!it.prop,cls=pr?'bgs':'spr',A=pr?arts(it):[];let h='';
+ const it=ITEM[o.r],pr=!!it.prop,cls=linie(it),A=pr?arts(it):[];let h='';
  const show=x=>{const q=Object.assign({r:o.r},x);return pr?prop(q,it,it.svg):item(q,it,it.dyn?it.dyn(o):it.svg)};
  if(A.length)h+=`<div class="opt"><b>Form</b></div><div class="pgrid sm">${['',...A].map(v=>{const own=!v||v[0]==='@'||owned('i',v),n=!v?'Wie am Anfang':v[0]==='@'?it.name:ITEM[v].name;
   return`<button class="tile dz${own?'':' lock'}${(o.v||'')===v?' cur':''}" data-dv="${v}" aria-label="${n}">${own?'':`<span class="tag">${starIcon}${ITEM[v].price}</span>`}${pic(it,show({v}),cls)}<span>${n}</span></button>`}).join('')}</div>`;

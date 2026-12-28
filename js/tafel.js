@@ -25,7 +25,7 @@ const tafSig=rooms=>{const T=typeof S!=='undefined'&&S&&S.tafel||{};return Objec
 
 /* Tafeln zum Hinstellen (Sachen mit it.board): die Striche gehören zur Sache */
 ['tafel','tafel_schwarz','tafel_weiss'].concat(Object.keys(ITEM).filter(k=>k.startsWith('tafel_'))).forEach(id=>{if(ITEM[id])ITEM[id].board=[-86,-230,172,120]});
-const tafObjBg=o=>{const it=ITEM[o.r],[x,y,w,h]=it.board;return tafRectFill(it.svg,x,y,w,h)||'#2f6f65'};
+const tafObjBg=o=>{const it=ITEM[o.r],[x,y,w,h]=it.board;if(it.bbg)return it.bbg;return tafRectFill(it.svg,x,y,w,h)||'#2f6f65'};
 function openTafelObj(i){
  const o=scene()[i],it=o&&ITEM[o.r];if(!it||!it.board)return false;
  const[x,y,w,h]=it.board,id='o:'+oid(o),look=itemSvg(o);

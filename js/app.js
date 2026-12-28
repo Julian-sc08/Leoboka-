@@ -20,7 +20,9 @@ function setCode(v){ELT={code:v?hcode(v):null,t:Date.now()};lset(LK.eltern,ELT);
 
 /* ---------- Besitz & Code ---------- */
 const OWNK={b:'b',f:'f',c:'c',i:'i',w:'w',t:'t'};
-const owned=(k,id)=>S.own[OWNK[k]].includes(id);
+const owned=(k,id)=>k==='i'&&ITEM[id]&&ITEM[id].kat?true:S.own[OWNK[k]].includes(id);
+/* Dinge aus den Räumen sind mit etwas feineren Linien gemalt */
+const linie=it=>it&&(it.prop||it.kat)?'bgs':'spr';
 const give=(k,id)=>{if(!owned(k,id))S.own[OWNK[k]].push(id)};
 const wardPrice=key=>{const[slot,v]=key.split(':');const e=WARD[slot].find(x=>x[0]===v);return e&&e[2]||0};
 const wardName=key=>{const[slot,v]=key.split(':');return WARD[slot].find(x=>x[0]===v)[1]};
@@ -31,10 +33,11 @@ const view=(w,h)=>`${-w/2-10} ${-h-10} ${w+20} ${h+20}`;
 const chCfg=inst=>Object.assign({},CH[inst.r],inst.o||{});
 const sizeOf=(t,id)=>{if(t==='c'){const z=chSize(id);return[320*z,460*z]}const i=ITEM[id];return[i.w,i.h]};
 const miniC={};
-const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
+const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${t==='c'?'spr':linie(ITEM[id])}">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
 /* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
 const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
-const itemSvg=(o,l)=>{const it=ITEM[o.r];return it.prop?propSvg(o,l):o.d||o.fa?MU.item(o,it,itemSvg0(o,l)):itemSvg0(o,l)};
+const itemSvg=(o,l)=>{const s=itemSvgO(o,l);return o.ft&&l!=='b'?s+fotoLage(o):s};
+const itemSvgO=(o,l)=>{const it=ITEM[o.r];return it.prop?propSvg(o,l):o.d||o.fa?MU.item(o,it,itemSvg0(o,l)):itemSvg0(o,l)};
 const itemSvg0=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
  if(it.dyn)return l==='b'||l==='f'?'':it.dyn(o);
  if(o.on&&it.svgBo)return l==='b'?(v?it.svgBLo:it.svgBo):l==='f'?(v?it.svgFLo:it.svgFo):(v?it.svgLo:it.svgo);
@@ -160,8 +163,8 @@ function zonesOf(sc){
  const zones=[];
  sc.forEach((p,i)=>{if(p.k!=='i')return;const it=ITEM[p.r];
   const mk=(a,b,y1,y2,t,nc)=>{const xa=p.x+p.f*p.s*a,xb=p.x+p.f*p.s*b;zones.push({i,t,nc,x1:Math.min(xa,xb),x2:Math.max(xa,xb),y1:p.y+y1*p.s,y2:p.y+y2*p.s})};
-  if(it.prop&&it.c)zones.push({i,t:'st',a:it.w*it.h*p.s*p.s,x1:p.x-it.w*p.s/2,x2:p.x+it.w*p.s/2,y1:p.y-it.h*p.s,y2:p.y});
-  if(it.prop&&it.z&&!it.hang&&it.z.length===1&&it.z[0][1]-it.z[0][0]>180){const z=it.z[0];mk(z[0]-it.ax,z[1]-it.ax,z[2]-it.hy-30,z[2]-it.hy+34,'on')}
+  if((it.prop||it.kat)&&it.c)zones.push({i,t:'st',a:it.w*it.h*p.s*p.s,x1:p.x-it.w*p.s/2,x2:p.x+it.w*p.s/2,y1:p.y-it.h*p.s,y2:p.y});
+  if((it.prop||it.kat)&&it.z&&!it.hang&&it.z.length===1&&it.z[0][1]-it.z[0][0]>180){const z=it.z[0];mk(z[0]-it.ax,z[1]-it.ax,z[2]-it.hy-30,z[2]-it.hy+34,'on')}
   if(it.inR){const[a,b,y1,y2]=it.inR;mk(a,b,y1,y2,'in',!!(it.cab||it.shelves||it.bag))}
   if(it.sf){const[a,b,y0,d]=it.sf,w=A3*d;mk(a-w,b+w,y0-B3*d-8,y0+14,'on')}});
  return zones;
@@ -221,7 +224,7 @@ function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
  const full=isC?person(pcfg(o)):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
- if(it&&it.prop&&l!=='f')body=propHit(it)+body;
+ if(it&&(it.prop||it.kat)&&l!=='f')body=propHit(it)+body;
  if(o.p&&l!=='b')body+=ptag(o);
  if(it&&it.board&&l!=='b')body+=tafObjSvg(o,it);
  if(o.hb&&l!=='b'&&HANDS[o.id]){const h=HANDS[o.id],y=-TR.grip(o.r),r=h.r/o.s;body+=`<g pointer-events="none">${C(0,y,f1(r),h.skin)+E(f1(-r*.3),f1(y-r*.3),f1(r*.36),f1(r*.28),lt(h.skin,.3),N)}</g>`}
@@ -231,7 +234,7 @@ function objHtml(o,i,l,cls=''){
  if(BM&&!s&&!o.p&&l!=='f')ol=`<g class="olw">${full}</g>`;
  if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
   if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p&&cls.includes('drg'))xb=xbtn(o,it,z)}}
- return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${TR.anim===o?' opn':''}${cls}" data-i="${i}" transform="${tf(o)}" style="--d:-${dly(o)}s"><g class="shd">${shd}</g><g class="in ${it&&it.prop?'bgs':'spr'}"><g class="fxb${fc}">${fb}${ol}${body}${ff}</g>${xb}</g></g>`;
+ return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${TR.anim===o?' opn':''}${cls}" data-i="${i}" transform="${tf(o)}" style="--d:-${dly(o)}s"><g class="shd">${shd}</g><g class="in ${linie(it)}"><g class="fxb${fc}">${fb}${ol}${body}${ff}</g>${xb}</g></g>`;
 }
 /* Knopf „Aussehen ändern“ an der ausgewählten Sache (immer gleich groß auf dem Bildschirm) */
 function xbtn(o,it,z){
@@ -476,7 +479,7 @@ function toPocket(d){
 function updPocket(){const b=$('bPocket');if(!b||!S)return;b.hidden=inW||!S.pocket.length;$('pkN').textContent=S.pocket.length}
 const pkName=g=>(g.o.k==='c'?(chCfg(g.o).name||CH[g.o.r].name):ITEM[g.o.r].name)+(g.car.length?` + ${g.car.length}`:'');
 const pkMini=g=>{const o=g.o,[w,h]=o.k==='c'?[320*(chCfg(o).size||1),460*(chCfg(o).size||1)]:[ITEM[o.r].w,ITEM[o.r].h];
- return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${propOf(o)?'bgs':'spr'}">${o.k==='c'?person(chCfg(o)):propOf(o)?propSvg(o):itemSvg(Object.assign({},o,{on:0}))}</g></svg>`};
+ return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${o.k==='c'?'spr':linie(ITEM[o.r])}">${o.k==='c'?person(chCfg(o)):propOf(o)?itemSvg(o):itemSvg(Object.assign({},o,{on:0}))}</g></svg>`};
 function renderPocket(){const T=$('pTitle'),B=$('pbar'),Y=$('pBody');T.textContent='Mitgenommen';B.hidden=true;B.innerHTML='';
  Y.innerHTML=S.pocket.length?`<p class="sub">Tippe an, was hier ausgepackt werden soll.</p><div class="pgrid">${S.pocket.map((g,n)=>`<button class="tile" data-pk="${n}">${g.car.length?`<span class="pkn">+${g.car.length}</span>`:''}${pkMini(g)}<span>${pkName(g)}</span></button>`).join('')}</div>`
   :`<p class="sub">Die Tasche ist leer. Zieh beim Verschieben eine Figur oder Sache auf „Mitnehmen“ unten links. Dann kannst du sie in ein anderes Haus mitnehmen.</p>`}
@@ -576,7 +579,7 @@ function renderPanel(){
  const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),bau=pMode==='i'||pMode==='wand';
  $('panel').classList.toggle('bau',bau);if(BM)leiste();if(bau)malRaum();
  if(pMode==='c'){strasse();return}
- if(pMode==='i'){T.textContent=BEREICH[BERK].n;B.hidden=true;B.innerHTML='';Y.innerHTML=gitter();return}
+ if(pMode==='i'){T.textContent=BEREICH[BERK].n;B.hidden=true;B.innerHTML='';Y.innerHTML=gitter();if(BERK==='alles'){$('ksuche').value=KATQ;katMalen()}return}
  if(pMode==='wand'){renderWand();return}
  if(pMode==='pic'){renderPic();return}
  if(pMode==='fix'){renderFix();return}
@@ -585,9 +588,9 @@ function renderPanel(){
  if(pMode==='swap'&&o.p){const it=ITEM[o.r],own=owned('i',o.r),f=FAM[it.fam];T.textContent=it.name;B.hidden=true;B.innerHTML='';
   Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${starIcon}${it.price}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
    +(f&&f.ids.length>1?`<p class="sub">Andere Sorte nehmen:</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r).replace(' lock','')).join('')}</div>`:'');return}
- if(pMode==='swap'&&propOf(o)){T.textContent=ITEM[o.r].name;B.hidden=true;B.innerHTML='';Y.innerHTML=actsHtml(o)+propPanel(o);return}
+ if(pMode==='swap'&&propOf(o)){T.textContent=ITEM[o.r].name;B.hidden=true;B.innerHTML='';Y.innerHTML=actsHtml(o)+fotoHtml(o)+propPanel(o);return}
  if(pMode==='swap'){const f=FAM[ITEM[o.r].fam];T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
-  Y.innerHTML=actsHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:'')+MU.html(o);return}
+  Y.innerHTML=actsHtml(o)+fotoHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:'')+MU.html(o);return}
  if(pMode==='dress')renderDress(o);
 }
 function openObjPanel(i){const o=scene()[i];if(!o)return;dressCounted=false;openPanel(o.k==='c'?'dress':'swap');
@@ -596,8 +599,8 @@ function placeNew(k,id,at){
  const sc=scene(),it=k==='i'?ITEM[id]:null,W=floorW(S.cur),vw=visW();
  const x=at?at.x:clamp(camX+vw/2+(Math.random()-.5)*Math.min(420,vw*.4),70,W-70);
  const y=at?at.y:it&&it.hang?250+Math.random()*120:it&&it.flat?870+Math.random()*70:790+Math.random()*150;
- sc.push({k,r:id,x,y,f:Math.random()<.5?1:-1,s:1});
- sel=sc.length-1;pickAnim=true;S.stats.placed++;if(k==='i'&&it.fam)S.flags['pl:'+it.fam]=1;snd('pop');renderObjs();renderCoins();save();hideHint();
+ sc.push({k,r:id,x,y,f:it&&it.kat||Math.random()<.5?1:-1,s:1});
+ sel=sc.length-1;pickAnim=true;S.stats.placed++;if(k==='i'&&it.fam&&!it.kat)S.flags['pl:'+it.fam]=1;snd('pop');renderObjs();renderCoins();save();hideHint();
  if(!at){const m=objMid(sc[sel]);FX.poof(m.x,m.y)}
  return sel;
 }
@@ -627,13 +630,14 @@ $('panel').addEventListener('click',e=>{
  const t=e.target.closest('[data-tab]');if(t){dTab=t.dataset.tab;renderPanel();return}
  const pk=e.target.closest('[data-pk]');if(pk){unpack(+pk.dataset.pk);return}
  const a=e.target.closest('[data-a]');if(a){doAct(a.dataset.a);return}
- if(pMode==='swap'&&(MU.click(e)||propClick(e)))return;
+ if(pMode==='swap'&&(fotoClick(e)||MU.click(e)||propClick(e)))return;
  if(pMode==='wand'||pMode==='pic'){wandClick(e);return}
  if(pMode==='fix'){fixClick(e);return}
  const tl=e.target.closest('.tile');if(tl){if(Date.now()-lastSpawn<600)return;tileTap(tl);return}
  if(pMode==='dress')dressClick(e);
 });
 $('pX').onclick=()=>closePanel();
+$('pBody').addEventListener('input',e=>{if(e.target.id!=='ksuche')return;KATQ=e.target.value.trim();$('kliste').innerHTML=katInhalt();$('pRoom').innerHTML=katKopf();katMalen()});
 $('bChars').onclick=()=>{closeMenu();if(sel>=0)deselect();pMode==='c'?closePanel():openPanel('c')};
 $('bItems').onclick=()=>{closeMenu();BM?bauAus():openPanel('i')};
 $('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){bauAus();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};
@@ -1061,6 +1065,7 @@ async function syncStart(){
 }
 let keyWarned=false;
 Sync.hooks((n,data)=>{
+ if(n==='fotos'){Fotos.laden();if(SLOT!=null&&S&&!inW)renderObjs();return}
  if(n==='eltern'){ELT=data&&data.t!=null?data:{code:null,t:0};return}
  const k=+n.slice(4);
  if(!$('slots').hidden)renderSlots();
@@ -1089,7 +1094,7 @@ function migrate(d){
 }
 function start(d){
  const mig=migrate(d);
- ELT=lget(LK.eltern)||{code:null,t:0};
+ ELT=lget(LK.eltern)||{code:null,t:0};Fotos.laden();
  fitStage();
  if(d&&d.slot&&isGame(d.s))openSlot(d.slot,d.s);
  else if(mig&&d&&d.s&&!d.slot)openSlot(1);

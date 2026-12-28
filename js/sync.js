@@ -4,11 +4,11 @@
    Der GitHub-Schlüssel bleibt nur auf dem jeweiligen Gerät. */
 const DATEN_REPO='Julian-sc08/Priv_Leoboka';
 const SLOTS=3;
-const LK={slot:n=>'bunthausen-s'+n,eltern:'bunthausen-eltern',sperre:'bunthausen-sperre',token:'bunthausen-token',verbunden:'bunthausen-verbunden',alt:'bunthausen-v2'};
+const LK={slot:n=>'bunthausen-s'+n,eltern:'bunthausen-eltern',sperre:'bunthausen-sperre',token:'bunthausen-token',verbunden:'bunthausen-verbunden',alt:'bunthausen-v2',fotos:'bunthausen-fotos'};
 const lget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const ldel=k=>{try{localStorage.removeItem(k)}catch(e){}};
-const recKey=n=>n==='eltern'?LK.eltern:LK.slot(+n.slice(4));
+const recKey=n=>n==='fotos'?LK.fotos:n==='eltern'?LK.eltern:LK.slot(+n.slice(4));
 const isGame=r=>!!(r&&!r.leer&&r.own);
 
 const b64dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -26,7 +26,7 @@ function ghBackend(token,repo=DATEN_REPO){
    if(r.status===404)return null;if(!r.ok)throw bad(r);const j=await r.json();return{data:JSON.parse(b64dec(j.content)),ver:j.sha}},
   async put(n,data,ver,keep){
    const r=await req(`${API}/contents/${n}.json`,{method:'PUT',headers:H,keepalive:!!keep,body:JSON.stringify({
-    message:'Leo Boka: '+(n==='eltern'?'Eltern-Code':'Spielstand '+n.slice(4))+' gespeichert',content:b64enc(JSON.stringify(data)),...(ver?{sha:ver}:{})})});
+    message:'Leo Boka: '+(n==='fotos'?'Fotos':n==='eltern'?'Eltern-Code':'Spielstand '+n.slice(4))+' gespeichert',content:b64enc(JSON.stringify(data)),...(ver?{sha:ver}:{})})});
    if(r.status===409||r.status===422)throw syncErr('konflikt');if(!r.ok)throw bad(r);return(await r.json()).content.sha}
  };
 }
@@ -49,12 +49,14 @@ function cdBackend(db,uid){
 
 /* Abgleich: wer zuletzt etwas geändert hat (t), gewinnt. Gelöschte Spielstände bleiben als {leer:true,t} stehen. */
 const Sync=(()=>{
- const NAMES=['slot1','slot2','slot3','eltern'];
+ const NAMES=['slot1','slot2','slot3','eltern','fotos'];
  let be=null,state='lokal',ver={},dirty=new Set(),timer=null,last=0,busy=false,again=false,pulling=null,lastPull=0,lastOk=0;
  let onChange=()=>{},onState=()=>{};
  const tt=r=>r&&r.t||0;
  const setState=s=>{if(state!==s){state=s;onState(s)}};
  const fail=e=>setState(e&&e.code==='schluessel'?'schluessel':'offline');
+ /* Fotos von zwei Geräten zusammenlegen statt überschreiben */
+ const fotoMix=(loc,neu)=>{const m=Fotos.misch(loc,neu),k=x=>Object.keys(x.l||{}).sort().join()+'|'+(x.weg||[]).slice().sort().join();adopt('fotos',m);if(k(m)!==k(neu))dirty.add('fotos')};
  function adopt(n,data){dirty.delete(n);lset(recKey(n),data);onChange(n,data)}
  /* beim ersten Verbinden: ein anderes Spiel von diesem Gerät rückt in einen freien Platz */
  function moveLocal(res){
@@ -74,6 +76,7 @@ const Sync=(()=>{
    if(!r){if(loc)dirty.add(n);return}
    ver[n]=r.ver;if(r.neu)return;
    if(!loc){adopt(n,r.data);return}
+   if(n==='fotos'){fotoMix(loc,r.data);return}
    if(first){
     /* ein Code, der schon im Abgleich liegt, gewinnt gegen einen nur hier gesetzten */
     if(n==='eltern'){if(r.data.code)adopt(n,r.data);else if(loc.code)dirty.add(n);return}
@@ -97,6 +100,7 @@ const Sync=(()=>{
   catch(e){
    if(e.code!=='konflikt')throw e;
    const r=await be.get(n);ver[n]=r?r.ver:undefined;
+   if(n==='fotos'){if(r)fotoMix(loc,r.data);ver[n]=await be.put(n,lget(recKey(n)),ver[n],keep);return}
    if(r&&tt(r.data)>tt(loc)){adopt(n,r.data);return}
    ver[n]=await be.put(n,loc,ver[n],keep);
   }

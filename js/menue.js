@@ -23,12 +23,14 @@ const BEREICH={
  garten:{n:'Garten & Tiere',i:'baum',bg:'#c3efa5',bg2:'#effbe6',l:'#3f8f3a',s:[
   ['baum','Pflanzen','baum',40,112,90,'baum topfpflanze blumen vase pilz'],['zelt','Camping','zelt',122,108,58,'zelt lagerfeuer grill kuehlbox laterne campingstuhl'],['bank','Bänke & Schaukeln','parkbank',204,106,38,'parkbank liegestuhl sonnenschirm schaukel'],['deko','Garten-Deko','gartenzwerg',262,108,46,'gartenzwerg giesskanne vogelhaus pylone muelleimer papierkorb papier'],
   ['tier','Tiere','hund',84,142,34,'katze hund hase hamster igel schildkroete pony'],['vogel','Vögel','papagei',318,76,40,'vogel papagei eule'],['tierzeug','Für Tiere','hundekorb',170,144,26,'hundekorb napf katzenbaum vogelkaefig hamsterkaefig aquarium'],['wasser','Aquarien','aquarium',316,142,34,'aquarium']]},
+ alles:{n:'Alles aus den Räumen',i:'*mobile',bg:'#ffd9ee',bg2:'#fff1f9',l:'#c0418a',s:[]},
  farbe:{n:'Wände & Boden',i:'*rolle',bg:'#c5e6ff',bg2:'#edf7ff',l:'#2f7fc4',s:[]},
  laden:{n:'Laden',i:'*wagen',bg:'#bdeec4',bg2:'#ecfaee',l:'#1f8f3c',s:[]}
 };
 const ICOW='<svg viewBox="0 0 24 24"><path d="M3 4h2.6l2 10.5h10.2l2-7.5H7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="18.6" r="1.8" fill="#fff"/><circle cx="16.3" cy="18.6" r="1.8" fill="#fff"/></svg>';
+const ICOM='<svg viewBox="0 0 24 24" fill="none" stroke="#3b2622" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5V5M4 5h16M4.6 5v6M12 5v9M19.4 5v5"/><path d="M4.6 10.6l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4L2 18.500l.5-2.900-2.100-2 2.900-.4Z" fill="#ffd23f"/><path d="M13.600 14.300a4 4 0 1 0 2 6.300 3.300 3.300 0 0 1-2-6.300Z" fill="#8fd0f5"/><path d="M19.400 16.200c-4.600-3-3-6.400-1-6.400.6 0 1 .5 1 .9 0-.4.400-.9 1-.9 2 0 3.600 3.400-1 6.400Z" fill="#ff6f91"/></svg>';
 const ICOR='<svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="13" height="6.5" rx="2" fill="#ff6f91" stroke="#3b2622" stroke-width="1.6"/><path d="M17 6.5h3v6h-8.5v3" fill="none" stroke="#3b2622" stroke-width="1.8" stroke-linejoin="round"/><rect x="9.8" y="15.2" width="3.4" height="6" rx="1.4" fill="#ffc928" stroke="#3b2622" stroke-width="1.5"/></svg>';
-let BM=false,BMODE='i',BERK='bett',PD=null;const BSUB={bett:'bett',bad:'klo',kueche:'herd',wohnen:'sofa',spiel:'teddy',garten:'baum',farbe:'eimer',laden:'bett'};
+let BM=false,BMODE='i',BERK='bett',PD=null;const BSUB={bett:'bett',bad:'klo',kueche:'herd',wohnen:'sofa',spiel:'teddy',garten:'baum',farbe:'eimer',laden:'bett',alles:'bild'};
 const famIds=l=>{const seen=new Set();return l.split(' ').flatMap(f=>FAM[f]?FAM[f].ids:[]).filter(id=>!seen.has(id)&&seen.add(id))};
 const subOf=(b,k)=>BEREICH[b].s.find(x=>x[0]===k);
 /* Verkleinertes Bild einer Sache als Strichzeichnung */
@@ -46,9 +48,10 @@ function zimmer(){
  if(BERK==='laden')return`<svg viewBox="0 0 360 150" style="--l:${B.l}"><path class="zl" d="M10 34H350L340 4H20ZM16 34V148M344 34V148M10 34${Array.from({length:10},()=>'q17 22 34 0').join('')}"/>${[['bett','bett'],['bad','toilette'],['kueche','herd'],['wohnen','sofa'],['spiel','teddy'],['garten','baum'],['figuren','']].map(([k,id],q)=>g(k,k==='figuren'?'Figuren':BEREICH[k].n,id?strich(id,44+q*46,k==='garten'?128:122,ITEM[itId(id)].h/ITEM[itId(id)].w>1?46:26):`<g class="spr" transform="translate(${44+q*46} 128) scale(.13)" style="--w:13px">${person(CH.robo)}</g><rect x="${22+q*46}" y="68" width="44" height="64" fill="transparent"/>`)).join('')}</svg>`;
  return`<svg viewBox="0 0 360 150" style="--l:${B.l}">${raum}${B.s.map(([k,n,id,x,y,h])=>g(k,n,strich(id,x,y,h))).join('')}</svg>`;
 }
-const itTile=(k,id)=>{const own=owned(k,id),d=k==='c'?CH[id]:ITEM[id];return`<button class="tile it${own?'':' lock'}" data-k="${k}" data-id="${id}" aria-label="${d.name}" title="${d.name}">${mini(k,id)}${own?'':`<span class="tag">${starIcon}${d.price}</span>`}</button>`};
+const itTile=(k,id,lz)=>{const own=owned(k,id),d=k==='c'?CH[id]:ITEM[id];return`<button class="tile it${own?'':' lock'}" data-k="${k}" data-id="${id}"${lz?' data-lz="1"':''} aria-label="${d.name}" title="${d.name}">${lz?'':mini(k,id)}${own?'':`<span class="tag">${starIcon}${d.price}</span>`}</button>`};
 const cartN=()=>IT.filter(a=>!owned('i',a[0])).length;
 function gitter(){
+ if(BERK==='alles')return katHtml();
  if(BERK==='laden'){const k=BSUB.laden;let l;
   if(k==='figuren')l=Object.keys(CH).filter(c=>!owned('c',c)).sort((a,b)=>CH[a].price-CH[b].price).map(c=>itTile('c',c));
   else l=[...new Set(BEREICH[k].s.flatMap(x=>famIds(x[6])))].filter(id=>!owned('i',id)).sort((a,b)=>ITEM[a].price-ITEM[b].price).map(id=>itTile('i',id));
@@ -56,11 +59,11 @@ function gitter(){
  const s=subOf(BERK,BSUB[BERK])||BEREICH[BERK].s[0],ids=famIds(s[6]);
  return`<div class="igrid">${ids.filter(id=>owned('i',id)).concat(ids.filter(id=>!owned('i',id)).sort((a,b)=>ITEM[a].price-ITEM[b].price)).map(id=>itTile('i',id)).join('')}</div>`;
 }
-function leiste(){$('cbar').innerHTML=`<div class="cpill">${Object.entries(BEREICH).map(([k,b])=>`<button class="cb${k==='laden'?' cart':''}${k===BERK?' on':''}" data-bc="${k}" aria-label="${b.n}" title="${b.n}" aria-pressed="${k===BERK}">${b.i==='*rolle'?ICOR:b.i==='*wagen'?ICOW:mini('i',itId(b.i))}</button>`).join('')}</div><button class="cx" id="bX2" aria-label="Einrichten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>`}
-function malRaum(){const B=BEREICH[BERK];$('panel').style.setProperty('--b1',B.bg);$('panel').style.setProperty('--b2',B.bg2);$('pRoom').innerHTML=zimmer()}
+function leiste(){$('cbar').innerHTML=`<div class="cpill">${Object.entries(BEREICH).map(([k,b])=>`<button class="cb${k==='laden'?' cart':''}${k===BERK?' on':''}" data-bc="${k}" aria-label="${b.n}" title="${b.n}" aria-pressed="${k===BERK}">${b.i==='*rolle'?ICOR:b.i==='*wagen'?ICOW:b.i==='*mobile'?ICOM:mini('i',itId(b.i))}</button>`).join('')}</div><button class="cx" id="bX2" aria-label="Einrichten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>`}
+function malRaum(){const B=BEREICH[BERK];$('panel').style.setProperty('--b1',B.bg);$('panel').style.setProperty('--b2',B.bg2);{const st=$('pRoom').querySelector('.kstr')?.scrollLeft||0;$('pRoom').innerHTML=BERK==='alles'?katKopf():zimmer();const n=$('pRoom').querySelector('.kstr');if(n)n.scrollLeft=st}}
 function setBereich(k){BERK=k;BMODE=k==='farbe'?'wand':'i';if(k==='farbe'){if(sel>=0)deselect();wRoom=-1}GAME.classList.remove('pcol');openPanel(BMODE)}
 function setSub(k){if(BERK==='farbe'&&k==='fenster'){const r=curRooms()[wRoom<0?0:wRoom],id=Object.keys(FIXP).find(x=>x.startsWith(r+':fenster'))||Object.keys(FIXP).find(x=>x.startsWith(r+':seite'));if(id&&$('bg').querySelector(`.fix[data-x="${id}"]`))openFix(id);else toast('Hier gibt es kein Fenster.');return}
- BSUB[BERK]=k;renderPanel();$('pBody').scrollTop=0;snd('pop')}
+ KATQ='';BSUB[BERK]=k;renderPanel();$('pBody').scrollTop=0;snd('pop')}
 function bauAn(){if(BM)return;BM=true;GAME.classList.add('bm');mehr(false);renderObjs()}
 function bauAus(){if(!BM&&!GAME.classList.contains('bm'))return;BM=false;GAME.classList.remove('bm','pcol');if(pMode)closePanel();if(!inW){sel=-1;renderObjs()}updHud()}
 /* Farbtöne: je Reihe eine Farbe von hell nach dunkel */
