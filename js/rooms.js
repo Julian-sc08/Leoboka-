@@ -81,6 +81,7 @@ const outside=(w,h,kind)=>{
  if(kind==='milch')return outside(w,h,'tag')+R(0,0,w,h,'#fff',0,`${N} opacity=".45"`);
  if(kind==='stadt')return R(0,0,w,h,'#bfe3f0',0,N)+cloud(w*.3,h*.25,.5)+[[.05,.45],[.25,.3],[.45,.5],[.62,.25],[.82,.4]].map(([a,b],k)=>R(w*a,h*b,w*.17,h,['#d9b38c','#9fb6c9','#e8a87c','#b7a6cf','#c9d6a3'][k],4)+R(w*a+10,h*b+14,w*.05,h*.06,'#fff3b0',2,N)+R(w*a+w*.1,h*b+14,w*.05,h*.06,'#fff3b0',2,N)).join('');
  if(kind==='herbst')return R(0,0,w,h,'#cfe6f0',0,N)+`<g transform="translate(${w*.5} ${h})">${R(-14,-h*.55,28,h*.55,'#8a5a3b',6)+C(-50,-h*.6,60,'#f2a65a')+C(50,-h*.62,60,'#e8743b')+C(0,-h*.8,70,'#f2b33d')}</g>`;
+ if(typeof Aussen!=='undefined')return Aussen.fenster(w,h);
  return R(0,0,w,h,'#bfe3f0',0,N)+cloud(w*.3,h*.28,.55)+`<g transform="translate(${w*.72} ${h})">${R(-12,-h*.4,24,h*.4,'#8a5a3b',6)+C(-40,-h*.5,44,'#7cbf6a')+C(40,-h*.5,44,'#7cbf6a')+C(0,-h*.66,54,'#8fcf74')}</g>`;
 };
 const win0=(x,y,w,h,f,kind='tag',curt)=>(curt?P(`M${x-40} ${y-14}Q${x-56} ${y+h*.6} ${x-20} ${y+h+20}L${x+10} ${y+h+20}Q${x-10} ${y+h*.5} ${x+14} ${y-14}Z`,curt)+P(`M${x+w+40} ${y-14}Q${x+w+56} ${y+h*.6} ${x+w+20} ${y+h+20}L${x+w-10} ${y+h+20}Q${x+w+10} ${y+h*.5} ${x+w-14} ${y-14}Z`,curt):'')
@@ -325,9 +326,9 @@ function sideWall(w,side,nb,outer,room){
  if(w.dado){const[t,c,rc,rh]=w.dado;s+=P(swQ(0,1,t,FY),c,N)+P(swQ(0,1,t-10,t-10+rh),rc)}
  if(w.wains){const[c1,c2,t]=w.wains;s+=P(swQ(0,1,t,FY),c1,N)+P(swQ(.2,.8,t+28,FY-22),c2)+P(swQ(0,1,t-12,t+6),dk(c1,.15))}
  if(nb){ /* Durchgang zum Nachbarraum */
-  const out=nb==='out',inner=out?'#dff3f8':dk(nb,.32);
+  const out=nb==='out',inner=out?'#d294b2':dk(nb,.32);
   s+=P(swQ(.25,.75,176,FY),'#f7f2e8')+P(swQ(.3,.7,200,FY),inner);
-  if(out)s+=P(swQ(.3,.7,470,FY),'#8cc96b',N)+P(swQ(.3,.7,200,280),'#bfe3f0',N);
+  if(out)s+=P(swQ(.3,.7,470,FY),'#7f9c58',N)+P(swQ(.3,.7,330,470),'#ffc78e',N);
   else s+=P(swQ(.3,.7,560,FY),dk(nb,.45),N)+P(swQ(.3,.37,200,FY),'#000',`${N} opacity=".18"`);
   s+=P(swQ(.3,.7,200,FY),'none');
  }else if(outer){ /* Fenster in der Außenwand */
@@ -399,6 +400,8 @@ function floorBg(key,full){
  const parts=fl.rooms.map(roomArt);
  let s=BOXDEFS+parts.map((p,k)=>{
   const n={},cut=full?s=>schlichtBild(s,p.r,n):s=>splitObs(s).bg;
+  const lb=typeof Aussen!=='undefined'&&Aussen.bg(p.r,p.art);
+  if(lb)return`<g transform="translate(${k*1600} 0)"><g clip-path="url(#rc)">${lb+(full?Aussen.vorschau(p.r):'')}</g></g>`;
   return`<g transform="translate(${k*1600} 0)"><g clip-path="url(#rc)">${cut(p.art)}${isIn(p.r)?boxOver(p,k,parts,fl.id):''}${cut(p.deco)}${cut(p.det)}</g></g>`}).join('');
  s+=frameCut(parts,cut);
  _bgCache[key+(full?'v':'')]={sig,s};

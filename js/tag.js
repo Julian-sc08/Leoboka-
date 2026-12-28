@@ -61,10 +61,10 @@ const Tag=(()=>{
    if(hatLicht(sc))return true;const off=new Set(S.off&&S.off[f.key]||[]);return!(MAT&&MAT.s===S&&MAT.key===f.key)&&allProps(f.key).some(id=>!off.has(id)&&basis(id)&&NL[ITEM[id].name])})}
  function stadt(g,zwang){
   if(sig==='stadt'&&!zwang)return;sig='stadt';GAME.classList.add('nachts');const X=Array.from({length:120},(_,k)=>[(k*911)%WW,20+(k*137)%250,1.6+(k%4)*.7]);let s=R(0,0,WW,1000,'#0c1240',0,`${N} opacity=".7"`);
-  s+=X.map(([x,y,r],k)=>`<circle class="n${k%5?'':' fxt'}" cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".9"/>`).join('')+C(5900,110,90,'#fff3c4',`${N} opacity=".2"`)+C(5900,110,60,'#fff3c4',N)+C(5882,98,12,'#e8d9a0',N)+C(5918,126,9,'#e8d9a0',N)+C(5914,86,6,'#e8d9a0',N);
+  s+=X.map(([x,y,r],k)=>`<circle class="n${k%5?'':' fxt'}" cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".9"/>`).join('')+`<g class="mitk" data-p="1">${C(1180,140,90,'#fff3c4',`${N} opacity=".2"`)+C(1180,140,56,'#fff3c4',N)+C(1163,128,12,'#e8d9a0',N)+C(1197,155,9,'#e8d9a0',N)+C(1193,117,6,'#e8d9a0',N)}</g>`;
   const hell={},ub=$('bg').getCTM().inverse();document.querySelectorAll('#bg .bd .wf').forEach(w=>{const id=w.closest('.bd').dataset.b;if(!(hell[id]??=hausHell(id)?1:2)||hell[id]===2)return;const[x,y,b,h]=w.dataset.w.split(',').map(Number),m=ub.multiply(w.getCTM());s+=`<g transform="matrix(${[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>+v.toFixed(3)).join(' ')})">${R(x,y,b,h,'#ffd86b',3,`${N} opacity=".82"`)+C(x+b/2,y+h/2,Math.max(b,h)*.95,'url(#fxGlow)',`${N} opacity=".5"`)}</g>`});
   document.querySelectorAll('#bg .slamp').forEach(w=>{const x=+w.dataset.x;s+=C(x,GY-312,210,'url(#fxGlow)',N)+E(x,GY+20,150,26,'#ffe27a',`${N} opacity=".22"`)});
-  g.innerHTML=s;zeig(g)}
+  g.innerHTML=s;Aussen.cam(camX,VW);zeig(g)}
 
  /* ---------- Wechsel ---------- */
  function wechsel(n){

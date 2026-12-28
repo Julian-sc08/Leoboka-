@@ -36,7 +36,7 @@ function wWin(x,y,w,h,on,o={}){
 const bigLock=(x,y)=>`<g transform="translate(${x} ${y})">${P('M-26 0V-22a26 26 0 0 1 52 0V0','none','style="fill:none;stroke:#3b2622;stroke-width:12"')+P('M-26 0V-22a26 26 0 0 1 52 0V0','none','style="fill:none;stroke:#c9ced4;stroke-width:6"')+R(-40,-4,80,64,'#f2b33d',12)+C(0,22,9,'#3b2622',N)+R(-4,24,8,18,'#3b2622',3,N)}</g>`;
 const barrier=(x,y,w)=>R(x,y+30,12,70,'#fff')+R(x+w-12,y+30,12,70,'#fff')+R(x-10,y,w+20,34,'#fff',6)+Array.from({length:Math.ceil(w/50)},(_,k)=>P(`M${x-10+k*50} ${y}h24l-22 34h-24z`,'#e05a47',N)).join('')+R(x-10,y,w+20,34,'none',6);
 const arrow=(x,y)=>`<g class="arw" transform="translate(${x} ${y})"><g>${P('M-22 -40h44v26h22L0 14L-44 -14h22Z','#ffd23f')}</g></g>`;
-const bush=(x,y,s=1,c='#6fb35e')=>`<g transform="translate(${x} ${y}) scale(${s})">${C(-34,-26,30,dk(c,.1))+C(30,-28,32,dk(c,.1))+C(0,-44,38,c)+C(-14,-52,10,'#fff',HL)}</g>`;
+const bush=(x,y,s=1)=>Aussen.busch(x,y,s,'#74a350');
 const lamp=x=>`<g class="slamp" data-x="${x+42}"></g>`+R(x-8,GY-300,16,300,'#4b5a66',4)+P(`M${x} ${GY-300}q0 -40 40 -40`,'none','style="fill:none;stroke:#4b5a66;stroke-width:10"')+P(`M${x+22} ${GY-344}h40l-6 26h-28Z`,'#4b5a66')+E(x+42,GY-314,14,8,'#fff3b0')+R(x-16,GY-18,32,18,'#4b5a66',4);
 const bench=x=>R(x,GY-60,150,16,'#b86f3c',4)+R(x,GY-100,150,14,'#b86f3c',4)+R(x,GY-80,150,14,'#b86f3c',4)+R(x+14,GY-44,12,44,'#4b5a66',3)+R(x+124,GY-44,12,44,'#4b5a66',3);
 const hydrant=x=>R(x-18,GY-70,36,64,'#e05a47',10)+R(x-26,GY-56,52,14,'#c0392b',6)+E(x,GY-72,20,10,'#c0392b')+R(x-24,GY-8,48,10,'#c0392b',3);
@@ -239,7 +239,7 @@ function wTiere(l,own){
 function wCamping(l,own){
  const x=l.x,w=l.w,cx=x+w/2;
  let s=E(cx,GY+6,w/2+80,16,'#000',SH);
- s+=[0,1,2,3].map(k=>pine(x+60+k*320,GY,1.1+(k%2)*.3,k%2?'#3c7d4f':'#4f8a5c')).join('');
+ s+=[0,1,2,3].map(k=>Aussen.tanne(x+60+k*320,GY,1.1+(k%2)*.3,k%2?'#3f7a55':'#558a58')).join('');
  /* Wohnmobil */
  const on=fOwn('camping','eg');
  s+=`<g transform="translate(${x+440} 0)">${R(0,420,520,300,'#5ec7c2',40)+R(0,620,520,24,'#e8743b',0,N)+R(0,644,520,12,'#f2d15c',0,N)+R(0,420,520,300,'none',40)
@@ -263,42 +263,21 @@ function wBuilding(id){
  return`<g class="bd${own||plot?'':' lock'}" data-b="${id}" role="button" tabindex="0" aria-label="${plot?'Bauplatz: ':''}${BMAP[id].name}${own||plot?'':' (verschlossen)'}">${s}</g>`;
 }
 /* kleines Einzelbild für das Freischalt-Fenster */
-function bldPic(id){const l=WLM[id];return`<svg viewBox="${l.x-120} 0 ${l.w+240} ${GY+40}"><g class="bgs">${R(l.x-120,0,l.w+240,GY+40,'#bfe3f0',0,N)+R(l.x-120,GY,l.w+240,40,'#e6dccb',0,N)+WDRAW[id](l,owned('b',id))}</g></svg>`}
+function bldPic(id){const l=WLM[id];return`<svg viewBox="${l.x-120} 0 ${l.w+240} ${GY+40}"><g class="bgs">${Aussen.DEFS+R(l.x-120,0,l.w+240,GY+40,'url(#auH)',0,N)+R(l.x-120,GY,l.w+240,40,'#e2d2c0',0,N)+Aussen.licht(WDRAW[id](l,owned('b',id)))}</g></svg>`}
 
 /* ---------- Landschaft zwischen den Häusern ---------- */
 let worldCache={k:'',s:''};
 function worldBg(){
  const k=S.own.b.join()+'|'+S.own.f.join();
  if(worldCache.k===k)return worldCache.s;
- let s=`<defs><linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcbef"/><stop offset=".75" stop-color="#d9f1f8"/></linearGradient></defs>`+R(0,0,WW,1000,'url(#wsky)',0,N);
- s+=C(5900,110,60,'#ffd84d')+C(5900,110,90,'#ffd84d',`${N} opacity=".25"`);
- [[300,120,.9],[1250,90,.7],[2300,140,1],[3500,80,.8],[4500,130,.9],[6600,90,.8],[7100,150,.7],[5200,60,.6]].forEach(([a,b,c])=>s+=cloud(a,b,c));
- /* Hügel und ferne Bäume */
- for(let a=-200;a<WW+400;a+=520)s+=E(a,700,420,170,['#a5d98a','#98d07e'][(a/520|0)%2],N);
- for(let a=60;a<WW;a+=170)s+=C(a,620+((a*7)%40),38+((a*3)%18),['#7cbf6a','#6fb35e','#8fcf74'][(a/170|0)%3],N);
- s+=R(0,660,WW,110,'#8cc96b',0,N);
- /* Häuser */
- s+=WL.map(l=>wBuilding(l.id)).join('');
- /* Deko zwischen den Häusern */
- s+=tree(160,GY,1.1,'#6fb35e','#8fcf74')+R(1180,GY-220,180,120,'#fff8ec',16)+R(1262,GY-100,16,100,'#8a5a3b')
-  +`<text x="1270" y="${GY-170}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="30" fill="#e8743b" class="n">Leo</text><text x="1270" y="${GY-134}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="30" fill="#e8743b" class="n">Boka</text>`
-  +fence(-20,300)+flowersRow(20,260)+lamp(1140)+bush(1420,GY,.8,'#7cbf6a');
- s+=tree(2600,GY,1,'#7cbf6a','#a5d98a')+bench(2520)+lamp(2690)+hydrant(2560);
- s+=tree(3660,GY,1.15,'#6fb35e','#8fcf74')+flowersRow(3580,190);
- s+=lamp(5000)+tree(5050,GY,1,'#7cbf6a','#8fcf74')+bench(4960);
- /* Spielplatz am Ende */
- const px=6950;
- s+=R(px-40,GY-14,420,14,'#e8d49a',6)+P(`M${px} ${GY}L${px+40} ${GY-220}H${px+70}L${px+30} ${GY}Z`,'#4fa3e0')+R(px+40,GY-236,100,20,'#f2b33d',4)+P(`M${px+140} ${GY-230}Q${px+190} ${GY-200} ${px+230} ${GY-60}Q${px+250} ${GY-10} ${px+300} ${GY-10}V${GY-34}Q${px+270} ${GY-34} ${px+256} ${GY-70}Q${px+214} ${GY-210} ${px+140} ${GY-200}Z`,'#ff6f91')+CL(`M${px+50} ${GY-216}V${GY}M${px+130} ${GY-216}V${GY}`,'#4fa3e0',10);
- s+=CL(`M${px-260} ${GY}L${px-200} ${GY-260}L${px-140} ${GY}M${px-60} ${GY}L${px} ${GY-260}L${px+60} ${GY}M${px-200} ${GY-260}H${px}`,'#e8743b',12)+CL(`M${px-130} ${GY-252}V${GY-90}M${px-70} ${GY-252}V${GY-90}`,'#3b2622',3)+R(px-140,GY-94,80,14,'#ffd23f',4);
- s+=tree(7380,GY,1.1,'#6fb35e','#8fcf74')+bush(6560,GY,.7)+lamp(8460)+bench(8470)+tree(10230,GY,1.2,'#6fb35e','#8fcf74');
- /* Gehweg und Straße */
- s+=R(0,GY,WW,64,'#e6dccb',0,N)+CL(Array.from({length:Math.ceil(WW/90)},(_,k)=>`M${k*90} ${GY}V${GY+64}`).join(''),'#d3c6b0',3)+R(-10,GY,WW+20,64,'none')
-  +R(-10,GY+64,WW+20,18,'#c9c2b5')+R(0,GY+82,WW,200,'#6f7a85',0,N)
-  +CL(Array.from({length:Math.ceil(WW/200)},(_,k)=>`M${k*200+40} 930H${k*200+140}`).join(''),'#fff',10)
-  +Array.from({length:7},(_,k)=>R(4980+k*40-140,GY+92,24,150,'#fff',2,N)).join('');
- s+=car(4560,982,'#fff',.9,1)+car(1300,982,'#ff6f91',.8)+car(6000,982,'#7fd3ea',.8);
- /* Bushaltestelle */
- s+=R(6620,GY-260,12,260,'#4b5a66')+C(6626,GY-270,30,'#ffd23f')+`<text x="6626" y="${GY-260}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="30" fill="#2f6f4a" class="n">H</text>`;
+ let s=Aussen.welt()+Aussen.boden(WW,GY);
+ /* Bäume, Laternen und Bänke nur mit viel Abstand */
+ const A=Aussen,sch=(x,w)=>E(x,GY+4,w,9,'#2a1a2a',`${N} opacity=".18"`);
+ s+=sch(150,90)+A.baum(150,GY+2,1.7,'#6f9f4c',21)+lamp(1140)+sch(1270,110)+R(1262,GY-104,16,104,'#93613f',2)+R(1180,GY-222,180,120,'#fdf3e4',14)
+  +['Leo','Boka'].map((t,k)=>`<text x="1270" y="${GY-172+k*37}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="31" fill="#d9643c" class="n">${t}</text>`).join('')
+  +sch(2600,90)+A.baum(2600,GY+2,1.6,'#6f9f4c',22)+lamp(2700)+sch(3660,90)+A.baum(3660,GY+2,1.8,'#7da552',23)+lamp(5000)+sch(5075,80)+A.baum(5075,GY+2,1.5,'#6f9f4c',24)
+  +sch(6720,100)+A.baum(6720,GY+2,1.9,'#6f9f4c',25)+bench(6900)+lamp(7130)+sch(7320,90)+A.baum(7320,GY+2,1.6,'#7da552',26)+lamp(8460)+bench(8490)+sch(10230,90)+A.baum(10230,GY+2,1.8,'#6f9f4c',27);
+ s+=WL.map(l=>A.licht(wBuilding(l.id))).join('');
  worldCache={k,s};
  return s;
 }

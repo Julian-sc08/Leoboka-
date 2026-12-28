@@ -26,7 +26,7 @@ function grundIn(r,name,nr){const g=GRUNDC[r]??=Object.fromEntries((GRUND[r]||''
 for(const r in PROPS)PROPS[r].forEach(id=>{const it=ITEM[id],nr=+it.key.slice(it.name.length)||1;it.grund=grundIn(r,it.name,nr)});
 const isVoll=key=>!!(typeof S!=='undefined'&&S&&S.flags&&S.flags['voll:'+key]);
 /* gehört das Ding zur Einrichtung dieser Etage? */
-const basis=id=>{const it=ITEM[id];return it.grund||isVoll(it.floor)};
+const basis=id=>{const it=ITEM[id];return!Aussen.RAUS.has(id)&&(it.grund||isVoll(it.floor))};
 const floorProps=key=>allProps(key).filter(basis);
 const defOf=key=>{const g=GRUNDM[key];if(g===undefined||isVoll(key))return DEF[key]||[];const w=new Set(g.split(' '));return(DEF[key]||[]).filter(r=>w.has(r[1]))};
 

@@ -31,7 +31,7 @@ BUILD.forEach(b=>b.floors.forEach(f=>f.rooms.forEach((r,k)=>ROOMF[r]={key:f.key,
 class Ding{
  get _ob(){return obOf(this.room,this.key)}
  wrap(s){return s?`<g transform="translate(${-this.ax} ${-this.hy})">${s}</g>`:''}
- get svg(){const o=this._ob;if(!o)return'';if(this._o===o)return this._s;this._o=o;return this._s=this.wrap((o.back||'')+o.svg)}
+ get svg(){const o=this._ob;if(!o)return'';if(this._o===o)return this._s;this._o=o;const n=Aussen.BILD['@'+this.room+'/'+this.key];return this._s=this.wrap((o.back||'')+(n?n():o.svg))}
 }
 class DingPit extends Ding{get svgB(){return this.wrap(this._ob.back)}get svgF(){return this.wrap(this._ob.svg)}}
 Object.keys(ORTE).forEach(r=>{const F=ROOMF[r];if(!F)return;const n={},ids=PROPS[r]=[];
@@ -83,7 +83,7 @@ const propHit=it=>{if(it.w>=56&&it.h>=56)return'';const w=Math.max(it.w+8,46),h=
 /* ---------- Spielstand klein halten ----------
    Dinge, die noch an ihrem Platz sind, werden nicht gespeichert. S.off[Etage] = Dinge, die dort nicht mehr (genau so) stehen. */
 let MAT=null;
-const offList=(sc,key)=>{const home=new Set(sc.filter(o=>pureHome(o,key)).map(o=>o.r));return floorProps(key).filter(id=>!home.has(id))};
+const offList=(sc,key)=>{const home=new Set(sc.filter(o=>pureHome(o,key)).map(o=>o.r));return floorProps(key).filter(id=>!home.has(id)).concat((S.off&&S.off[key]||[]).filter(id=>Aussen.RAUS.has(id)))};
 const slim=(sc,key)=>sc.filter(o=>!pureHome(o,key));
 function materialize(key){
  if(MAT&&MAT.s===S&&MAT.key===key)return;

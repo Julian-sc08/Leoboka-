@@ -79,7 +79,7 @@ function setCam(x,saveIt){
  const[a,b]=camRange(),old=camX;camX=clamp(x,a,b);
  svg.setAttribute('viewBox',`${camX.toFixed(1)} 0 ${VW.toFixed(1)} 1000`);
  S.cam[inW?'welt':S.cur]=Math.round(camX);renderDots();
- if(inW)moveWalker(camX-old);
+ if(inW){Aussen.cam(camX,VW);moveWalker(camX-old)}
  if(saveIt)save(1);
 }
 function moveWalker(d){
@@ -116,7 +116,7 @@ function enterFloor(key,quiet){
  if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb, den Papierkorb oder das Schuhregal.',3600),quiet?900:450)}
  else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast('Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und bezahl an der Kasse.',4200),quiet?900:450)}
 }
-function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix();if(typeof drawSpots==='function')drawSpots()}
+function drawBg(){Aussen.rand();$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix();if(typeof drawSpots==='function')drawSpots()}
 /* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
 function addStuff(key){
  const sc=S.scenes[key];
@@ -841,9 +841,10 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 /* ---------- Stadt ---------- */
 function drawWorld(){
- $('bg').innerHTML=`<g class="bgs">${worldBg()}</g>`;
+ GAME.classList.remove('weit');
+ $('bg').innerHTML=`<g class="bgs welt">${worldBg()}</g>`;
  $('objs').innerHTML=`<g id="wk"><g class="wkin spr">${pShadow(1)+person(CH[S.avatar]||CH.mia)}</g></g>`;
- moveWalker(0);Tag.himmel();Tag.malen(true);
+ Aussen.cam(camX,VW);moveWalker(0);Tag.himmel();Tag.malen(true);
 }
 function goWorld(atStart){
  const from=bldOf(S.cur).id;
