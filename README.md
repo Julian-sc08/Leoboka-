@@ -13,4 +13,6 @@ Damit die Spielstände auf allen Geräten gleich sind, braucht jedes Gerät einm
 1. Auf GitHub einen Fine-grained-Schlüssel anlegen, nur für das private Daten-Repo, mit der Berechtigung „Contents: Read and write“.
 2. Im Spiel auf dem Startbildschirm „Geräte verbinden“ antippen und den Schlüssel einfügen. Er bleibt nur auf diesem Gerät gespeichert.
 
+Neue Sachen und Häuser zeichnen: siehe [werkzeug/ANLEITUNG.md](werkzeug/ANLEITUNG.md).
+
 Tipp: Im Browser „Zum Home-Bildschirm“ wählen, dann startet Leo Boka wie eine App im Vollbild.

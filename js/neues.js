@@ -24,10 +24,13 @@ WDRAW.automat=l=>{const x=l.x,w=l.w,cx=l.door[0],on=fOwn('automat','eg'),n=Neues
 
 const Neues=(()=>{
 const T0=Date.UTC(2026,11,28),WL0=WL.length,B0=BUILD.length,WW0=WW,uhr={now:null};
-const heute=()=>{const d=uhr.now||new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-T0)/864e5))};
-const woche=()=>Math.floor(heute()/7),WT=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+/* Der neue Tag beginnt um 8 Uhr, die neue Woche am Montag um 10 Uhr */
+const seit=std=>{const d=new Date((uhr.now||new Date()).getTime());d.setHours(d.getHours()-std);return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-T0)/864e5))};
+const heute=()=>seit(8),woche=()=>Math.floor(seit(10)/7);
+/* frisch gezeichnet, sonst aus den fertigen Entwürfen */
+const satz=n=>Frisch.tage[n]||Tagware.tag(n),hausNr=n=>Frisch.wochen[n]||Wochenhaus.woche(n),WT=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const datum=n=>new Date(T0+n*864e5).toLocaleDateString('de-DE',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
-const zu=n=>Tagware.tag(n).ids.filter(id=>!S.own.i.includes(id));
+const zu=n=>satz(n).ids.filter(id=>!S.own.i.includes(id));
 const offen=()=>S&&S.own&&S.own.i?zu(heute()).length:0;
 
 /* ---------- Spielstand: erst alles anlegen, was darin vorkommt ---------- */
@@ -41,7 +44,7 @@ function kenne(s){
 function menue(){FAML.forEach(f=>{if(f.ids.some(id=>id.startsWith('ta_')))f.ids=f.ids.filter(id=>!id.startsWith('ta_'))});S.own.i.forEach(id=>{const it=id.startsWith('ta_')&&Tagware.def(id);if(it&&FAM[it.fam]&&!FAM[it.fam].ids.includes(id))FAM[it.fam].ids.push(id)})}
 /* Straße: hinter dem Einkaufszentrum stehen die eigenen Wochenhäuser und der Bauplatz für das Haus dieser Woche */
 function strasse(){
- const jetzt=Wochenhaus.woche(woche()),l=S.own.b.filter(id=>id.startsWith('wh_')&&Wochenhaus.def(id));if(!l.includes(jetzt)&&Wochenhaus.def(jetzt))l.push(jetzt);
+ const jetzt=hausNr(woche()),l=S.own.b.filter(id=>id.startsWith('wh_')&&Wochenhaus.def(id));if(!l.includes(jetzt)&&Wochenhaus.def(jetzt))l.push(jetzt);
  BUILD.length=B0;WL.length=WL0;let x=WW0+60;
  l.forEach(id=>{const q=WLM[id];q.x=x;q.door[0]=x+q.dx;q.cx=x+q.w/2;BUILD.push(BMAP[id]);WL.push(q);x+=q.w+240});WW=x;
 }
@@ -49,19 +52,19 @@ let tagS=-1;
 function start(){give('b','automat');give('f','automat:eg');menue();strasse();tagS=heute();
  const t=heute();if(S.flags.tagneu!==t){const w=S.flags.wocheneu!==woche();S.flags.tagneu=t;S.flags.wocheneu=woche();
   if(offen())setTimeout(()=>{if(S&&SLOT!=null&&!$('modal').classList.contains('on'))toast(w?'Neu: 5 Sachen im Automaten und ein neues Haus der Woche!':'Heute gibt es 5 neue Sachen im Automaten!',4200)},2600)}}
-/* neuer Tag, während das Spiel offen ist */
-function pruef(){if(!S||SLOT==null||heute()===tagS||$('modal').classList.contains('on')||typeof drag!=='undefined'&&drag)return;start();if(inW)drawWorld();save()}
+/* neuer Tag, während das Spiel offen ist: erst nachsehen, ob es eine neue Version mit frischen Sachen gibt */
+async function pruef(){if(!S||SLOT==null||heute()===tagS||$('modal').classList.contains('on')||typeof drag!=='undefined'&&drag)return;if(await Version.pruef(true)||!S||SLOT==null)return;start();if(inW)drawWorld();save()}
 addEventListener('visibilitychange',()=>document.hidden||setTimeout(pruef,900));setInterval(pruef,60000);
 
 /* ---------- Automat ---------- */
 let AN=null;
 function auf(o,n=heute()){
- AN=o||null;const T=Tagware.tag(n),h=heute(),alt=[];for(let k=h;k>=0&&alt.length<14;k--)if(k!==n&&zu(k).length)alt.push(k);
+ AN=o||null;const T=satz(n),h=heute(),alt=[];for(let k=h;k>=0&&alt.length<14;k--)if(k!==n&&zu(k).length)alt.push(k);
  T.ids.forEach(Tagware.def);const da=T.ids.filter(id=>S.own.i.includes(id)).length;
  openModal(`<div class="ka"><div class="kabild"><svg viewBox="-130 -395 260 400" aria-hidden="true"><g class="spr">${automatBild}</g></svg></div><div class="grow"><small class="lthema">${n===h?'Heute, ':''}${datum(n)}</small><h2>Thema: ${T.name}</h2>
-  <p>${da===5?'Alle fünf Kapseln sind offen. '+(n===h?'Morgen gibt es neue!':''):'Für jede Kapsel löst du eine Aufgabe. Was drin ist, gehört dir.'}</p>
+  <p>${da===5?'Alle fünf Kapseln sind offen. '+(n===h?'Morgen ab 8 Uhr gibt es neue!':''):'Für jede Kapsel löst du eine Aufgabe. Was drin ist, gehört dir.'}</p>
   <div class="kaps">${T.ids.map((id,k)=>S.own.i.includes(id)?`<button class="kap auf" data-hin="${id}" aria-label="${ITEM[id].name} hinstellen">${mini('i',id)}<span>${ITEM[id].name}</span></button>`:`<button class="kap" data-kap="${id}" data-c="${k}" aria-label="Kapsel ${k+1} öffnen"><svg viewBox="-26 -26 52 52" aria-hidden="true"><g class="spr">${kapsel(0,0,22,KAPF[(k+n)%6],-12)}</g></svg><span>${stiftIcon} 1</span></button>`).join('')}</div></div></div>
-  ${alt.length?`<h3>${n===h?'Frühere Tage':'Andere Tage'}</h3><div class="chips">${alt.map(k=>`<button class="chip" data-tag="${k}">${k===h?'Heute':datum(k)}: ${Tagware.tag(k).name} (${zu(k).length})</button>`).join('')}</div>`:''}`,1);
+  ${alt.length?`<h3>${n===h?'Frühere Tage':'Andere Tage'}</h3><div class="chips">${alt.map(k=>`<button class="chip" data-tag="${k}">${k===h?'Heute':datum(k)}: ${satz(k).name} (${zu(k).length})</button>`).join('')}</div>`:''}`,1);
  $('mb').onclick=e=>{const q=s=>e.target.closest(s);let b;
   if(b=q('[data-tag]'))auf(AN,+b.dataset.tag);
   else if(b=q('[data-hin]'))hin(b.dataset.hin);
@@ -78,6 +81,6 @@ function hin(id){if(inW){toast('Geh erst in ein Haus, dann kannst du es hinstell
  const at=o?{x:clamp(o.x+(Math.random()<.5?-1:1)*(190+Math.random()*150),80,floorW(S.cur)-80),y:it.hang?260:it.flat?910:880}:null;placeNew('i',id,at);if(at){const m=objMid(scene()[sel]);FX.confetti(m.x,m.y-40,20)}sel=-1;renderObjs();save()}
 FX.B.tagesautomat={k:'one',dur:700,snd:'coin',cls:(o,on,run)=>run?' fxb-sh':'',use:o=>{if(BM)return;const k=S.cur;setTimeout(()=>{if(S&&S.cur===k&&!inW&&!BM&&SLOT!=null&&!$('modal').classList.contains('on'))auf(o)},380)}};
 /* Häuser früherer Wochen, die noch fehlen */
-const verpasst=()=>{const l=[];for(let n=woche()-1;n>=0&&l.length<12;n--){const id=Wochenhaus.woche(n);if(!S.own.b.includes(id)&&!l.includes(id)&&id!==Wochenhaus.woche(woche()))l.push(id)}return l.filter(Wochenhaus.def)};
-const nochTage=()=>7-heute()%7;
-return{heute,woche,kenne,start,strasse,menue,auf,offen,verpasst,nochTage,uhr,jetzt:()=>Wochenhaus.woche(woche()),sig:()=>offen()+'/'+WL.map(l=>l.id).join()}})();
+const verpasst=()=>{const l=[],q=id=>{if(!S.own.b.includes(id)&&!l.includes(id)&&id!==hausNr(woche()))l.push(id)};for(let n=woche()-1;n>=0&&l.length<12;n--)q(hausNr(n));q(Wochenhaus.woche(0));return l.filter(Wochenhaus.def)};
+const nochTage=()=>7-seit(10)%7;
+return{heute,woche,kenne,start,strasse,menue,auf,offen,verpasst,nochTage,uhr,satz,jetzt:()=>hausNr(woche()),sig:()=>offen()+'/'+WL.map(l=>l.id).join()}})();

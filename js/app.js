@@ -711,6 +711,7 @@ function tileMove(e){
 /* ---------- Wände, Böden und Bilder ändern ---------- */
 let wRoom=-1,wLock=0,picId=null;
 const RNAME={a_automat:'Automatenraum',m_halle:'Eingangshalle',m_cookie:'Cookie-Laden',m_buch:'Bücherhöhle',m_mode:'Modeladen Glitzer',m_anprobe:'Laufsteg',m_tasche:'Taschenladen',m_handy:'Handyladen',m_skin:'Beauty-Laden',m_friseur:'Friseur',m_food:'Essensmeile',m_arcade:'Spielhalle',m_pool:'Dachpool',m_dachbar:'Dachcafé',n_eins:'Raum 1',n_zwei:'Raum 2',n_drei:'Raum 3',w_wohn:'Wohnzimmer',w_koch:'Küche',w_schlaf:'Schlafzimmer',w_bad:'Bad',s_wohn:'Wohnzimmer',s_meer:'Terrasse am Meer',s_schlaf:'Schlafzimmer',s_bad:'Bad',flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
+Object.assign(RNAME,Frisch.raum);
 const roomName=r=>RNAME[r]||r[0].toUpperCase()+r.slice(1);
 const curRooms=()=>floorOf(S.cur).rooms;
 /* Kann man in diesem Raum Wand und Boden ändern? (einmal ausprobieren und merken) */
@@ -899,7 +900,7 @@ function unlockNow(k,id){
  give(k,id);
  if(k==='b'){const b=BMAP[id],first=b.floors.find(f=>f.id==='eg')||b.floors[0];give('f',first.key);if(b.plot)b.floors.forEach(f=>give('f',f.key))}
  if(k==='f'){give('b',id.split(':')[0])}
- if(k==='b')Neues.strasse();
+ if(k==='b'){(Frisch.dazu[id]||[]).forEach(q=>give('i',q));Neues.menue();Neues.strasse()}
  snd('buy');save();if(pMode)renderPanel();renderCoins();
 }
 function openLock(k,id,after){
