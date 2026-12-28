@@ -118,7 +118,13 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 #dots button.on{background:var(--coral);width:34px;border-radius:10px}
 #place{position:absolute;z-index:2;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 10px);height:44px;font-size:16px;padding:0 14px 0 6px;max-width:calc(50% - 30px)}
 #place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#place svg{width:30px;height:30px;flex:none}
+#place svg{width:30px;height:30px;flex:none}#uhrT{display:flex;flex:none;margin:0 -8px 0 4px}
+#game.nachts{background:#0b1030}#game.nachts #stage{background:#0b1030}
+#nacht{opacity:0;transition:opacity 5s}
+.lbein{transform-box:fill-box;transform-origin:50% 6%;animation:lbein .52s ease-in-out infinite}@keyframes lbein{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+.lkoerp{animation:lkoerp .26s ease-in-out infinite}@keyframes lkoerp{50%{transform:translateY(-3px)}}
+.lschw{transform-box:fill-box;transform-origin:100% 100%;animation:lschw .7s ease-in-out infinite}@keyframes lschw{50%{transform:rotate(12deg)}}
+.lhuepf{animation:lhuepf .42s ease-out infinite}@keyframes lhuepf{45%{transform:translateY(-16px)}}
 #trash{position:absolute;z-index:2;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 14px);width:88px;height:88px;border-radius:50%;background:#fff;border:4px solid var(--line);display:none;place-items:center;transition:transform .1s}
 #trash.on{display:grid}#trash.hot{transform:scale(1.2);background:var(--coral)}
 #pocketT{position:absolute;z-index:2;left:calc(var(--sl) + 116px);bottom:calc(var(--sb) + 14px);width:88px;height:88px;border-radius:50%;background:#fff;border:4px solid var(--line);display:none;place-items:center;transition:transform .1s}
@@ -636,7 +642,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
   <button class="pan" id="panR" aria-label="Nach rechts"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="lift"></div>
   <div id="dots"></div>
-  <button class="pill" id="place"><svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10" fill="none" stroke="#3b2622" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="#ff5d73" stroke="#3b2622" stroke-width="2"/></svg><span id="placeT"></span></button>
+  <button class="pill" id="place"><svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10" fill="none" stroke="#3b2622" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="#ff5d73" stroke="#3b2622" stroke-width="2"/></svg><span id="placeT"></span><i id="uhrT"></i></button>
   <div id="hint" class="off"></div>
   <div id="pocketT" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Mitnehmen</span></div>
   <button id="bPocket" hidden aria-label="Mitgenommene Sachen"><svg viewBox="0 0 48 48" ><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><b class="badge" id="pkN">0</b><span>Tasche</span></button>
@@ -698,6 +704,9 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/camping2.js"></script>
 <script src="js/muster.js"></script>
 <script src="js/verwandt.js"></script>
+<script src="js/tiefe.js"></script>
+<script src="js/tiere.js"></script>
+<script src="js/tag.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stadt.js"></script>
 <script src="js/games.js"></script>

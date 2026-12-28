@@ -71,7 +71,12 @@ const picSlot=(t,f)=>{if(!PICX.r)return f(null);const id=PICX.r+':'+PICX.p+(PICX
 const FIXX={r:'',n:{}},FIXP={};
 const fixSt=id=>(typeof S!=='undefined'&&S&&S.fix||{})[id]||0;
 const fixSlot=(kind,f,vb,ex)=>{if(!FIXX.r)return f(0);const n=FIXX.n[kind]=(FIXX.n[kind]||0)+1,id=FIXX.r+':'+kind+(n-1);FIXP[id]=Object.assign({kind,f,vb},ex);return`<g class="fix" data-x="${id}">${f(fixSt(id))}</g>`};
+/* Blick aus dem Fenster bei Nacht */
+const nachtBlick=(w,h,kind)=>R(0,0,w,h,'#1d2b4f',0,N)+C(w*.76,h*.24,Math.min(w,h)*.1,'#fff3b0',N)+[[.12,.16],[.3,.34],[.46,.12],[.6,.4],[.9,.5],[.2,.6]].map(([a,b],k)=>C(f1(w*a),f1(h*b),k%2?2.4:3.4,'#fff',N)).join('')
+ +(kind==='stadt'?[[.05,.45],[.25,.3],[.45,.5],[.62,.25],[.82,.4]].map(([a,b])=>R(w*a,h*b,w*.17,h,'#141d3a',4,N)+R(w*a+8,h*b+14,w*.05,h*.06,'#ffd86b',2,N)+R(w*a+w*.1,h*b+14,w*.05,h*.06,'#ffd86b',2,N)+R(w*a+8,h*b+14+h*.14,w*.05,h*.06,'#ffd86b',2,N)).join('')
+ :`<g transform="translate(${w*.72} ${h})">${R(-12,-h*.4,24,h*.4,'#2b2030',6,N)+C(-40,-h*.5,44,'#1f4038',N)+C(40,-h*.5,44,'#1f4038',N)+C(0,-h*.66,54,'#264d42',N)}</g>`)+(kind==='milch'?R(0,0,w,h,'#fff',0,`${N} opacity=".18"`):'');
 const outside=(w,h,kind)=>{
+ if(_ob){if(kind==='nacht'&&!Tag.nacht())kind='tag';else if(kind!=='nacht'&&Tag.nacht())return nachtBlick(w,h,kind)}
  if(kind==='nacht')return R(0,0,w,h,'#1d2b4f',0,N)+C(w*.7,h*.3,24,'#fff3b0',N)+[[.2,.2],[.4,.5],[.8,.7],[.3,.8],[.6,.15]].map(([a,b])=>C(w*a,h*b,3,'#fff',N)).join('');
  if(kind==='milch')return outside(w,h,'tag')+R(0,0,w,h,'#fff',0,`${N} opacity=".45"`);
  if(kind==='stadt')return R(0,0,w,h,'#bfe3f0',0,N)+cloud(w*.3,h*.25,.5)+[[.05,.45],[.25,.3],[.45,.5],[.62,.25],[.82,.4]].map(([a,b],k)=>R(w*a,h*b,w*.17,h,['#d9b38c','#9fb6c9','#e8a87c','#b7a6cf','#c9d6a3'][k],4)+R(w*a+10,h*b+14,w*.05,h*.06,'#fff3b0',2,N)+R(w*a+w*.1,h*b+14,w*.05,h*.06,'#fff3b0',2,N)).join('');
@@ -341,6 +346,7 @@ function sideWall(w,side,nb,outer,room){
  }
  s+=P(swQ(0,1,FY-16,FY),w.base||'#c9b8a0');
  s+=P(swQ(0,1,CT,FY),'url(#swS)',`${N} opacity="${side==='L'?.7:1}"`)+P(swQ(0,1,CT,FY),'none');
+ if(Tag.nacht())s=s.replaceAll('#bfe3f0','#1d2b4f').replaceAll('#d6eef6','#2a3a68').replaceAll('#8cc96b','#2f5a3a');
  return side==='R'?`<g transform="matrix(-1 0 0 1 1600 0)">${s}</g>`:s;
 }
 let _wl=0;
@@ -349,7 +355,7 @@ function boxOver(p,k,parts,lvl){
  const nb=q=>q?(isIn(q.r)?(q.w.wall||'#efe6da'):'out'):null;
  let s=R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)+`<g transform="matrix(-1 0 0 1 1600 0)">${R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)}</g>`+R(0,CT,1600,46,'url(#flAO)',0,N);
  s+=P(`M${BXS} ${FY}L${BXC} ${FB}L${BXC+70} ${FB}L${BXS+36} ${FY}Z`,'#2b1d1a',`${N} opacity=".08"`)+P(`M${1600-BXS} ${FY}L${1600-BXC} ${FB}L${1600-BXC-70} ${FB}L${1600-BXS-36} ${FY}Z`,'#2b1d1a',`${N} opacity=".1"`);
- (w.wins||[]).forEach(([x,y,ww,h,kind,id,form])=>{if(kind==='nacht'||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
+ (w.wins||[]).forEach(([x,y,ww,h,kind,id,form])=>{if(Tag.nacht()||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
   /* Lichtfleck mit derselben Form und denselben Sprossen wie das Fenster (die Oberkante fällt am weitesten in den Raum) */
   const X=FEN.licht(id?fixSt(id):0,ww,h,form),M=(u,v)=>f1(x+12+(ww-24)*u+sh*(1-v))+' '+f1(y1+(y2-y1)*(1-v)),cut=(g,n)=>{const e=[0,...g.flatMap(v=>[v-n,v+n]),1];return e.reduce((r,v,k)=>(k%2&&r.push([e[k-1],v]),r),[])};
   let q='';for(const[u1,u2]of cut(X.vs,Math.min(.03,7/ww)))for(const[v1,v2]of cut(X.hs,Math.min(.04,7/h)))q+=`M${M(u1,v1)}L${M(u2,v1)}L${M(u2,v2)}L${M(u1,v2)}Z`;
@@ -373,7 +379,7 @@ function frameCut(parts,cut){
 /* Was jemand in diesen Räumen geändert hat (Wände, Böden, Bilder): gehört zum Zwischenspeicher-Schlüssel */
 function floorSig(fl){
  if(typeof S==='undefined'||!S)return'';const W=S.wand||{},PI=S.pics||{},FI=S.fix||{},mine=k=>fl.rooms.includes(k.split(':')[0]);
- return fl.rooms.map(r=>JSON.stringify(W[r]||0)).join('|')+'#'+Object.keys(PI).filter(mine).sort().map(k=>k+'='+JSON.stringify(PI[k])).join(',')
+ return(Tag.nacht()?'N':'')+fl.rooms.map(r=>JSON.stringify(W[r]||0)).join('|')+'#'+Object.keys(PI).filter(mine).sort().map(k=>k+'='+JSON.stringify(PI[k])).join(',')
   +'#'+Object.keys(FI).filter(mine).sort().map(k=>k+'='+FI[k]).join(',')+'#'+(typeof tafSig==='function'?tafSig(fl.rooms):'');
 }
 const _artC={};

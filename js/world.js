@@ -19,7 +19,7 @@ const fOwn=(b,f)=>owned('f',b+':'+f);
 function wWin(x,y,w,h,on,o={}){
  const fr=o.frame||'#fff8ec';
  let s=R(x-9,y-9,w+18,h+18,fr,o.r??6);
- if(on){
+ if(on){s+=`<g class="wf" data-w="${x},${y},${w},${h}"></g>`;
   s+=R(x,y,w,h,o.glass||'#ffe7a3',3)+R(x,y,w,h*.42,'#fff4c9',3,N)+(o.inside||'')
    +(o.curt?P(`M${x} ${y}h${w*.26}q-${w*.06} ${h*.5} 0 ${h}h-${w*.26}Z`,o.curt,N)+P(`M${x+w} ${y}h-${w*.26}q${w*.06} ${h*.5} 0 ${h}h${w*.26}Z`,o.curt,N):'')
    +P(`M${x+8} ${y+h-10}L${x+w*.38} ${y+8}L${x+w*.5} ${y+8}L${x+18} ${y+h-10}Z`,'#fff',`${N} opacity=".45"`)
@@ -37,7 +37,7 @@ const bigLock=(x,y)=>`<g transform="translate(${x} ${y})">${P('M-26 0V-22a26 26 
 const barrier=(x,y,w)=>R(x,y+30,12,70,'#fff')+R(x+w-12,y+30,12,70,'#fff')+R(x-10,y,w+20,34,'#fff',6)+Array.from({length:Math.ceil(w/50)},(_,k)=>P(`M${x-10+k*50} ${y}h24l-22 34h-24z`,'#e05a47',N)).join('')+R(x-10,y,w+20,34,'none',6);
 const arrow=(x,y)=>`<g class="arw" transform="translate(${x} ${y})"><g>${P('M-22 -40h44v26h22L0 14L-44 -14h22Z','#ffd23f')}</g></g>`;
 const bush=(x,y,s=1,c='#6fb35e')=>`<g transform="translate(${x} ${y}) scale(${s})">${C(-34,-26,30,dk(c,.1))+C(30,-28,32,dk(c,.1))+C(0,-44,38,c)+C(-14,-52,10,'#fff',HL)}</g>`;
-const lamp=x=>R(x-8,GY-300,16,300,'#4b5a66',4)+P(`M${x} ${GY-300}q0 -40 40 -40`,'none','style="fill:none;stroke:#4b5a66;stroke-width:10"')+P(`M${x+22} ${GY-344}h40l-6 26h-28Z`,'#4b5a66')+E(x+42,GY-314,14,8,'#fff3b0')+R(x-16,GY-18,32,18,'#4b5a66',4);
+const lamp=x=>`<g class="slamp" data-x="${x+42}"></g>`+R(x-8,GY-300,16,300,'#4b5a66',4)+P(`M${x} ${GY-300}q0 -40 40 -40`,'none','style="fill:none;stroke:#4b5a66;stroke-width:10"')+P(`M${x+22} ${GY-344}h40l-6 26h-28Z`,'#4b5a66')+E(x+42,GY-314,14,8,'#fff3b0')+R(x-16,GY-18,32,18,'#4b5a66',4);
 const bench=x=>R(x,GY-60,150,16,'#b86f3c',4)+R(x,GY-100,150,14,'#b86f3c',4)+R(x,GY-80,150,14,'#b86f3c',4)+R(x+14,GY-44,12,44,'#4b5a66',3)+R(x+124,GY-44,12,44,'#4b5a66',3);
 const hydrant=x=>R(x-18,GY-70,36,64,'#e05a47',10)+R(x-26,GY-56,52,14,'#c0392b',6)+E(x,GY-72,20,10,'#c0392b')+R(x-24,GY-8,48,10,'#c0392b',3);
 const fence=(x,w,c='#fff8ec')=>R(x,GY-62,w,12,c,3)+R(x,GY-32,w,12,c,3)+Array.from({length:Math.floor(w/30)},(_,k)=>P(`M${x+6+k*30} ${GY}v-80l9 -12l9 12v80z`,c)).join('');
