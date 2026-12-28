@@ -1,43 +1,11 @@
 /* Leo Boka: Spielablauf, Speichern, Etagen, Inventar, Eltern-Code */
 const $=i=>document.getElementById(i);
 
-/* ---------- Aufgaben ---------- */
-/* Unordnung pro Etage (MESS) und Sachen, die früher fest gemalt waren (ADD); Gruppen wie 'schuhe' zählen extra */
-const messF=k=>messN(k)+(ADD[k]||[]).filter(r=>r[6]===1).length;
-const messG=g=>Object.values(ADD).reduce((a,l)=>a+l.filter(r=>r[6]===g).length,0);
-const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messF(k)),messF(k)],n];
-const tidyG=(id,name,g,n)=>[id,name,s=>[Math.min((s.tidy||{})[g]||0,messG(g)),messG(g)],n];
-const TASKS=[
- ['t1','Stelle 3 Sachen auf',s=>[s.stats.placed,3],20],
- tidyT('a1','Räum das Wohnzimmer auf','haus:eg',30),
- tidyG('a6','Stell die Schuhe im Flur ins Schuhregal','schuhe',30),
- ['t2','Zieh jemanden neu an',s=>[s.stats.dressed,1],20],
- ['t14','Tausche 3 Sachen gegen andere aus',s=>[s.stats.swapped,3],20],
- ['t3','Kauf etwas mit Sternen',s=>[s.stats.bought,1],20],
- ['t16','Kauf 5 Sachen im Supermarkt',s=>[s.stats.shop||0,5],30],
- tidyT('a2','Räum das Kinderzimmer auf','haus:og1',40),
- tidyT('a3','Räum das Spielzimmer auf','haus:og2',40),
- tidyT('a4','Bring die Wäsche im Keller in den Wäschekorb','haus:keller',40),
- tidyT('a5','Räum das Klassenzimmer auf','schule:eg',50),
- tidyT('a7','Räum die Umkleide im Modeladen auf','laden:og1',30),
- ['t4','Gewinne ein Spiel',s=>[s.stats.wins,1],20],
- ['t5','Habe 6 Figuren',s=>[s.own.c.length,6],60],
- ['t6','Stelle 20 Sachen in eine Etage',s=>[Math.max(0,...Object.values(s.scenes).map(a=>a.filter(o=>o.r[0]!=='@').length)),20],60],
- ['t15','Tausche 20 Sachen gegen andere aus',s=>[s.stats.swapped,20],80],
- ['t7','Alle leichten Spiele geschafft',s=>[all3(1).filter(f=>s.flags[f]).length,3],60],
- ['t8','Gewinne 10 Spiele',s=>[s.stats.wins,10],100],
- ['t9','Alle mittleren Spiele geschafft',s=>[all3(2).filter(f=>s.flags[f]).length,3],150],
- ['t10','Habe 5 Etagen offen',s=>[s.own.f.length,5],100],
- ['t11','Kauf 25 Sachen',s=>[s.stats.bought,25],250],
- ['t12','Alle schweren Spiele geschafft',s=>[all3(3).filter(f=>s.flags[f]).length,3],400],
- ['t13','Alle Häuser offen',s=>[s.own.b.length,BUILD.length],500]
-];
-
 /* ---------- Spielstand ---------- */
 function fresh(){
  return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
   own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
-  scenes:{},off:{},flags:{},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0},claimed:[]};
+  scenes:{},off:{},flags:{},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
 }
 function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
@@ -87,7 +55,7 @@ function snd(type){
  }catch(e){}
 }
 function toast(html,ms=1600){const t=$('toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
-function addCoins(n){S.coins+=n;renderCoins();save()}
+function addCoins(n){S.coins+=n;S.stats.verdient=(S.stats.verdient||0)+n;renderCoins();save()}
 
 /* ---------- Vollbild-Kamera ----------
    Die Spielfläche ist immer 1000 hoch; wie breit man sieht, hängt vom Bildschirm ab. */
@@ -124,7 +92,7 @@ function panTo(x){
 function enterFloor(key,quiet){
  if(MAT&&(MAT.s!==S||MAT.key!==key))dematerialize();
  inW=false;S.inW=false;GAME.classList.remove('inw');
- S.cur=key;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic'||pMode==='fix')closePanel();
+ S.cur=key;S.flags['visit:'+key]=1;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic'||pMode==='fix')closePanel();
  if(!S.scenes[key])S.scenes[key]=(DEF[key]||[]).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
  if(MESS[key]&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
  addStuff(key);materialize(key);restock(key);
@@ -305,7 +273,7 @@ function paint(list,sc){
 }
 function renderCoins(){
  $('coins').textContent=S.coins;
- const n=TASKS.filter(t=>!S.claimed.includes(t[0])&&(([a,b])=>a>=b)(t[2](S))).length;
+ const n=tasksReady();
  const b=$('tbadge');b.hidden=!n;b.textContent=n;
  $('sndT').textContent=S.snd?'Ton an':'Ton aus';$('bSnd').setAttribute('aria-pressed',S.snd);
 }
@@ -448,6 +416,7 @@ function giveTo(d,p){
  let k=(p.x>=c.x?1:-1)*c.f;if(used.includes(k))k=-k;
  if(used.includes(k)){const j=sc.findIndex(q=>q!==o&&q.hb===c.id&&(q.hk||1)===k);if(j>=0){delete sc[j].hb;delete sc[j].hk;moveObj(j,(k*c.f)*40,Math.min(1000,c.y+10)-sc[j].y)}}
  o.hb=c.id;o.hk=k;const h=TR.hand(c,chCfg(c).size||1,k);shift(d,h.x,h.y+TR.grip(o.r)*o.s);hop(best);snd('pop');
+ S.stats.hold=(S.stats.hold||0)+1;
  if(!S.flags.holdHint){S.flags.holdHint=1;toast('Jetzt trägt die Figur das. Zieh die Figur, dann kommt es mit.',3000)}
  return true;
 }
@@ -472,6 +441,7 @@ function sitDown(d){
    const dx=Math.abs(st.x-c.x),rel=c.y-st.y;if(dx<w&&rel>-70&&rel<130){const dd=dx+Math.abs(rel-TR.SITY*z);if(dd<bd){bd=dd;best={j,st}}}})});
  if(!best)return false;
  const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;shift(d,best.st.x,best.st.y+TR.SITY*z);snd('pop');
+ S.stats.sit=(S.stats.sit||0)+1;
  if(!S.flags.sitHint){S.flags.sitHint=1;toast('Hingesetzt! Zieh die Figur weg, dann steht sie wieder auf.',2800)}
  return true;
 }
@@ -487,7 +457,7 @@ function toPocket(d){
  const g={o:strip(o),car:d.car.map(c=>Object.assign(strip(sc[c.j]),{dx:Math.round(sc[c.j].x-o.x),dy:Math.round(sc[c.j].y-o.y)}))};
  delete g.o.sit;delete g.o.seat;
  js.slice().sort((a,b)=>b-a).forEach(j=>{unlinkAt(j);sc.splice(j,1)});
- S.pocket.push(g);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
+ S.pocket.push(g);S.stats.tasche=(S.stats.tasche||0)+1;sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();
  const r=$('pocketT').getBoundingClientRect();FX.confettiDom(r.left+r.width/2,r.top,14);snd('swap');
  toast(S.pocket.length<2?'In der Tasche! Unten links findest du sie wieder, auch in anderen Häusern.':'In der Tasche!',2800);
  renderObjs();save();if(pMode==='pocket')renderPanel();
@@ -610,7 +580,7 @@ function placeNew(k,id,at){
  const x=at?at.x:clamp(camX+vw/2+(Math.random()-.5)*Math.min(420,vw*.4),70,W-70);
  const y=at?at.y:it&&it.hang?250+Math.random()*120:it&&it.flat?870+Math.random()*70:790+Math.random()*150;
  sc.push({k,r:id,x,y,f:Math.random()<.5?1:-1,s:1});
- sel=sc.length-1;pickAnim=true;S.stats.placed++;snd('pop');renderObjs();renderCoins();save();hideHint();
+ sel=sc.length-1;pickAnim=true;S.stats.placed++;if(k==='i'&&it.fam)S.flags['pl:'+it.fam]=1;snd('pop');renderObjs();renderCoins();save();hideHint();
  if(!at){const m=objMid(sc[sel]);FX.poof(m.x,m.y)}
  return sel;
 }
@@ -696,7 +666,7 @@ function renderWand(){
  Y.innerHTML=h;
 }
 function setWand(ch){
- const r=curRooms()[wRoom];if(!r)return;
+ const r=curRooms()[wRoom];if(!r)return;if(ch&&ch.p)S.flags['wp:'+ch.p]=1;if(ch&&ch.f)S.flags['fl:'+ch.f]=1;
  if(ch===null)delete S.wand[r];
  else{const w=Object.assign({},S.wand[r],ch);for(const k in w)if(w[k]===undefined)delete w[k];if(Object.keys(w).length)S.wand[r]=w;else delete S.wand[r]}
  snd('pop');drawBg();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save();
@@ -739,7 +709,7 @@ function fixHtml(id){
  return`<p class="sub">Tippe an, wie ${K.pr} aussehen soll.</p><div class="pgrid">${K.st.map(([n],k)=>`<button class="tile fixt${k===cur?' cur':''}" data-fx="${k}" aria-label="${n}"><svg viewBox="${x} ${y} ${w} ${h}" aria-hidden="true"><g class="bgs">${P.f(k)}</g></svg><span class="nm">${n}</span></button>`).join('')}</div>`
   +allB(K.pl);
 }
-function setFix(k,all){const ids=all?sameKind(fixId):[fixId];ids.forEach(id=>{if(k)S.fix[id]=k;else delete S.fix[id]});snd('swap');drawBg();renderObjs();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save()}
+function setFix(k,all){const ids=all?sameKind(fixId):[fixId];if(k&&FIXP[fixId]?.kind==='fenster')S.flags['fen:'+FEN.dec(k)[0]]=1;ids.forEach(id=>{if(k)S.fix[id]=k;else delete S.fix[id]});snd('swap');drawBg();renderObjs();const st=$('pBody').scrollTop;renderPanel();$('pBody').scrollTop=st;save()}
 function fixClick(e){const b=e.target.closest('[data-fx]');if(b){setFix(+b.dataset.fx);return}if(e.target.closest('[data-fxall]'))setFix(fixSt(fixId),true)}
 function wandClick(e){
  const q=sel=>e.target.closest(sel);let b;
@@ -907,13 +877,6 @@ function parentPanel(){
 }
 
 /* ---------- Aufgaben ---------- */
-function openTasks(){
- const rows=TASKS.map(([id,name,fn,rw])=>{const[a,b]=fn(S),done=a>=b,got=S.claimed.includes(id);
-  return`<div class="task"><div class="grow"><b>${name}</b><div class="prog"><i style="width:${Math.min(100,a/b*100)}%"></i></div><small>${Math.min(a,b)} von ${b}</small></div>${got?'<span class="req">Abgeholt</span>':`<button class="btn${done?' go':''}" data-t="${id}" ${done?'':'disabled'} style="display:flex;align-items:center;gap:4px">${starIcon}${rw}</button>`}</div>`}).join('');
- openModal(`<h2>Aufgaben</h2><p>Erledige Aufgaben und hol dir Extra-Sterne ab.</p>${rows}`);
- $('mb').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;const t=TASKS.find(x=>x[0]===b.dataset.t);if(S.claimed.includes(t[0]))return;S.claimed.push(t[0]);addCoins(t[3]);snd('coin');{const r=b.getBoundingClientRect();FX.confettiDom(r.left+r.width/2,r.top+r.height/2)}openTasks();toast(`${starIcon} +${t[3]}`)};
-}
-
 /* ---------- Knöpfe oben, Menü ---------- */
 function closeMenu(){$('menu').hidden=true;$('bMenu').setAttribute('aria-expanded','false')}
 $('bMenu').onclick=()=>{const open=$('menu').hidden;closeMenu();if(open){$('menu').hidden=false;$('bMenu').setAttribute('aria-expanded','true')}};

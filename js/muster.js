@@ -108,7 +108,7 @@ function html(o){
 function click(e){
  const o=scene()[sel];if(!o||o.k!=='i'||o.p)return false;const b=e.target.closest('[data-dz],[data-dv],[data-fa]');if(!b)return false;const D=b.dataset;
  const put=(k,v)=>{if(v)o[k]=v;else delete o[k]};
- const done=()=>{pickAnim=true;snd('swap');const st=$('pBody').scrollTop;renderObjs();renderPanel();$('pBody').scrollTop=st;save()};
+ const done=()=>{if(D.dz)S.flags['dz:'+D.dz]=1;if(D.fa)S.flags.farbe=1;if(D.dv)S.flags.form=1;pickAnim=true;snd('swap');const st=$('pBody').scrollTop;renderObjs();renderPanel();$('pBody').scrollTop=st;save()};
  if('dz'in D){put('d',D.dz);if(D.dz)delete o.fa}
  else if('dv'in D){const v=D.dv;if(v&&v[0]!=='@'&&!owned('i',v)){openLock('i',v,()=>{closeModal();put('v',v);done()});return true}put('v',v)}
  else put('fa',D.fa);
