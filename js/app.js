@@ -30,13 +30,13 @@ const hcode=s=>{let h=2166136261;for(const ch of'bunthausen:'+s+':ok'){h^=ch.cha
 
 /* ---------- Kleine Helfer ---------- */
 const view=(w,h)=>`${-w/2-10} ${-h-10} ${w+20} ${h+20}`;
-const chCfg=inst=>Object.assign({},CH[inst.r],inst.o||{});
+const chCfg=inst=>{const c=Object.assign({},CH[inst.r],inst.o||{});return inst.lz?Leben.cfg(c,inst.lz):c};
 const sizeOf=(t,id)=>{if(t==='c'){const z=chSize(id);return[320*z,460*z]}const i=ITEM[id];return[i.w,i.h]};
 const miniC={};
 const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${t==='c'?'spr':linie(ITEM[id])}">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
 /* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
 const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
-const itemSvg=(o,l)=>{const s=itemSvgO(o,l);return o.ft&&l!=='b'?s+fotoLage(o):s};
+const itemSvg=(o,l)=>{const s=Leben.bild(o,itemSvgO(o,l));return o.ft&&l!=='b'?s+fotoLage(o):s};
 const itemSvgO=(o,l)=>{const it=ITEM[o.r];return it.prop?propSvg(o,l):o.d||o.fa?MU.item(o,it,itemSvg0(o,l)):itemSvg0(o,l)};
 const itemSvg0=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
  if(it.dyn)return l==='b'||l==='f'?'':it.dyn(o);
@@ -217,6 +217,7 @@ function snapHeld(ci){const sc=scene(),c=sc[ci];if(!c||c.k!=='c'||!c.id)return;c
  sc.forEach((o,j)=>{if(o.hb!==c.id)return;const h=TR.hand(c,z,o.hk||1);moveObj(j,h.x-o.x,h.y+TR.grip(o.r)*o.s-o.y)})}
 /* Sitzende wieder auf ihren Platz setzen (nach Spiegeln, Größer, Kleiner) */
 function snapSit(ci){const sc=scene(),c=sc[ci];if(!c||!c.sit)return;const j=byId(sc,c.sit),q=sc[j];if(!q){delete c.sit;return}
+ if(c.k!=='c'){Tiere.platz(c,q);return}
  const st=TR.seats(q)[c.seat||0];if(!st){delete c.sit;return}const z=(chCfg(c).size||1)*c.s;if(st.l){c.f=q.f;moveObj(ci,st.x-c.x,st.y-c.y);return}moveObj(ci,st.x-c.x,st.y+TR.SITY*z-c.y)}
 function snapSitters(j){const sc=scene(),q=sc[j];if(!q||!q.id)return;sc.forEach((c,ci)=>{if(c.sit===q.id){snapSit(ci);snapHeld(ci)}})}
 /* bevor etwas aus dem Raum verschwindet: Sitzende stehen auf, Gehaltenes fällt auf den Boden */
@@ -226,7 +227,7 @@ function unlinkAt(i,floorY){const sc=scene(),o=sc[i];if(!o||!o.id)return;
 let pickAnim=false;
 const HOLD={},HANDS={};
 /* Figur mit Sitzhaltung und Armen, die etwas tragen */
-const pcfg=o=>{const c=chCfg(o),li=TR.liegt(o,scene());if(li)c.pose=li.l;else if(o.sit)c.pose='sit';const h=o.id&&HOLD[o.id];if(h)c.hold=h;return c};
+const pcfg=o=>{const c=chCfg(o),li=TR.liegt(o,scene());if(li)c.pose=li.l;else if(o.sit)c.pose='sit';const h=o.id&&HOLD[o.id];if(h)c.hold=h;const m=Leben.mimik(o);if(m)c.mood=m;return c};
 function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)delete HANDS[k];
  sc.forEach(o=>{if(o.sit&&byId(sc,o.sit)<0){delete o.sit;delete o.seat}
   if(!o.hb)return;const c=sc.find(q=>q.id===o.hb&&q.k==='c');if(!c){delete o.hb;delete o.hk;return}
@@ -234,7 +235,7 @@ function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)de
 const _dly=new WeakMap();let _dn=0;const dly=o=>{let d=_dly.get(o);if(d===undefined)_dly.set(o,d=(_dn++*.731%4.2).toFixed(2));return d};
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
- const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):itemSvg(o);
+ const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):Tiere.liegt(o)?Tiere.schlaf(o):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(it&&(it.prop||it.kat)&&l!=='f')body=propHit(it)+body;
  if(o.p&&l!=='b')body+=ptag(o);
@@ -242,6 +243,7 @@ function objHtml(o,i,l,cls=''){
  if(o.hb&&l!=='b'&&HANDS[o.id]){const h=HANDS[o.id],y=-TR.grip(o.r),r=h.r/o.s;body+=`<g pointer-events="none">${C(0,y,f1(r),h.skin)+E(f1(-r*.3),f1(y-r*.3),f1(r*.36),f1(r*.28),lt(h.skin,.3),N)}</g>`}
  const fx=isC?null:FX.parts(o);let fb='',ff='',fc=isC?' fxb-br':'';
  if(fx){if(l!=='f'&&fx.back)fb=`<g pointer-events="none">${fx.back}</g>`;if(l!=='b'&&fx.front)ff=`<g pointer-events="none">${fx.front}</g>`;fc=Tiere.geht(o)?(o.r==='katze_d5'||o.r==='hund_d10'?' lhuepf':''):fx.cls;if(fx.dim)body=`<g filter="url(#fxOff)">${body}</g>`}
+ if(isC)ff=Leben.blase(o,z);
  let shd='',ol='',xb='';
  if(BM&&!s&&!o.p&&l!=='f')ol=`<g class="olw">${full}</g>`;
  if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
@@ -272,7 +274,7 @@ function renderObjs(){
  if(inW)return;
  const sc=scene();linkMaps(sc);
  const fg=fgList(),zs=zonesOf(sc),par=[],k=depthKeys(sc,fg,zs,par),list=[],weg=versteckt(sc,zs,par);
- sc.forEach((o,i)=>{if(weg.has(i))return;const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
+ sc.forEach((o,i)=>{if(weg.has(i)||Leben.FLUG.has(o))return;const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
  fg.forEach(p=>{if(p.wand)list.push({p,k:2e5+p.yb});else if(p.door)list.push({p,k:atHome(sc[p.host])?2e5+p.yb:k[p.host]+.0045})});
  list.sort((a,b)=>a.k-b.k);paint(list,sc);_kk=k;_par=par;_liste=list;_weg=new Set([...weg].map(i=>sc[i]));
  /* Knöpfe der ausgewählten Sache liegen über allem anderen */
@@ -321,7 +323,7 @@ function selectObj(i){
  else if(r&&!S.flags.xbHint){S.flags.xbHint=1;save();toast('Tipp nochmal drauf zum Spielen. Mit der Farbpalette änderst du das Aussehen.',3400)}
 }
 /* Antippen der ausgewählten Sache: Licht, Musik, Geräte, Tiere … */
-function tapAct(i){const o=scene()[i];if(!o||o.k!=='i'||o.p)return false;if(ITEM[o.r].board)return openTafelObj(i);if(propOf(o)){const t=ITEM[o.r].svg.match(/class="tfl" data-t="([^"]+)"/);if(t){openTafel(t[1]);return true}return false}const r=FX.use(o);if(!r)return false;if(o.on&&ITEM[o.r].cab)TR.anim=o;renderObjs();if(r===2)save();return true}
+function tapAct(i){const o=scene()[i];if(!o||o.k!=='i'||o.p)return false;if(ITEM[o.r].board)return openTafelObj(i);if(propOf(o)){const t=ITEM[o.r].svg.match(/class="tfl" data-t="([^"]+)"/);if(t){openTafel(t[1]);return true}if(BM)return false}const r=FX.use(o);if(!r)return false;if(o.on&&ITEM[o.r].cab)TR.anim=o;renderObjs();if(r===2)save();return true}
 const objMid=o=>({x:o.x,y:o.y-(o.k==='c'?150*(chCfg(o).size||1):ITEM[o.r].h*.5)*o.s});
 function deselect(){sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();renderObjs()}
 svg.addEventListener('pointerdown',e=>{
@@ -331,8 +333,8 @@ svg.addEventListener('pointerdown',e=>{
  let g=inW?null:e.target.closest('g.o');
  if(!g&&!inW&&sel>=0&&e.target.closest('.door')&&scene()[sel]?.r==='@markt/Kühlregal')g=$('objs').querySelector(`g.o[data-i="${sel}"]`);
  const i=g?+g.dataset.i:-1;
- if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb'),fb:!!e.target.closest('.fb')};return}
- if(g&&direkt(i)){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,direct:true};return}
+ if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb'),fb:!!e.target.closest('.fb'),lzb:!!e.target.closest('.lzb')};return}
+ if(g&&direkt(i)){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,direct:true,lzb:!!e.target.closest('.lzb')};return}
  pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,tfl:!inW&&i<0?e.target.closest('.tfl')?.dataset.t:null,gsp:!inW?e.target.closest('.gsp')?.dataset.g:null,gel:!inW?e.target.closest('.gsp'):null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
 });
 /* Was man ohne vorher anzutippen ziehen kann: beim Einrichten alles, sonst Figuren, Tiere und kleine Sachen */
@@ -344,7 +346,7 @@ function startDrag(){
  if(d.direct){sel=d.i;if(!BM&&pMode&&pMode!=='c'&&pMode!=='pocket'||BM&&(pMode==='swap'||pMode==='dress'))closePanel()}
  if(o.k==='c'&&TR.liegt(o,sc)){const h=286*(chCfg(o).size||1)*o.s;o.y+=h;d.dy+=h} /* aufstehen: der Kopf bleibt unter dem Finger */
  d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');if(!d.spawn)$('pocketT').classList.add('on');hideHint();
- if(o.hb){delete o.hb;delete o.hk}if(o.sit){delete o.sit;delete o.seat}
+ if(o.hb){d.hb0=[o.hb,o.hk];delete o.hb;delete o.hk}if(o.sit){delete o.sit;delete o.seat}
  const order=[...objs.querySelectorAll('g.o')].map(g=>+g.dataset.i);
  d.car=carriedBy(d.i).map(j=>({j,x0:sc[j].x,y0:sc[j].y})).sort((a,b)=>order.indexOf(a.j)-order.indexOf(b.j));
  const ids=new Set([d.i,...d.car.map(c=>c.j)]);
@@ -384,7 +386,7 @@ addEventListener('pointermove',e=>{
  if(!drag.moved)return;
  const o=scene()[drag.i],p=pt(e);
  o.x=clamp(p.x+drag.dx,0,floorW(S.cur));o.y=clamp(p.y+drag.dy,60,1000);
- placeDragged();
+ placeDragged();Leben.reib(drag,p);
  $('trash').classList.toggle('hot',overTrash(e));$('pocketT').classList.toggle('hot',!drag.spawn&&overPocket(e));
 });
 /* ---------- Aufräumen ----------
@@ -421,10 +423,10 @@ function shift(d,nx,ny){const sc=scene(),o=sc[d.i],dx=nx-o.x,dy=ny-o.y,W=floorW(
 /* fast am alten Platz losgelassen: genau dort einrasten */
 function snapHome(d){const o=scene()[d.i],it=propOf(o);if(!it||it.floor!==S.cur||o.f!==1||o.s!==1||Math.hypot(o.x-it.hx,o.y-it.hy)>12)return false;shift(d,it.hx,it.hy);return true}
 function dropOn(d,p){
- const sc=scene(),o=sc[d.i];if(!o||lay(o)!==2)return false;
+ const sc=scene(),o=sc[d.i];if(o&&Leben.auf(d,p))return true;if(!o||lay(o)!==2)return false;
  if(o.k==='c'){const r=sitDown(d);snapHeld(d.i);return r}
  const it=ITEM[o.r];if(it.cart||Tiefe.gross(o))return false;
- return intoCont(d,p)||(TR.holdable(o.r)&&giveTo(d,p))||(!it.cab&&!it.bag&&intoCab(d,p));
+ return intoCont(d,p)||(TR.holdable(o.r)&&giveTo(d,p))||Tiere.leg(d)||(!it.cab&&!it.bag&&intoCab(d,p));
 }
 function intoCont(d,p){
  const sc=scene(),o=sc[d.i],it=ITEM[o.r],skip=new Set([d.i,...d.car.map(c=>c.j)]);
@@ -471,7 +473,7 @@ function sitDown(d){
   const it=ITEM[q.r],ty=q.y-it.h*q.s,m=c.y-150*z;if(Math.abs(c.x-q.x)>it.w*q.s*.52||!((c.y>ty&&c.y<=q.y+14)||(m>ty&&m<q.y)))return;
   TR.seats(q).forEach(st=>{if(q.id&&sc.some(o=>o!==c&&o.sit===q.id&&(o.seat||0)===st.n))return;
    const dd=Math.abs(m-st.y)+Math.abs(c.x-q.x)*.2;if(dd<bd){bd=dd;best={j,st}}})});
- if(best){const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;c.f=q.f;shift(d,best.st.x,best.st.y);snapHeld(d.i);snd('pop');S.stats.sit=(S.stats.sit||0)+1;
+ if(best){const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;c.f=q.f;Tiere.runter(q,best.st.n);shift(d,best.st.x,best.st.y);snapHeld(d.i);snd('pop');S.stats.sit=(S.stats.sit||0)+1;
   if(!S.flags.liegHint){S.flags.liegHint=1;toast(best.st.l==='wanne'?'Ab in die Wanne! Zieh die Figur heraus, dann steht sie wieder auf.':'Gute Nacht! Zieh die Figur aus dem Bett, dann steht sie wieder auf.',2800)}
   return true}
  sc.forEach((q,j)=>{if(j===d.i||q.k!=='i'||!SEAT[q.r]||SEAT[q.r][0][2]||d.car.some(x=>x.j===j)||c.y>q.y+14)return;
@@ -479,7 +481,7 @@ function sitDown(d){
   TR.seats(q).forEach(st=>{if(q.id&&sc.some(o=>o!==c&&o.sit===q.id&&(o.seat||0)===st.n))return;
    const dx=Math.abs(st.x-c.x),rel=c.y-st.y;if(dx<w&&rel>-70&&rel<130){const dd=dx+Math.abs(rel-TR.SITY*z);if(dd<bd){bd=dd;best={j,st}}}})});
  if(!best)return false;
- const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;shift(d,best.st.x,best.st.y+TR.SITY*z);snd('pop');
+ const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;Tiere.runter(q,best.st.n);shift(d,best.st.x,best.st.y+TR.SITY*z);snd('pop');
  S.stats.sit=(S.stats.sit||0)+1;
  if(!S.flags.sitHint){S.flags.sitHint=1;toast('Hingesetzt! Zieh die Figur weg, dann steht sie wieder auf.',2800)}
  return true;
@@ -535,7 +537,7 @@ function buyObjs(list,at){
 }
 function endPointer(e){
  if(PD){if(e.pointerId===PD.pid)malEnde(e);return}
- if(drag&&drag.direct&&e.pointerId===drag.pid){const d=drag;if(!d.moved){drag=null;selectObj(d.i);return}endDrag(e);if(!BM&&sel>=0){sel=-1;renderObjs()}return}
+ if(drag&&drag.direct&&e.pointerId===drag.pid){const d=drag;if(!d.moved){drag=null;if(d.lzb&&Leben.hilfe(d.i))return;selectObj(d.i);return}endDrag(e);if(!BM&&sel>=0){sel=-1;renderObjs()}return}
  endDrag(e);
 }
 function endDrag(e){
@@ -549,7 +551,7 @@ function endDrag(e){
   return}
  if(!drag||e.pointerId!==drag.pid)return;
  const d=drag;drag=null;const trash=d.moved&&overTrash(e),pocket=d.moved&&!d.spawn&&!trash&&overPocket(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');$('pocketT').classList.remove('on','hot');
- if(!d.moved){if(d.fb){doAct('flip');return}if(d.btn||!tapAct(d.i))openObjPanel(d.i);return}
+ if(!d.moved){if(d.lzb&&Leben.hilfe(d.i))return;if(d.fb){doAct('flip');return}if(d.btn||!tapAct(d.i))openObjPanel(d.i);return}
  if(d.spawn)lastSpawn=Date.now();if(d.spawn&&pMode==='c')closePanel();
  if(SHOP[S.cur])setTimeout(()=>{if(!drag&&restock(S.cur)){renderObjs();save()}},400);
  const sc=scene(),o=sc[d.i];
@@ -647,7 +649,7 @@ function doAct(a){
  if(a==='home'||(a==='del'&&o.p)){backHome(sel);sel=-1;closePanel();snd('pop');renderObjs();save();return}
  if(a==='del'){if(o.m){tidyObj(sel,-1);return}const m=objMid(o),kids=propOf(o)?carriedBy(sel).map(j=>scene()[j]):[];unlinkAt(sel);scene().splice(sel,1);dropKids(o,kids);sel=-1;closePanel();snd('flip');renderObjs();save();FX.poof(m.x,m.y,.8);return}
  if(a==='rnd'&&o.k==='c'){randomDress(o);if(!dressCounted){dressCounted=true;S.stats.dressed++}}
- if(a==='reset')o.o={};
+ if(a==='reset'){o.o={};delete o.an}
  if(a==='flip'||a==='big'||a==='small'||a==='rnd'||a==='reset'){if(o.k==='c'){snapSit(sel);snapHeld(sel)}else snapSitters(sel)}
  snd('pop');renderObjs();if(pMode==='dress')renderPanel();renderCoins();save();
 }

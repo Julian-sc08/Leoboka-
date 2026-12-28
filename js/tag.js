@@ -71,6 +71,7 @@ const Tag=(()=>{
   jetzt=n;AUS=new WeakSet();sig='';if(!S||SLOT==null)return;
   if(inW)malen(true);else if(S.cur){drawBg();himmel();renderObjs();malen(true)}
   if(!n){const g=ebene();g.style.opacity=0;setTimeout(()=>{if(!nacht())g.innerHTML=''},5200)}
+  if(n)setTimeout(()=>{if(nacht())Leben.abend()},3500);
   uhr();toast(n?'Es wird Nacht. Alle Lampen gehen an!':'Guten Morgen! Es ist wieder Tag.',2600)}
  function uhr(){const e=$('uhrT');if(!e)return;const l=fest?{n:fest==='nacht',rest:0,q:.5}:lage(),u=2*Math.PI*13,m=Math.max(1,Math.ceil(l.rest/6e4));
   e.setAttribute('title',l.n?`Nacht, noch ${m} Min.`:`Tag, noch ${m} Min.`);

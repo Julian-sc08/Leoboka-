@@ -3,13 +3,13 @@
 /* ---------- Auswahl-Listen für den Kleiderschrank ---------- */
 const WARD={
  hs:[['kurz','Kurz'],['stachel','Stachelig'],['bob','Bob'],['lang','Lang'],['seitenpony','Seitenpony'],['zoepfe','Zöpfe'],['pferd','Pferdeschwanz'],['dutt','Dutt'],['locken','Locken'],['afro','Afro'],['glatze','Glatze'],['tolle','Babylocke']],
- hat:[['none','Keine'],['beanie','Bommelmütze'],['cap','Basecap'],['hut','Sonnenhut'],['stirnband','Stirnband'],['schleife','Schleife'],['kopfhoerer','Kopfhörer'],['katzenohren','Katzenohren'],['kochmuetze','Kochmütze'],['krone','Krone',300],['helm','Raumhelm',400]],
+ hat:[['none','Keine'],['beanie','Bommelmütze'],['cap','Basecap'],['hut','Sonnenhut'],['stirnband','Stirnband'],['schleife','Schleife'],['kopfhoerer','Kopfhörer'],['katzenohren','Katzenohren'],['kochmuetze','Kochmütze'],['zylinder','Zylinder'],['zauberhut','Zauberhut'],['cowboy','Cowboyhut'],['ritter','Ritterhelm'],['schutzhelm','Schutzhelm'],['krone','Krone',300],['helm','Raumhelm',400]],
  glasses:[['none','Keine'],['rund','Rund'],['eckig','Eckig'],['sonne','Sonnenbrille'],['herz','Herzbrille',150],['stern','Sternbrille',150]],
  top:[['tshirt','T-Shirt'],['hoodie','Hoodie'],['pulli','Pulli'],['hemd','Hemd'],['jacke','Jacke'],['kleid','Kleid'],['kittel','Arztkittel',100]],
  pat:[['none','Ohne'],['streifen','Streifen'],['punkte','Punkte'],['karo','Karo'],['sterne','Sterne'],['herzen','Herzen']],
  bot:[['jeans','Jeans'],['latz','Latzhose'],['shorts','Shorts'],['rock','Rock'],['leggings','Leggings']],
- shoes:[['sneaker','Turnschuhe'],['stiefel','Stiefel'],['ballerina','Ballerinas']],
- extra:[['none','Nichts'],['schal','Schal'],['kette','Kette']],
+ shoes:[['sneaker','Turnschuhe'],['stiefel','Stiefel'],['ballerina','Ballerinas'],['socken','Socken']],
+ extra:[['none','Nichts'],['schal','Schal'],['kette','Kette'],['schuerze','Schürze']],
  beard:[['none','Kein Bart'],['schnurr','Schnurrbart'],['voll','Vollbart']],
  mood:[['froh','Froh'],['lachen','Lachen'],['staunen','Staunen'],['muede','Müde'],['traurig','Traurig'],['cool','Zwinkern']]
 };
@@ -77,6 +77,7 @@ function eyesFace(o){
 function shoe(x,t,c){
  const d=x<0?-1:1;
  if(t==='stiefel')return R(x-16,-52,32,42,c,8)+R(x-16,-52,32,10,dk(c,.18),5)+P(`M${x-22} -6Q${x-24} -24 ${x} -24Q${x+24} -24 ${x+22} -6Z`,c)+R(x-25,-9,50,10,dk(c,.4),5);
+ if(t==='socken')return P(`M${x-13} -46H${x+13}V-22Q${x+22} -16 ${x+22} -4H${x-15}Z`,c)+R(x-15,-50,30,10,lt(c,.35),4)+L(`M${x-12} -32H${x+12}`,2.5);
  if(t==='ballerina')return P(`M${x-22} -4Q${x-22} -18 ${x} -18Q${x+22} -18 ${x+22} -4Z`,c)+E(x,-16,8,5,dk(c,.2))+R(x-23,-6,46,7,dk(c,.35),3);
  return P(`M${x-24} -6Q${x-26} -28 ${x-2} -30Q${x+20} -30 ${x+24} -12L${x+24} -6Z`,c)+R(x-27,-10,52,11,'#f4f1ea',5)+L(`M${x-10} -26l8 5M${x-12} -19l8 5`,2.5)+P(`M${x+4} -28Q${x+18} -24 ${x+20} -12L${x+12} -12Q${x+12} -22 ${x+4} -28Z`,lt(c,.4),N);
 }
@@ -142,6 +143,11 @@ function hatSvg(o){
   case 'kopfhoerer':return CL('M-96 -250Q-102 -376 0 -376Q102 -376 96 -250','#3b2622',22)+CL('M-96 -250Q-102 -376 0 -376Q102 -376 96 -250',c,14)+R(-118,-282,34,62,c,14)+R(84,-282,34,62,c,14)+R(-110,-270,12,38,dk(c,.25),6)+R(98,-270,12,38,dk(c,.25),6);
   case 'katzenohren':return CL('M-90 -290Q0 -366 90 -290',c,10)+P('M-70 -320L-88 -380L-34 -346Z',c)+P('M70 -320L88 -380L34 -346Z',c)+P('M-68 -332L-78 -364L-48 -346Z','#ffb3c6',N)+P('M68 -332L78 -364L48 -346Z','#ffb3c6',N);
   case 'kochmuetze':return R(-80,-334,160,54,'#fff',12)+C(-46,-364,42,'#fff')+C(46,-364,42,'#fff')+C(0,-392,50,'#fff')+L('M-40 -334V-290M0 -334V-290M40 -334V-290',2);
+  case 'zylinder':return E(0,-302,132,24,c)+P('M-70 -304L-78 -412H78L70 -304Q0 -290 -70 -304Z',c)+E(0,-412,78,15,lt(c,.12))+P('M-72 -326Q0 -310 72 -326L70 -304Q0 -290 -70 -304Z','#e05a47')+P('M-58 -400L-50 -336','none')+P('M-56 -396h12l6 62h-12Z','#fff',HL);
+  case 'zauberhut':return E(0,-300,136,26,c)+P('M-74 -302Q-40 -370 -6 -440Q6 -452 34 -436Q16 -428 24 -400Q48 -350 74 -302Q0 -286 -74 -302Z',c)+[[-22,-342,13],[26,-330,10],[4,-388,10]].map(([x,y,r])=>P(STAR(x,y,r),'#ffd23f',N)).join('')+P('M-72 -312Q0 -296 72 -312L74 -300Q0 -284 -74 -300Z',dk(c,.25));
+  case 'cowboy':return P('M-160 -318Q-120 -290 0 -290Q120 -290 160 -318Q150 -268 0 -266Q-150 -268 -160 -318Z',c)+P('M-78 -292Q-86 -386 -44 -384Q-20 -384 0 -368Q20 -384 44 -384Q86 -386 78 -292Q0 -276 -78 -292Z',c)+P('M-80 -314Q0 -298 80 -314L78 -292Q0 -276 -78 -292Z',dk(c,.35));
+  case 'ritter':return P('M-102 -236Q-112 -372 0 -374Q112 -372 102 -236L84 -226V-278H-84V-226Z',c)+P('M-92 -292H92V-270H-92Z',dk(c,.25))+[-60,-36,-12,12,36,60].map(x=>R(x-4,-318,8,20,dk(c,.45),3,N)).join('')+P('M-6 -372Q-30 -430 40 -430Q92 -424 88 -384Q60 -404 10 -372Z','#e05a47')+P('M-74 -346Q-50 -366 -20 -366Q-50 -350 -66 -326Z','#fff',HL);
+  case 'schutzhelm':return P('M-100 -278Q-104 -374 0 -376Q104 -374 100 -278Z',c)+R(-14,-378,28,98,lt(c,.18),10)+R(-116,-292,232,22,dk(c,.12),11)+P('M-72 -342Q-52 -362 -26 -364Q-52 -346 -62 -320Z','#fff',HL);
   case 'krone':return P('M-56 -318L-56 -380L-28 -346L0 -392L28 -346L56 -380L56 -318Z','#f2b33d')+R(-58,-326,116,16,'#e8a23d',4)+C(0,-350,8,'#4fa3e0')+C(-34,-334,6,'#e05a47',N)+C(34,-334,6,'#e05a47',N);
   case 'helm':return C(0,-252,132,'#cfe8ff',`fill-opacity=".28"`)+E(-66,-312,20,34,'#fff',`${N} opacity=".6"`)+R(-60,-132,120,16,'#c9cfd6',8);
  }
@@ -150,6 +156,7 @@ function hatSvg(o){
 function extraSvg(o){
  const c=o.extraC||'#e05a47';
  if(o.extra==='schal')return R(-48,-184,96,30,c,15)+L('M-30 -182V-156M-10 -184V-154M10 -184V-154M30 -182V-156',2)+R(16,-170,26,70,c,8)+L('M20 -100v10M28 -100v10M36 -100v10',2.5)+R(16,-140,26,8,dk(c,.2),2,N);
+ if(o.extra==='schuerze')return CL('M-30 -146L-26 -172M30 -146L26 -172',dk(c,.2),6)+P('M-32 -148H32L36 -116Q58 -100 56 -44Q0 -34 -56 -44Q-58 -100 -36 -116Z',c)+R(-22,-94,44,30,lt(c,.3),6)+L('M-22 -84H22',2.5);
  if(o.extra==='kette')return CL('M-26 -168Q0 -132 26 -168','#f2b33d',3)+P(HEART(0,-140,9),'#e05a47');
  return '';
 }
@@ -196,9 +203,9 @@ function person(o){
  top+=R(-16,-182,32,24,dk(sk,.12),8)+C(-90,-246,18,sk)+C(90,-246,18,sk)+E(-92,-246,8,10,dk(sk,.12),N)+E(92,-246,8,10,dk(sk,.12),N);
  top+=E(0,-252,93,87,sk)+P('M40 -330Q92 -300 92 -252Q90 -200 50 -172Q78 -220 40 -330Z','#000',`${N} opacity=".06"`)+E(-40,-300,22,12,'#fff',`${N} opacity=".18"`);
  if(alien)top+=CL('M-36 -326L-56 -380','#3b2622',8)+CL('M36 -326L56 -380','#3b2622',8)+C(-56,-384,13,'#f2d15c')+C(56,-384,13,'#f2d15c');
- top+=eyesFace(o);
- if(!alien)top+=hairFront(o);
- top+=glassesSvg(o)+hatSvg(o);
+ const mk=o.lz&&o.lz.mk;top+=eyesFace(o)+Leben.haut(o)+Leben.maske(o);
+ if(!alien)top+=hairFront(o)+Leben.wirr(o);
+ top+=(mk?'':glassesSvg(o))+hatSvg(o);
  s+=up(top);
  return `<g transform="scale(${o.size||1})">${s}</g>`;
 }

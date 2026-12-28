@@ -124,6 +124,22 @@ const FX=(()=>{
     neigh:()=>{tone(500,0,.18,{w:'sawtooth',g:.05,to:900});tone(900,.18,.35,{w:'sawtooth',g:.05,to:400})},
     hoot:()=>{tone(420,0,.28,{w:'sine',to:380});tone(400,.38,.36,{w:'sine',to:350})},
     door:()=>{tone(300,0,.22,{w:'sine',g:.08,to:520});tone(140,.02,.08,{w:'square',g:.03})},
+    plopp:()=>tone(420,0,.12,{w:'sine',g:.14,to:860}),
+    boing:()=>{tone(180,0,.22,{w:'sine',g:.2,to:420});tone(180,.42,.2,{w:'sine',g:.14,to:380});tone(180,.8,.16,{w:'sine',g:.09,to:340})},
+    knall:()=>{tone(900,0,.06,{w:'square',g:.12,to:120});tone(140,.02,.16,{w:'square',g:.1,to:60})},
+    ratsch:()=>[0,.05,.1,.15].forEach((a,k)=>tone(1400+k*300,a,.05,{w:'sawtooth',g:.05,to:700})),
+    raschel:()=>[0,.07,.15,.21].forEach((a,k)=>tone(2100-k*240,a,.05,{w:'sawtooth',g:.025,to:1300})),
+    mampf:()=>[0,.12].forEach(a=>tone(260,a,.08,{w:'square',g:.07,to:130})),
+    gluck:()=>[0,.16].forEach(a=>tone(300,a,.13,{w:'sine',g:.16,to:560})),
+    blubb:()=>[0,.13,.24,.4].forEach((a,k)=>tone(320+k*70,a,.1,{w:'sine',g:.12,to:620+k*80})),
+    wasser:()=>[0,.18,.36,.54,.72,.9].forEach((a,k)=>tone(700+(k%3)*160,a,.16,{w:'sine',g:.05,to:460})),
+    spuel:()=>{tone(700,0,1.3,{w:'sawtooth',g:.035,to:120});tone(300,.9,.4,{w:'sine',g:.1,to:520})},
+    spray:()=>tone(3200,0,.35,{w:'sawtooth',g:.022,to:2300}),
+    rasier:()=>{tone(150,0,.45,{w:'sawtooth',g:.04});tone(2400,.05,.25,{w:'sawtooth',g:.015,to:1700})},
+    strich:()=>tone(900,0,.22,{w:'triangle',g:.05,to:1500}),
+    klingel:()=>{seq([1568,2093],.12,.5,{w:'sine',g:.12})},
+    hupe:()=>[0,.22].forEach(a=>{tone(392,a,.15,{w:'square',g:.05});tone(494,a,.15,{w:'square',g:.05})}),
+    schnapp:()=>{tone(1500,0,.04,{w:'square',g:.08});tone(700,.07,.05,{w:'square',g:.08})},
     shut:()=>{tone(170,0,.1,{w:'sine',g:.16,to:90});tone(900,.02,.04,{w:'square',g:.02})}
    }[t]||(()=>{}))();
   }catch(e){}
@@ -151,12 +167,12 @@ const FX=(()=>{
  function parts(o){const b=of(o);if(!b)return null;const on=isOn(o,b),run=running(o);
   return{back:b.back?b.back(o,on,run):'',front:b.front?b.front(o,on,run):'',cls:b.cls?b.cls(o,on,run):'',dim:b.k==='tog'&&b.def&&!on}}
  /* Antippen: 0 = nichts, 1 = kurze Aktion, 2 = Zustand geändert (speichern) */
- function use(o){const b=of(o);if(!b)return 0;
+ function use(o){const lb=Leben.tipp(o);if(lb)return lb;const b=of(o);if(!b)return 0;
   if(b.k==='tog'&&b.def&&Tag.nacht()){Tag.schalt(o);sound(Tag.an(o)?b.snd:'off');return 1}
   if(b.k==='tog'){o.on=!isOn(o,b);sound(o.on?b.snd:(b.snd2||'off'));return 2}
   if(b.k==='ch'){o.ch=((o.ch||0)+1)%b.n;sound(b.snd);return 2}
-  if(b.k==='one'){RUN.set(o,Date.now()+b.dur);sound(b.snd);if(b.use)b.use(o);
-   setTimeout(()=>{if(typeof drag!=='undefined'&&!drag&&typeof inW!=='undefined'&&!inW&&SLOT!=null)renderObjs()},b.dur+40);return 1}
+  if(b.k==='one'){if(b.weich&&BM)return 0;RUN.set(o,Date.now()+b.dur);sound(b.snd);if(b.use)b.use(o);
+   setTimeout(()=>{if(typeof drag!=='undefined'&&!drag&&typeof inW!=='undefined'&&!inW&&SLOT!=null)renderObjs()},b.dur+40);return b.weich?0:1}
   return 0}
  return{T:{glow,steam,notes,spin,flame,bubbles,stars,scr,TVCH,lamp},parts,use,can:o=>!!of(o)&&of(o).k!=='idle',poof,sparkle,confetti,confettiDom,sound,B};
 })();

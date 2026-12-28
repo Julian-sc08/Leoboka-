@@ -4,10 +4,24 @@ const messF=k=>messN(k)+(ADD[k]||[]).filter(r=>r[6]===1).length;
 const messG=g=>Object.values(ADD).reduce((a,l)=>a+l.filter(r=>r[6]===g).length,0);
 const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messF(k)),messF(k)],n,'haus',s=>messDa(s,k)];
 const tidyG=(id,name,g,n)=>[id,name,s=>[Math.min((s.tidy||{})[g]||0,messG(g)),messG(g)],n,'haus',s=>!!s.flags['add1:haus:eg']];
-const TCAT=[['alle','Alle'],['haus','Einrichten'],['stil','Verschönern'],['spiele','Spiele'],['figuren','Figuren'],['laden','Einkaufen'],['orte','Orte']];
+const TCAT=[['alle','Alle'],['haus','Einrichten'],['stil','Verschönern'],['spiele','Spiele'],['leben','Leben'],['figuren','Figuren'],['laden','Einkaufen'],['orte','Orte']];
 const flagN=(s,p)=>Object.keys(s.flags).filter(k=>k.startsWith(p)).length,flagT=(id,name,f,n,c)=>[id,name,s=>[s.flags[f]?1:0,1],n,c],statT=(id,name,k,z,n,c)=>[id,name,s=>[s.stats[k]||0,z],n,c];
 const lvls=s=>GM.reduce((a,g)=>a+[1,2,3].filter(k=>s.flags[g.id+k]).length,0);
 const TASKS=[
+ statT('lb1','Leg jemandem eine Gesichtsmaske auf, wenn Pickel da sind','maske',1,20,'leben'),
+ statT('lb2','Rasier einen Bart ab','rasur',1,20,'leben'),
+ statT('lb3','Lass eine müde Figur im Bett ausschlafen','schlaf',1,20,'leben'),
+ statT('lb4','Gib einer hungrigen oder durstigen Figur etwas','satt',1,20,'leben'),
+ statT('lb5','Mach eine schmutzige Figur wieder sauber','bad',1,20,'leben'),
+ statT('lb6','Bürste zerzauste Haare','haare',1,20,'leben'),
+ statT('lb7','Zieh 5 Kleidungsstücke direkt auf Figuren','angez',5,30,'leben'),
+ statT('lb8','Mach 3 Packungen auf','auspack',3,30,'leben'),
+ statT('lb9','Leg eine Katze oder einen Hund auf einen Schlafplatz','nickerchen',1,20,'leben'),
+ statT('lb10','Lass 15 Mal jemanden etwas essen','gegessen',15,60,'leben'),
+ statT('lb11','Lass 15 Mal jemanden etwas trinken','getrunken',15,60,'leben'),
+ statT('lb12','Putz jemandem die Zähne','zahn',1,20,'leben'),
+ statT('lb13','Kümmere dich 10 Mal um jemanden','pflege',10,60,'leben'),
+ statT('lb14','Kümmere dich 50 Mal um jemanden','pflege',50,200,'leben'),
  ['t1','Stelle 3 Sachen auf',s=>[s.stats.placed,3],20,'haus'],
  tidyT('a1','Räum das Wohnzimmer auf','haus:eg',30),
  tidyG('a6','Stell die Schuhe im Flur ins Schuhregal','schuhe',30),
