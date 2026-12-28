@@ -110,7 +110,7 @@ const OPN=(()=>{
  (FAM.regal?FAM.regal.ids:['regal']).forEach(regal);
  /* Wandbrett: oben drauf stellen */
  (FAM.wandregal?FAM.wandregal.ids:['wandregal']).forEach(id=>{const it=ITEM[id];if(it&&!it.shelves)Object.assign(it,{inR:[-110,110,-96,-26],shelves:[[-40,-104,104]]})});
- return SP;
+ return{SP,make};
 })();
 
 /* ---------- Liegeplätze: [x, y der Kopfmitte, {l Art, dx Schräge, k Größe, a Drehung, b Decke}] ---------- */

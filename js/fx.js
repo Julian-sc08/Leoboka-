@@ -167,7 +167,7 @@ const FX=(()=>{
  function parts(o){const b=of(o);if(!b)return null;const on=isOn(o,b),run=running(o);
   return{back:b.back?b.back(o,on,run):'',front:b.front?b.front(o,on,run):'',cls:b.cls?b.cls(o,on,run):'',dim:b.k==='tog'&&b.def&&!on}}
  /* Antippen: 0 = nichts, 1 = kurze Aktion, 2 = Zustand geändert (speichern) */
- function use(o){const lb=Leben.tipp(o);if(lb)return lb;const b=of(o);if(!b)return 0;
+ function use(o){const lb=Leben.tipp(o)||Becken.hahn(o);if(lb)return lb;const b=of(o);if(!b)return 0;
   if(b.k==='tog'&&b.def&&Tag.nacht()){Tag.schalt(o);sound(Tag.an(o)?b.snd:'off');return 1}
   if(b.k==='tog'){o.on=!isOn(o,b);sound(o.on?b.snd:(b.snd2||'off'));return 2}
   if(b.k==='ch'){o.ch=((o.ch||0)+1)%b.n;sound(b.snd);return 2}
