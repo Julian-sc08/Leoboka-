@@ -356,9 +356,9 @@ function boxOver(p,k,parts,lvl){
  const nb=q=>q?(isIn(q.r)?(q.w.wall||'#efe6da'):'out'):null;
  let s=R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)+`<g transform="matrix(-1 0 0 1 1600 0)">${R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)}</g>`+R(0,CT,1600,46,'url(#flAO)',0,N);
  s+=P(`M${BXS} ${FY}L${BXC} ${FB}L${BXC+70} ${FB}L${BXS+36} ${FY}Z`,'#2b1d1a',`${N} opacity=".08"`)+P(`M${1600-BXS} ${FY}L${1600-BXC} ${FB}L${1600-BXC-70} ${FB}L${1600-BXS-36} ${FY}Z`,'#2b1d1a',`${N} opacity=".1"`);
- (w.wins||[]).forEach(([x,y,ww,h,kind,id,form])=>{if(Tag.nacht()||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
+ (w.wins||[]).forEach(([x,y,ww,h,kind,id,form,def])=>{if(Tag.nacht()||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
   /* Lichtfleck mit derselben Form und denselben Sprossen wie das Fenster (die Oberkante fällt am weitesten in den Raum) */
-  const X=FEN.licht(id?fixSt(id):0,ww,h,form),M=(u,v)=>f1(x+12+(ww-24)*u+sh*(1-v))+' '+f1(y1+(y2-y1)*(1-v)),cut=(g,n)=>{const e=[0,...g.flatMap(v=>[v-n,v+n]),1];return e.reduce((r,v,k)=>(k%2&&r.push([e[k-1],v]),r),[])};
+  const X=FEN.licht((id?fixSt(id):0)||def||0,ww,h,form),M=(u,v)=>f1(x+12+(ww-24)*u+sh*(1-v))+' '+f1(y1+(y2-y1)*(1-v)),cut=(g,n)=>{const e=[0,...g.flatMap(v=>[v-n,v+n]),1];return e.reduce((r,v,k)=>(k%2&&r.push([e[k-1],v]),r),[])};
   let q='';for(const[u1,u2]of cut(X.vs,Math.min(.03,7/ww)))for(const[v1,v2]of cut(X.hs,Math.min(.04,7/h)))q+=`M${M(u1,v1)}L${M(u2,v1)}L${M(u2,v2)}L${M(u1,v2)}Z`;
   const c='wl'+(++_wl);s+=`<g class="wlicht" data-w="${id}">${X.d?`<clipPath id="${c}"><path d="M${X.d.map(p=>M(...p)).join('L')}Z"/></clipPath>`:''}${P(q,'#fffbe6',`${N} opacity=".24"${X.d?` clip-path="url(#${c})"`:''}`)}</g>`});
  if(p.r!=='dachboden')s+=sideWall(w,'L',nb(L),!L&&lvl!=='keller',p.r)+sideWall(w,'R',nb(Rn),!Rn&&lvl!=='keller',p.r);

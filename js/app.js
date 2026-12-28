@@ -5,9 +5,9 @@ const $=i=>document.getElementById(i);
 function fresh(){
  return {v:2,gv:GV,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
   own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
-  scenes:{},off:{},flags:{schlicht:1},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
+  lern:{},fb:[],scenes:{},off:{},flags:{schlicht:1},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
 }
-function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(k!=='gv'&&s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
+function fix(s){const d=fresh();if(!s||s.v!==2)return d;Neues.kenne(s);if(!s.fb)s.fb=Lern.altFarben(s);delete d.id;for(const k in d)if(k!=='gv'&&s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
  /* Dinge, die diese Version nicht kennt, werden aufgehoben statt gelöscht und kommen später an ihren Platz zurück */
  const kennt=o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]),unb=[];
@@ -147,8 +147,8 @@ function renderLift(){
 function goFloor(key){if(owned('f',key))enterFloor(key);else openLock('f',key)}
 function renderDots(){
  const[a,b]=camRange();$('panL').hidden=camX<=a+1;$('panR').hidden=camX>=b-1;
- if(inW){const mid=camX+VW/2;let cur=0,best=1e9;WL.forEach((l,k)=>{const d=Math.abs(l.x+l.w/2-mid);if(d<best){best=d;cur=k}});
-  $('dots').innerHTML=WL.map((l,k)=>`<button data-w="${l.id}" aria-label="${BMAP[l.id].name}" class="${k===cur?'on':''}"></button>`).join('');return}
+ if(inW){const mid=camX+VW/2;const SL=WL.slice().sort((a,b)=>a.x-b.x);let cur=0,best=1e9;SL.forEach((l,k)=>{const d=Math.abs(l.x+l.w/2-mid);if(d<best){best=d;cur=k}});
+  $('dots').innerHTML=SL.map((l,k)=>`<button data-w="${l.id}" aria-label="${BMAP[l.id].name}" class="${k===cur?'on':''}"></button>`).join('');return}
  const n=floorOf(S.cur).rooms.length,cur=clamp(Math.floor((camX+visW()/2)/1600),0,n-1);
  if(pMode==='wand'&&cur!==wRoom&&Date.now()-wLock>700){wRoom=cur;renderPanel()}
  $('dots').innerHTML=n>1?floorOf(S.cur).rooms.map((r,k)=>`<button data-k="${k}" aria-label="Raum ${k+1}" class="${k===cur?'on':''}"></button>`).join(''):'';
@@ -528,16 +528,17 @@ function unpack(n){
 function backHome(i){const o=scene()[i],e=o&&SHOP[S.cur]?.list[o.sh];if(!e)return;delete o.hb;delete o.hk;const h=shopPos(S.cur,o.sh);if(!h){scene().splice(i,1);return}o.x=h.x;o.y=h.y;o.f=1;o.s=h.s;o.r=o.r||e[0]}
 /* Waren kaufen: einmal bezahlen, dann gehört die Sorte dir und liegt auch im Inventar */
 function buyObjs(list,at){
- const sc=scene(),need=[...new Set(list.map(j=>sc[j].r))].filter(id=>!owned('i',id)),cost=need.reduce((a,id)=>a+ITEM[id].price,0);
- if(cost>S.coins){const m=cost-S.coins;snd('bad');toast(`Dir fehlen noch ${m} ${m===1?'Stern':'Sterne'}. Verdien welche bei den Spielen!`,2800);renderObjs();save();return false}
- S.coins-=cost;need.forEach(id=>give('i',id));S.stats.bought+=need.length;S.stats.shop=(S.stats.shop||0)+need.length;
- const name=list.length===1?ITEM[sc[list[0]].r].name:list.length+' Sachen';
- list.forEach(j=>{delete sc[j].p;delete sc[j].sh});
- restock(S.cur);renderObjs();renderCoins();save();if(at>=0)hop(at);snd(cost?'buy':'pop');
- {const q=at>=0?sc[at]:sc[list[0]];if(q){const m=objMid(q);FX.confetti(m.x,m.y-60,cost?36:18)}}
- toast(cost?`${starIcon} ${name} gekauft! ${list.length===1?'Das':'Die'} findest du jetzt auch beim Einrichten (Stuhl-Knopf).`:`${name}: mitgenommen!`,2800);
- if(pMode==='swap'&&sel>=0)renderPanel();
- return true;
+ const os=list.map(j=>scene()[j]),an=at>=0?scene()[at]:null,key=S.cur,need=[...new Set(os.map(o=>o.r))].filter(id=>!owned('i',id));
+ const fertig=cost=>{
+  const sc=scene();if(S.cur!==key||inW)return;need.forEach(id=>give('i',id));S.stats.bought+=need.length;S.stats.shop=(S.stats.shop||0)+need.length;
+  const name=os.length===1?ITEM[os[0].r].name:os.length+' Sachen';
+  os.forEach(o=>{delete o.p;delete o.sh});
+  restock(S.cur);renderObjs();renderCoins();save();if(an&&sc.includes(an))hop(sc.indexOf(an));snd(cost?'buy':'pop');
+  {const q=an||os[0];if(q){const m=objMid(q);FX.confetti(m.x,m.y-60,cost?36:18)}}
+  toast(cost?`${name} ${os.length===1?'gehört':'gehören'} dir! ${os.length===1?'Das':'Die'} findest du jetzt auch beim Einrichten (Stuhl-Knopf).`:`${name}: mitgenommen!`,2800);
+  if(pMode==='swap'&&sel>=0)renderPanel()};
+ if(!need.length){fertig(0);return true}
+ const ok=Lern.kasse(need,fertig);renderObjs();save();return ok;
 }
 function endPointer(e){
  if(PD){if(e.pointerId===PD.pid)malEnde(e);return}
@@ -602,10 +603,10 @@ function openPanel(m){
 function closePanel(){if(!pMode)return;const wasFix=pMode==='fix',zu=BM&&pMode!=='i'&&pMode!=='wand';if(!zu)BM=false;pMode=zu?BMODE:null;if(!zu){const b=GAME.classList.contains('bm');GAME.classList.remove('pon','pcol','tron','bm');$('panel').inert=true;$('tray').inert=true;if(b&&!inW&&S&&scene())renderObjs()}GAME.classList.remove('ghost');if(picId){picId=null;markPic()}if(wasFix){fixId=null;markFix()}if(zu){renderPanel();$('pBody').scrollTop=0}updHud();renderDots()}
 function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i');$('bWand').setAttribute('aria-pressed',pMode==='wand')}
 const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
- return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
+ return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':Lern.schild(k,id)}${mini(k,id)}<span>${d.name}</span></button>`};
 const famRep=f=>f.ids.find(id=>owned('i',id))||f.ids.slice().sort((a,b)=>ITEM[a].price-ITEM[b].price)[0];
 const famTile=f=>{const rep=famRep(f),ok=owned('i',rep);
- return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':`<span class="tag">${starIcon}${ITEM[rep].price}</span>`}<span class="cnt" title="${f.ids.length+MU.n-1} Sorten">${f.ids.length+MU.n-1}</span>${mini('i',rep)}<span>${f.name}</span></button>`};
+ return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':Lern.schild('i',rep)}<span class="cnt" title="${f.ids.length+MU.n-1} Sorten">${f.ids.length+MU.n-1}</span>${mini('i',rep)}<span>${f.name}</span></button>`};
 const actsHtml=o=>`<div class="acts">${[['flip','Spiegeln'],['big','Größer'],['small','Kleiner']].concat(o.k==='c'?[['rnd','Zufall'],['reset','Wie vorher']]:[]).concat([['del',o.m?'Wegräumen':'Weg']]).map(([a,n])=>`<button class="act${a==='del'?' go':''}" data-a="${a}"><i>${ICO[a]}</i>${n}</button>`).join('')}</div>`;
 function renderPanel(){
  const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),bau=pMode==='i'||pMode==='wand';
@@ -618,7 +619,7 @@ function renderPanel(){
  if(pMode==='pocket'){renderPocket();return}
  const o=scene()[sel];if(!o){closePanel();return}
  if(pMode==='swap'&&o.p){const it=ITEM[o.r],own=owned('i',o.r),f=FAM[it.fam];T.textContent=it.name;B.hidden=true;B.innerHTML='';
-  Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${starIcon}${it.price}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
+  Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${Lern.schild('i',o.r)}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':Lern.kosten('i',o.r).n?'Mit Aufgaben holen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
    +(f&&f.ids.length>1?`<p class="sub">Andere Sorte nehmen:</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r).replace(' lock','')).join('')}</div>`:'');return}
  if(pMode==='swap'&&propOf(o)){T.textContent=ITEM[o.r].name;B.hidden=true;B.innerHTML='';Y.innerHTML=actsHtml(o)+fotoHtml(o)+propPanel(o);return}
  if(pMode==='swap'){const it=ITEM[o.r],f0=FAM[it.fam],f=it.kat?{name:f0.name,ids:[...new Set([...f0.ids,...verwandt(it.name).slice(0,60)])]}:f0;T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
@@ -706,7 +707,7 @@ function tileMove(e){
 
 /* ---------- Wände, Böden und Bilder ändern ---------- */
 let wRoom=-1,wLock=0,picId=null;
-const RNAME={m_halle:'Eingangshalle',m_cookie:'Cookie-Laden',m_buch:'Bücherhöhle',m_mode:'Modeladen Glitzer',m_anprobe:'Laufsteg',m_tasche:'Taschenladen',m_handy:'Handyladen',m_skin:'Beauty-Laden',m_friseur:'Friseur',m_food:'Essensmeile',m_arcade:'Spielhalle',m_pool:'Dachpool',m_dachbar:'Dachcafé',n_eins:'Raum 1',n_zwei:'Raum 2',n_drei:'Raum 3',w_wohn:'Wohnzimmer',w_koch:'Küche',w_schlaf:'Schlafzimmer',w_bad:'Bad',s_wohn:'Wohnzimmer',s_meer:'Terrasse am Meer',s_schlaf:'Schlafzimmer',s_bad:'Bad',flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
+const RNAME={a_automat:'Automatenraum',m_halle:'Eingangshalle',m_cookie:'Cookie-Laden',m_buch:'Bücherhöhle',m_mode:'Modeladen Glitzer',m_anprobe:'Laufsteg',m_tasche:'Taschenladen',m_handy:'Handyladen',m_skin:'Beauty-Laden',m_friseur:'Friseur',m_food:'Essensmeile',m_arcade:'Spielhalle',m_pool:'Dachpool',m_dachbar:'Dachcafé',n_eins:'Raum 1',n_zwei:'Raum 2',n_drei:'Raum 3',w_wohn:'Wohnzimmer',w_koch:'Küche',w_schlaf:'Schlafzimmer',w_bad:'Bad',s_wohn:'Wohnzimmer',s_meer:'Terrasse am Meer',s_schlaf:'Schlafzimmer',s_bad:'Bad',flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
 const roomName=r=>RNAME[r]||r[0].toUpperCase()+r.slice(1);
 const curRooms=()=>floorOf(S.cur).rooms;
 /* Kann man in diesem Raum Wand und Boden ändern? (einmal ausprobieren und merken) */
@@ -729,7 +730,7 @@ function renderWand(){
  if(!cap.w&&!cap.f){Y.innerHTML=h+`<p class="sub">${isIn(r)?'Diesen Raum kann man nicht anmalen.':'Hier draußen gibt es keine Wände zum Anmalen.'}</p>`+tip;return}
  if(sub==='eimer'&&cap.w)h+=`<div class="toene">${TOENE.map((c,k)=>`<button data-wc="${c}" style="background:${c}" aria-label="Wandfarbe ${k+1}" aria-pressed="${cur.c===c}"></button>`).join('')}</div>`;
  if(sub==='tapete'&&cap.w){const base=cur.c||cap.wall;
-  h+=`<div class="igrid zwei">${[['','Ohne',0],...Object.entries(WPAP).map(([k,[nm,pr]])=>[k,nm,pr])].map(([k,nm,pr])=>{const lk=pr&&!owned('t',k);return`<button class="tile rolle${lk?' lock':''}${cur.p===k?' cur':''}" data-wp="${k}" aria-label="Tapete ${nm}" title="${nm}">${lk?`<span class="tag">${starIcon}${pr}</span>`:''}<svg viewBox="0 0 100 130" aria-hidden="true"><g class="bgs"><path d="M10 14H90V118q-20 -10 -40 0t-40 0Z" fill="${base}"/>${k?`<path class="n" d="M12 16H88V114q-19 -8 -38 1t-38 1Z" fill="url(#wp-${k})"/>`:''}<rect x="4" y="4" width="92" height="20" rx="10" fill="${dk(base,.12)}"/><ellipse cx="90" cy="14" rx="5" ry="9" fill="#fff"/></g></svg></button>`}).join('')}</div>`}
+  h+=`<div class="igrid zwei">${[['','Ohne',0],...Object.entries(WPAP).map(([k,[nm,pr]])=>[k,nm,pr])].map(([k,nm,pr])=>{const lk=pr&&!owned('t',k);return`<button class="tile rolle${lk?' lock':''}${cur.p===k?' cur':''}" data-wp="${k}" aria-label="Tapete ${nm}" title="${nm}">${lk?`${Lern.schild("t",k)}`:''}<svg viewBox="0 0 100 130" aria-hidden="true"><g class="bgs"><path d="M10 14H90V118q-20 -10 -40 0t-40 0Z" fill="${base}"/>${k?`<path class="n" d="M12 16H88V114q-19 -8 -38 1t-38 1Z" fill="url(#wp-${k})"/>`:''}<rect x="4" y="4" width="92" height="20" rx="10" fill="${dk(base,.12)}"/><ellipse cx="90" cy="14" rx="5" ry="9" fill="#fff"/></g></svg></button>`}).join('')}</div>`}
  if(sub==='boden'&&cap.f)h+=`<div class="igrid zwei">${Object.entries(FLOORS).map(([k,[nm]])=>`<button class="tile rolle${cur.f===k?' cur':''}" data-wf="${k}" aria-label="Boden ${nm}" title="${nm}"><svg viewBox="630 660 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="bgs">${flPrev(k)}</g></svg></button>`).join('')}</div>`;
  h+=tip;
  Y.innerHTML=h;
@@ -865,7 +866,7 @@ function goBuilding(id){
 }
 function openHouse(id){
  const b=BMAP[id];
- openModal(`<h2>${b.name}</h2><p>Wähle eine Etage. Verschlossene Etagen öffnet der Eltern-Code.</p><div class="house">${b.floors.slice().reverse().map(f=>{const own=owned('f',f.key);
+ openModal(`<h2>${b.name}</h2><p>Wähle eine Etage. Verschlossene Etagen öffnest du mit 5 Aufgaben.</p><div class="house">${b.floors.slice().reverse().map(f=>{const own=owned('f',f.key);
   return`<button class="fr${own?'':' lock'}${f.key===S.cur?' cur':''}" data-f="${f.key}"><svg viewBox="0 0 ${floorW(f.key)} 1000" preserveAspectRatio="xMinYMid slice"><g class="bgs">${floorPic(f.key)}</g></svg><span>${f.name}${own?'':' '+lockIcon}</span></button>`}).join('')}</div><div class="row" style="justify-content:flex-start"><button class="btn alt" id="toMap">Raus in die Stadt</button></div>`,1);
  $('mb').onclick=e=>{const f=e.target.closest('[data-f]');if(f){if(owned('f',f.dataset.f)){closeModal();enterFloor(f.dataset.f)}else openLock('f',f.dataset.f)}if(e.target.id==='toMap'){closeModal();goWorld()}};
 }
@@ -895,21 +896,23 @@ function unlockNow(k,id){
  give(k,id);
  if(k==='b'){const b=BMAP[id],first=b.floors.find(f=>f.id==='eg')||b.floors[0];give('f',first.key);if(b.plot)b.floors.forEach(f=>give('f',f.key))}
  if(k==='f'){give('b',id.split(':')[0])}
+ if(k==='b')Neues.strasse();
  snd('buy');save();if(pMode)renderPanel();renderCoins();
 }
 function openLock(k,id,after){
- const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w'||k==='t'||info.price>0,rich=S.coins>=info.price;
- const msg=k==='b'?'Dieses Haus ist noch zu. Lern fleißig oder schreib eine gute Note, dann bekommst du den Code!':k==='f'?'Diese Etage ist noch verschlossen. Nach dem Lernen gibt es den Code dafür!':'';
- openModal(`<div class="buy">${info.pic}<div><h2>${info.name}</h2>
-  ${star?`<p class="big" style="display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700">${starIcon} ${info.price}</p>${rich?`<button class="btn go" id="doBuy">${k==='b'?'Haus bauen':'Mit Sternen kaufen'}</button>`:`<p>Dir fehlen noch ${info.price-S.coins} Sterne. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}<p class="req" style="margin-top:14px">Oder mit dem Eltern-Code freischalten:</p>`:`<p>${msg}</p>`}
-  ${ELT.code?keypad('lockpad'):'<p class="req">Es gibt noch keinen Eltern-Code. Er wird im Eltern-Bereich festgelegt.</p>'}
-  </div></div>`);
+ const info=lockInfo(k,id),c=Lern.kosten(k,id),key=k+':'+id,rich=S.coins>=(c.p||0);
  const done=()=>{unlockNow(k,id);toast(`${info.name} ist offen!`);
   if(after){after();return}
   if(k==='b'){const b=BMAP[id];closeModal();enterFloor((b.floors.find(f=>f.id==='eg')||b.floors[0]).key);return}
   if(k==='f'){closeModal();enterFloor(id);return}
   closeModal()};
- $('doBuy')?.addEventListener('click',()=>{S.coins-=info.price;S.stats.bought++;done()});
+ openModal(`<div class="buy">${info.pic}<div><h2>${info.name}</h2>
+  ${c.n?`${k==='b'?'<p>Dieses Haus bekommst du, wenn du 10 Mathe-Aufgaben löst.</p>':''}${Lern.knoepfe(c.n,c.nur,(S.lern||{})[key])}`
+   :`<p>Eine andere Farbe von etwas, das du schon hast.</p><p class="big preis">${starIcon} ${c.p}</p>${rich?'<button class="btn go" id="doBuy">Mit Sternen kaufen</button>':`<p>Dir ${c.p-S.coins===1?'fehlt noch 1 Stern':`fehlen noch ${c.p-S.coins} Sterne`}. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}`}
+  <details class="ecode"><summary>Mit Eltern-Code öffnen</summary>${ELT.code?keypad('lockpad'):'<p class="req">Es gibt noch keinen Eltern-Code. Er wird im Eltern-Bereich festgelegt.</p>'}</details>
+  </div></div>`);
+ $('mb').onclick=e=>{const b=e.target.closest('[data-lf]');if(b)Lern.start({key,n:c.n,nur:c.nur,titel:info.name,pic:info.pic,fertig(){S.stats.bought++;done()}},b.dataset.lf)};
+ $('doBuy')?.addEventListener('click',()=>{S.coins-=c.p;S.stats.bought++;done()});
  $('toGames')?.addEventListener('click',openGames);
  if(ELT.code)wirePad('lockpad',v=>{const r=tryCode(v);if(r===true){done();return null}return r||'Der Code stimmt leider nicht.'});
 }
@@ -1003,7 +1006,7 @@ function renderSlots(){
   const r=lget(LK.slot(n)),c=SLC[n-1];
   if(!isGame(r))return`<button class="slot leer" data-act="new" data-n="${n}" style="--c:${c}"><span class="sl-av sl-plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span><span class="sl-txt"><b class="sl-name">Neues Spiel</b><span class="sl-when">Platz ${n} ist frei</span></span></button>`;
   const name=esc(r.name||'Spielstand '+n);
-  return`<div class="slot" style="--c:${c}"><button class="sl-main" data-act="play" data-n="${n}"><span class="sl-av">${avatarSvg(r.avatar)}</span><span class="sl-txt"><b class="sl-name">${name}</b><span class="sl-stats"><span>${starIcon}${r.coins|0}</span><span>${icoHouse}${(r.own.b||[]).length} von ${BUILD.length}</span></span><span class="sl-when">${wann(r.t)}</span></span><span class="btn sl-go">Spielen</span></button><button class="rb sl-edit" data-act="edit" data-n="${n}" aria-label="${name}: Name und Bild ändern" title="Ändern">${icoPen}</button><button class="rb sl-del" data-act="del" data-n="${n}" aria-label="${name} löschen" title="Löschen">${icoBin}</button></div>`;
+  return`<div class="slot" style="--c:${c}"><button class="sl-main" data-act="play" data-n="${n}"><span class="sl-av">${avatarSvg(r.avatar)}</span><span class="sl-txt"><b class="sl-name">${name}</b><span class="sl-stats"><span>${starIcon}${r.coins|0}</span><span>${icoHouse}${(r.own.b||[]).length} ${(r.own.b||[]).length===1?'Haus':'Häuser'}</span></span><span class="sl-when">${wann(r.t)}</span></span><span class="btn sl-go">Spielen</span></button><button class="rb sl-edit" data-act="edit" data-n="${n}" aria-label="${name}: Name und Bild ändern" title="Ändern">${icoPen}</button><button class="rb sl-del" data-act="del" data-n="${n}" aria-label="${name} löschen" title="Löschen">${icoBin}</button></div>`;
  }).join('');
  renderSyncPill();
 }
@@ -1063,7 +1066,7 @@ function openSlot(n,s){
  const r=s||lget(LK.slot(n));if(!isGame(r)){showSlots();return}
  if(r.gv>GV){showSlots();toast('Das Spiel wird erst aktualisiert. Bitte gleich nochmal antippen.',3200);Version.pruef(true);return}
  SLOT=n;S=fix(r);
- IT.filter(x=>!x[3]).forEach(x=>give('i',x[0]));Object.keys(CH).filter(k=>!CH[k].price).forEach(k=>give('c',k));
+ IT.filter(x=>!x[3]).forEach(x=>give('i',x[0]));Object.keys(CH).filter(k=>!CH[k].price).forEach(k=>give('c',k));Neues.start();
  if(!owned('f',S.cur))S.cur='haus:eg';
  $('slots').hidden=true;GAME.classList.remove('onsl');
  sel=-1;BM=false;closePanel();closeMenu();lade();
@@ -1108,7 +1111,7 @@ Sync.hooks((n,data)=>{
  if(!$('slots').hidden)renderSlots();
  if(k!==SLOT)return;
  if(!isGame(data)){SLOT=null;showSlots();toast('Dieser Spielstand wurde auf einem anderen Gerät gelöscht.',2800);return}
- S=fix(data);sel=-1;BM=false;closePanel();if($('modal').classList.contains('on'))closeModal();
+ S=fix(data);Neues.start();sel=-1;BM=false;closePanel();if($('modal').classList.contains('on'))closeModal();
  renderCoins();hudIcons();if(S.inW)goWorld(true);else enterFloor(S.cur,true);
  toast('Neuer Stand von einem anderen Gerät',2200);
 },st=>{

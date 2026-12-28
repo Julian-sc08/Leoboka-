@@ -103,15 +103,18 @@ function html(o){
  const it=ITEM[o.r],pr=!!it.prop,cls=linie(it),A=pr?arts(it):[];let h='';
  const show=x=>{const q=Object.assign({r:o.r},x);return pr?prop(q,it,it.svg):item(q,it,it.dyn?it.dyn(o):it.svg)};
  if(A.length)h+=`<div class="opt"><b>Form</b></div><div class="pgrid sm">${['',...A].map(v=>{const own=!v||v[0]==='@'||owned('i',v),n=!v?'Wie am Anfang':v[0]==='@'?it.name:ITEM[v].name;
-  return`<button class="tile dz${own?'':' lock'}${(o.v||'')===v?' cur':''}" data-dv="${v}" aria-label="${n}">${own?'':`<span class="tag">${starIcon}${ITEM[v].price}</span>`}${pic(it,show({v}),cls)}<span>${n}</span></button>`}).join('')}</div>`;
- h+=`<div class="opt"><b>Design</b></div><div class="pgrid sm">${[['','Ohne Muster'],...DZ].map(([d,n])=>`<button class="tile dz${(o.d||'')===d?' cur':''}" data-dz="${d}" aria-label="${n}">${pic(it,show({v:o.v,d,fa:d?undefined:o.fa}),cls)}<span>${n}</span></button>`).join('')}</div>`;
- h+=`<div class="opt"><b>${o.d?'Farbe vom Muster':'Farbe'}</b><div class="sw"><button class="orig" data-fa="" aria-label="Farbe wie am Anfang" aria-pressed="${!o.fa}">${ICO.reset}</button>${FARB.map(([c,n])=>`<button data-fa="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${o.fa===c}"></button>`).join('')}</div></div>`;
+  return`<button class="tile dz${own?'':' lock'}${(o.v||'')===v?' cur':''}" data-dv="${v}" aria-label="${n}">${own?'':Lern.schild('i',v)}${pic(it,show({v}),cls)}<span>${n}</span></button>`}).join('')}</div>`;
+ h+=`<div class="opt"><b>Design</b><small class="fpr">neues Muster ${starIcon}${Lern.MUSTER}</small></div><div class="pgrid sm">${[['','Ohne Muster'],...DZ].map(([d,n])=>`<button class="tile dz${Lern.hatFarbe(o.r,'d',d)?'':' lock'}${(o.d||'')===d?' cur':''}" data-dz="${d}" aria-label="${n}">${pic(it,show({v:o.v,d,fa:d?undefined:o.fa}),cls)}<span>${n}</span></button>`).join('')}</div>`;
+ h+=`<div class="opt"><b>${o.d?'Farbe vom Muster':'Farbe'}</b><small class="fpr">neue Farbe ${starIcon}${Lern.FARBE}</small><div class="sw"><button class="orig" data-fa="" aria-label="Farbe wie am Anfang" aria-pressed="${!o.fa}">${ICO.reset}</button>${FARB.map(([c,n])=>`<button class="${Lern.hatFarbe(o.r,'fa',c)?'':'zu'}" data-fa="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${o.fa===c}"></button>`).join('')}</div></div>`;
  return h;
 }
 function click(e){
  const o=scene()[sel];if(!o||o.k!=='i'||o.p)return false;const b=e.target.closest('[data-dz],[data-dv],[data-fa]');if(!b)return false;const D=b.dataset;
  const put=(k,v)=>{if(v)o[k]=v;else delete o[k]};
  const done=()=>{if(D.dz)S.flags['dz:'+D.dz]=1;if(D.fa)S.flags.farbe=1;if(D.dv)S.flags.form=1;pickAnim=true;snd('swap');const st=$('pBody').scrollTop;renderObjs();renderPanel();$('pBody').scrollTop=st;save()};
+ {const a='dz'in D?'d':'fa'in D?'fa':'',v=a==='d'?D.dz:D.fa;if(a&&!Lern.hatFarbe(o.r,a,v)){
+  const it=ITEM[o.r],pr=!!it.prop,q=Object.assign({r:o.r},a==='d'?{v:o.v,d:v}:{v:o.v,d:o.d,fa:v}),bild=pic(it,pr?prop(q,it,it.svg):item(q,it,it.dyn?it.dyn(o):it.svg),linie(it)),n=a==='d'?'Muster: '+DZ.find(z=>z[0]===v)[1]:'Farbe: '+(FARB.find(z=>z[0]===v)||[0,'neu'])[1];
+  Lern.farbe(o,a,v,n,bild,()=>{if(!scene().includes(o))return;put(a,v);if(a==='d')delete o.fa;done()});return true}}
  if('dz'in D){put('d',D.dz);if(D.dz)delete o.fa}
  else if('dv'in D){const v=D.dv;if(v&&v[0]!=='@'&&!owned('i',v)){openLock('i',v,()=>{closeModal();put('v',v);done()});return true}put('v',v)}
  else put('fa',D.fa);

@@ -1,5 +1,5 @@
 /* Die Stadt: eine lange Straße, an der alle Häuser stehen. Gehweg-Oberkante bei GY. */
-const GY=760,WW=15900;
+const GY=760;let WW=15900; /* wächst mit den Wochenhäusern (neues.js) */
 const WL=[
  {id:'haus',x:340,w:760,door:[720,560]},
  {id:'laden',x:1500,w:980,door:[1990,520]},
@@ -269,7 +269,7 @@ function bldPic(id){const l=WLM[id];return`<svg viewBox="${l.x-120} 0 ${l.w+240}
 /* ---------- Landschaft zwischen den Häusern ---------- */
 let worldCache={k:'',s:''};
 function worldBg(){
- const k=S.own.b.join()+'|'+S.own.f.join();
+ const k=S.own.b.join()+'|'+S.own.f.join()+'|'+(typeof Neues!=='undefined'?Neues.sig():'');
  if(worldCache.k===k)return worldCache.s;
  let s=Aussen.welt()+Aussen.boden(WW,GY);
  /* Bäume, Laternen und Bänke nur mit viel Abstand */
@@ -277,7 +277,7 @@ function worldBg(){
  s+=sch(150,90)+A.baum(150,GY+2,1.7,'#6f9f4c',21)+lamp(1140)+sch(1270,110)+R(1262,GY-104,16,104,'#93613f',2)+R(1180,GY-222,180,120,'#fdf3e4',14)
   +['Leo','Boka'].map((t,k)=>`<text x="1270" y="${GY-172+k*37}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="31" fill="#d9643c" class="n">${t}</text>`).join('')
   +sch(2600,90)+A.baum(2600,GY+2,1.6,'#6f9f4c',22)+lamp(2700)+sch(3660,90)+A.baum(3660,GY+2,1.8,'#7da552',23)+lamp(5000)+sch(5075,80)+A.baum(5075,GY+2,1.5,'#6f9f4c',24)
-  +sch(6720,100)+A.baum(6720,GY+2,1.9,'#6f9f4c',25)+bench(6900)+lamp(7130)+sch(7320,90)+A.baum(7320,GY+2,1.6,'#7da552',26)+lamp(8460)+bench(8490)+sch(10230,90)+A.baum(10230,GY+2,1.8,'#6f9f4c',27);
+  +sch(6440,90)+A.baum(6440,GY+2,1.6,'#6f9f4c',25)+lamp(7290)+sch(7420,80)+A.baum(7420,GY+2,1.5,'#7da552',26)+lamp(8460)+bench(8490)+sch(10230,90)+A.baum(10230,GY+2,1.8,'#6f9f4c',27);
  s+=WL.map(l=>A.licht(wBuilding(l.id))).join('');
  worldCache={k,s};
  return s;

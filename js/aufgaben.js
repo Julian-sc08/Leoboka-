@@ -28,7 +28,7 @@ const TASKS=[
  tidyG('a6','Stell die Schuhe im Flur ins Schuhregal','schuhe',30),
  ['t2','Zieh jemanden neu an',s=>[s.stats.dressed,1],20,'figuren'],
  ['t14','Tausche 3 Sachen gegen andere aus',s=>[s.stats.swapped,3],20,'haus'],
- ['t3','Kauf etwas mit Sternen',s=>[s.stats.bought,1],20,'laden'],
+ ['t3','Hol dir etwas Neues',s=>[s.stats.bought,1],20,'laden'],
  ['t16','Kauf 5 Sachen im Supermarkt',s=>[s.stats.shop||0,5],30,'laden'],
  tidyT('a2','Räum das Kinderzimmer auf','haus:og1',40),
  tidyT('a3','Räum das Spielzimmer auf','haus:og2',40),
@@ -45,7 +45,7 @@ const TASKS=[
  ['t10','Habe 5 Etagen offen',s=>[s.own.f.length,5],100,'orte'],
  ['t11','Kauf 25 Sachen',s=>[s.stats.bought,25],250,'laden'],
  ['t12','Memory, Sternenfang und Rechenblitz auf Schwer geschafft',s=>[all3(3).filter(f=>s.flags[f]).length,3],400,'spiele'],
- ['t13','Alle Häuser offen',s=>[s.own.b.length,BUILD.length],500,'orte'],
+ ['t13','Alle Häuser offen',s=>[s.own.b.filter(b=>!b.startsWith('wh_')).length,BUILD.filter(b=>!b.woche).length],500,'orte'],
  /* Einrichten */
  ...[[25,40],[75,80],[200,150]].map(([z,n])=>statT('hp'+z,`Stelle ${z} Sachen auf`,'placed',z,n,'haus')),
  statT('hs60','Tausche 60 Sachen gegen andere aus','swapped',60,150,'haus'),
@@ -83,11 +83,16 @@ const TASKS=[
   ['mc8','Gewinne 6 Spiele im Einkaufszentrum',s=>[M.filter(g=>[1,2,3].some(k=>s.flags[g.id+k])).length,6],120,'spiele'],['mc9',`Gewinne alle ${M.length} Spiele im Einkaufszentrum`,s=>[M.filter(g=>[1,2,3].some(k=>s.flags[g.id+k])).length,M.length],300,'spiele'],statT('md1','Mach ein Foto in der Fotobox','fotos',1,20,'laden'),statT('md2','Mach 10 Fotos in der Fotobox','fotos',10,80,'laden'),statT('md3','Wünsch dir 3-mal etwas am Brunnen','wunsch',3,25,'laden'),statT('md4','Lass 3 Figuren über den Laufsteg gehen','laufsteg',3,40,'laden'),statT('md5','Rutsch 3-mal die Wasserrutsche hinunter','gerutscht',3,30,'laden'),statT('md6','Lies 5 Bücher zu Ende','gelesen',5,60,'laden'),statT('md7','Bestell 5-mal etwas zu essen oder zu trinken','bestellt',5,30,'laden'),['md8','Gewinne alle drei Spielautomaten',s=>[['rakete','froschi','drache'].filter(g=>[1,2,3].some(k=>s.flags[g+k])).length,3],90,'spiele']]})(),
  /* Einkaufen */
  ...[[15,50],[40,120],[100,300]].map(([z,n])=>statT('ls'+z,`Kauf ${z} Sachen im Supermarkt`,'shop',z,n,'laden')),
+ ...[[1,15],[10,60],[50,250],[150,600]].map(([z,n])=>statT('ma'+z,`Löse ${z===1?'eine Mathe-Aufgabe':z+' Mathe-Aufgaben'}`,'mathe',z,n,'knobeln')),
+ ...[[1,15],[10,60],[50,250],[150,600]].map(([z,n])=>statT('en'+z,`Löse ${z===1?'eine Englisch-Aufgabe':z+' Englisch-Aufgaben'}`,'englisch',z,n,'knobeln')),
+ ...[[1,20],[5,50],[25,200],[100,600]].map(([z,n])=>statT('kp'+z,z===1?'Öffne eine Kapsel im Automaten':`Öffne ${z} Kapseln im Automaten`,'kapsel',z,n,'laden')),
+ ...[[1,100],[4,300],[12,900]].map(([z,n])=>[`wh${z}`,z===1?'Hol dir ein Haus der Woche':`Habe ${z} Wochenhäuser`,s=>[s.own.b.filter(b=>b.startsWith('wh_')).length,z],n,'orte']),
+ statT('fv5','Kauf 5 neue Farben oder Muster','farben',5,40,'laden'),
  ...[[50,300],[100,500],[200,900]].map(([z,n])=>statT('lb'+z,`Kauf ${z} Sachen`,'bought',z,n,'laden')),
  ...[[500,50],[2000,150],[10000,600]].map(([z,n])=>statT('lv'+z,`Verdien ${z} Sterne`,'verdient',z,n,'laden')),
  /* Orte */
  ...BUILD.flatMap(b=>b.floors.filter(f=>f.key!=='haus:eg').map(f=>flagT('o_'+f.key,`Besuch: ${b.name}, ${f.name}`,'visit:'+f.key,20,'orte'))),
- ['of10','Habe 10 Etagen offen',s=>[s.own.f.length,10],200,'orte'],['ofall','Habe alle Etagen offen',s=>[s.own.f.length,BUILD.reduce((a,b)=>a+b.floors.length,0)],600,'orte'],
+ ['of10','Habe 10 Etagen offen',s=>[s.own.f.length,10],200,'orte'],['ofall','Habe alle Etagen offen',s=>[s.own.f.filter(f=>!f.startsWith('wh_')).length,BUILD.filter(b=>!b.woche).reduce((a,b)=>a+b.floors.length,0)],600,'orte'],
  ...[[1,15],[10,60]].map(([z,n])=>statT('op'+z,z===1?'Nimm etwas in der Tasche mit in ein anderes Zimmer':'Nimm 10-mal etwas in der Tasche mit','tasche',z,n,'orte'))
 ];
 const taskSt=t=>{const[a,b]=t[2](S);return{t,a:Math.min(a,b),b,done:a>=b,got:S.claimed.includes(t[0])}};

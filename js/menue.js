@@ -19,7 +19,7 @@ const BEREICH={
   ['tv','Fernsehen & Musik','tv',268,112,46,'tv radio laptop plattenspieler konsole'],['regal','Regale','regal',330,114,82,'regal kommode wandregal brett'],['pflanze','Pflanzen','topfpflanze',22,120,56,'topfpflanze vase blumen'],['wand','Bilder & Spiegel','bild_berge',88,50,34,'bild rahmen fb_foto spiegel uhr'],['tasche','Handy & Co.','tasche',196,146,24,'tasche haushalt'],['fest','Feste','geschenk',236,144,26,'ballon geschenk kuerbis osterkorb schneemann']]},
  spiel:{n:'Spielen & Lernen',i:'teddy',bg:'#dccbff',bg2:'#f4eeff',l:'#7a4fc9',s:[
   ['teddy','Kuscheltiere & Puppen','teddy',44,130,44,'teddy puppe einhorn w_schaukelpferd'],['ball','Spielzeug','spielauto',104,142,24,'ball kloetze spielauto kreisel flieger k:Flugzeug'],['truhe','Kisten & Truhen','truhe',164,130,40,'truhe kiste karton w_koffer'],['musik','Musik','trommel',228,128,44,'gitarre trommel xylophon mikrofon klavier'],
-  ['tafel','Tafeln & Malen','tafel',96,84,56,'tafel staffelei stifte'],['schule','Schule','schulbank',300,132,46,'schulbank buecher buch schulranzen'],['forsch','Forschen','globus',188,70,44,'globus mikroskop teleskop'],['konsole','Technik','konsole',258,60,22,'konsole laptop radio tv'],['buero','Büro & Basteln','buero',206,144,22,'buero stifte papier'],['werk','Werkstatt','w_farbdose',330,68,34,'werkbank werkzeugkiste leiter w_farbdose']]},
+  ['tafel','Tafeln & Malen','tafel',96,84,56,'tafel staffelei stifte'],['schule','Schule','schulbank',300,132,46,'schulbank buecher buch schulranzen'],['forsch','Forschen','globus',188,70,44,'globus mikroskop teleskop'],['konsole','Technik','konsole',258,60,22,'konsole laptop radio tv tagesautomat'],['buero','Büro & Basteln','buero',206,144,22,'buero stifte papier'],['werk','Werkstatt','w_farbdose',330,68,34,'werkbank werkzeugkiste leiter w_farbdose']]},
  garten:{n:'Garten & Tiere',i:'baum',bg:'#c3efa5',bg2:'#effbe6',l:'#3f8f3a',s:[
   ['baum','Pflanzen','baum',40,112,90,'baum topfpflanze blumen vase pilz'],['zelt','Camping','zelt',122,108,58,'zelt lagerfeuer grill kuehlbox laterne campingstuhl angel k:Angel rettungsring k:Rettungsring boot k:Segelboot k:Hängematte k:Steg'],['bank','Bänke & Schaukeln','parkbank',204,106,38,'parkbank liegestuhl sonnenschirm schaukel'],['deko','Garten-Deko','gartenzwerg',262,108,46,'gartenzwerg giesskanne vogelhaus pylone muelleimer papierkorb papier'],
   ['tier','Tiere','hund',84,142,34,'katze hund hase hamster igel schildkroete pony'],['vogel','Vögel','papagei',318,76,40,'vogel papagei eule adler k:Adler'],['tierzeug','Für Tiere','hundekorb',170,144,26,'hundekorb napf katzenbaum vogelkaefig hamsterkaefig aquarium'],['wasser','Aquarien','aquarium',316,142,34,'aquarium']]},
@@ -51,7 +51,7 @@ function zimmer(){
  if(BERK==='laden')return`<svg viewBox="0 0 360 150" style="--l:${B.l}"><path class="zl" d="M10 34H350L340 4H20ZM16 34V148M344 34V148M10 34${Array.from({length:10},()=>'q17 22 34 0').join('')}"/>${[['bett','bett'],['bad','toilette'],['kueche','herd'],['wohnen','sofa'],['spiel','teddy'],['garten','baum'],['mall','ml_tasche'],['figuren','']].map(([k,id],q)=>g(k,k==='figuren'?'Figuren':BEREICH[k].n,id?strich(id,38+q*41,k==='garten'?128:122,ITEM[itId(id)].h/ITEM[itId(id)].w>1?46:26):`<g class="spr" transform="translate(${38+q*41} 128) scale(.13)" style="--w:13px">${person(CH.robo)}</g><rect x="${17+q*41}" y="68" width="44" height="64" fill="transparent"/>`)).join('')}</svg>`;
  return`<svg viewBox="0 0 360 150" style="--l:${B.l}">${raum}${B.s.map(([k,n,id,x,y,h])=>g(k,n,strich(id,x,y,h))).join('')}</svg>`;
 }
-const itTile=(k,id,lz)=>{const own=owned(k,id),d=k==='c'?CH[id]:ITEM[id];return`<button class="tile it${own?'':' lock'}" data-k="${k}" data-id="${id}"${lz?' data-lz="1"':''} aria-label="${d.name}" title="${d.name}">${lz?'':mini(k,id)}${own?'':`<span class="tag">${starIcon}${d.price}</span>`}</button>`};
+const itTile=(k,id,lz)=>{const own=owned(k,id),d=k==='c'?CH[id]:ITEM[id];return`<button class="tile it${own?'':' lock'}" data-k="${k}" data-id="${id}"${lz?' data-lz="1"':''} aria-label="${d.name}" title="${d.name}">${lz?'':mini(k,id)}${own?'':Lern.schild(k,id)}</button>`};
 const cartN=()=>IT.filter(a=>!owned('i',a[0])).length;
 function gitter(){
  if(BERK==='laden'){const k=BSUB.laden;let l;
@@ -98,7 +98,7 @@ let FGC='alle';
 function strasse(){
  const fav=S.fav||[],ids=Object.keys(CH).filter(id=>FGC==='alle'||(FGC==='herz'?fav.includes(id):FGR[FGC][1].includes(id))).sort((a,b)=>(owned('c',b)-owned('c',a))||(CH[a].price-CH[b].price));
  const hz=on=>`<svg viewBox="-12 -11 24 22"><path d="M0 9C-13 0 -10 -9 -4.5 -9C-1.5 -9 0 -6.5 0 -5C0 -6.5 1.5 -9 4.5 -9C10 -9 13 0 0 9Z" fill="${on?'#ff4f8b':'#fff'}" stroke="${on?'#fff':'#3b2622'}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
- $('trayB').innerHTML=ids.length?ids.map(id=>`<div class="fgw" style="--z:${CH[id].size||1}"><button class="tile ch${owned('c',id)?'':' lock'}" data-k="c" data-id="${id}" aria-label="${CH[id].name}">${mini('c',id)}${owned('c',id)?'':`<span class="tag">${starIcon}${CH[id].price}</span>`}</button><button class="fav" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="${CH[id].name} als Liebling">${hz(fav.includes(id))}</button></div>`).join(''):'<p class="tleer">Tippe bei einer Figur auf das Herz, dann steht sie hier.</p>';
+ $('trayB').innerHTML=ids.length?ids.map(id=>`<div class="fgw" style="--z:${CH[id].size||1}"><button class="tile ch${owned('c',id)?'':' lock'}" data-k="c" data-id="${id}" aria-label="${CH[id].name}">${mini('c',id)}${owned('c',id)?'':Lern.schild('c',id)}</button><button class="fav" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="${CH[id].name} als Liebling">${hz(fav.includes(id))}</button></div>`).join(''):'<p class="tleer">Tippe bei einer Figur auf das Herz, dann steht sie hier.</p>';
  const kopf=id=>avatarSvg(id);
  $('trayT').innerHTML=Object.entries(FGR).map(([k,[n]])=>`<button data-fg="${k}" class="${k===FGC?'on':''}" aria-label="${n}" title="${n}" aria-pressed="${k===FGC}">${k==='herz'?hz(1):k==='alle'?'<b>Alle</b>':kopf({kind:'mia',gross:'sara',bunt:'zip'}[k])}</button>`).join('')+'<button class="tx" id="trayX" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>';
 }
@@ -115,9 +115,12 @@ function mehr(on){MEHR=on;GAME.classList.toggle('mehr',on);const b=$('bMore');b.
 
 /* ---------- Laden in der Stadt: Häuser ---------- */
 function hausLaden(){
- const l=BUILD.filter(b=>!owned('b',b.id));
- openModal(`<h2>Neue Häuser</h2>${l.length?`<div class="hgrid">${l.map(b=>`<button class="hk" data-hb="${b.id}">${bldPic(b.id)}<b>${b.name}</b><span>${b.price?starIcon+b.price:lockIcon+' Eltern-Code'}</span></button>`).join('')}</div>`:'<p>Du hast schon alle Häuser!</p>'}`,1);
- $('mb').onclick=e=>{const b=e.target.closest('[data-hb]');if(b)openLock('b',b.dataset.hb)};
+ const wo=Neues.jetzt(),hab=owned('b',wo),l=BUILD.filter(b=>!b.woche&&!owned('b',b.id)),v=Neues.verpasst(),t=Neues.nochTage();
+ const kachel=(id,x='')=>`<button class="hk${x}" data-hb="${id}">${bldPic(id)}<b>${BMAP[id].name}</b><span>${owned('b',id)?'Gehört dir':stiftIcon+' 10 Mathe-Aufgaben'}</span></button>`;
+ openModal(`<h2>Haus der Woche</h2><p>${hab?'Das hast du schon!':'Löse 10 Mathe-Aufgaben, dann gehört es für immer dir.'} ${t===1?'Morgen':'In '+t+' Tagen'} kommt das nächste.</p><div class="hgrid">${kachel(wo,' gross')}</div>
+  ${v.length?`<h3>Aus früheren Wochen</h3><div class="hgrid">${v.map(id=>kachel(id)).join('')}</div>`:''}
+  ${l.length?`<h3>Mehr Häuser</h3><div class="hgrid">${l.map(b=>kachel(b.id)).join('')}</div>`:''}`,1);
+ $('mb').onclick=e=>{const b=e.target.closest('[data-hb]');if(!b)return;const id=b.dataset.hb;if(owned('b',id)){closeModal();goBuilding(id)}else openLock('b',id)};
 }
 
 /* ---------- Ladebild ---------- */

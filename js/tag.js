@@ -48,7 +48,7 @@ const Tag=(()=>{
    const kreis=(cx,cy,r,stops)=>{const q=x.createRadialGradient(cx/M,cy/M,0,cx/M,cy/M,r/M);stops.forEach(([p,c])=>q.addColorStop(p,c));x.fillStyle=q;x.fillRect((cx-r)/M,(cy-r)/M,2*r/M,2*r/M)};
    da.forEach(l=>kreis(l.x,l.y,l.r,[[0,'rgba(0,0,0,.96)'],[.35,'rgba(0,0,0,.72)'],[.7,'rgba(0,0,0,.28)'],[1,'rgba(0,0,0,0)']]));
    /* durch das Fenster sieht man den Nachthimmel */
-   if(inn)((roomArt(r).w||{}).wins||[]).forEach(([a,b,w,h])=>{x.fillStyle='rgba(0,0,0,.62)';x.fillRect((k*1600+a)/M,b/M,w/M,h/M)});
+   if(inn)((roomArt(r).w||{}).wins||[]).forEach(([a,b,w,h,,id,form,def])=>{x.fillStyle='rgba(0,0,0,.62)';const d=FEN.licht((id?fixSt(id):0)||def||0,w,h,form).d;if(!d){x.fillRect((k*1600+a)/M,b/M,w/M,h/M);return}x.beginPath();d.forEach(([u,v],i)=>x[i?'lineTo':'moveTo']((k*1600+a+u*w)/M,(b+v*h)/M));x.closePath();x.fill()});
    if(so&&so.x>=k*1600&&so.x<k*1600+1600)kreis(so.x,so.y,300,[[0,'rgba(0,0,0,.8)'],[.6,'rgba(0,0,0,.6)'],[1,'rgba(0,0,0,0)']]);
    x.globalCompositeOperation='source-over';
    da.forEach(l=>kreis(l.x,l.y,l.r*.8,[[0,`rgba(${l.c},.42)`],[.22,`rgba(${l.c},.2)`],[1,`rgba(${l.c},0)`]]));
