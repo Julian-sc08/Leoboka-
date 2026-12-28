@@ -114,7 +114,7 @@ function enterFloor(key,quiet){
  if(!quiet){snd('door');save(1)}
  const left=S.scenes[key].filter(o=>o.m).length;
  if(left&&!S.flags['messHint:'+key]){S.flags['messHint:'+key]=1;setTimeout(()=>toast('Hier ist es unordentlich! Zieh die Sachen in die Kiste, den Wäschekorb, den Papierkorb oder das Schuhregal.',3600),quiet?900:450)}
- else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast(key.startsWith('mall')?'Willkommen im Einkaufszentrum! Nimm dir Sachen aus dem Regal und zieh sie zum Bezahlen auf die Kasse.':'Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und bezahl an der Kasse.',4200),quiet?900:450)}
+ else if(SHOP[key]&&!S.flags.shopIntro){S.flags.shopIntro=1;setTimeout(()=>toast(key.startsWith('mall')?'Willkommen im Einkaufszentrum! Nimm dir Sachen aus dem Regal und zieh sie zum Bezahlen auf die Kasse.':'Willkommen im Supermarkt! Nimm dir Sachen aus dem Regal, leg sie in den Einkaufswagen und löse an der Kasse ein paar Aufgaben.',4200),quiet?900:450)}
 }
 function drawBg(){Aussen.rand();$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markPic();markFix();if(typeof drawSpots==='function')drawSpots()}
 /* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
@@ -271,7 +271,10 @@ const doorTf=p=>{const q=scene()[p.host],it=ITEM[q.r];return`translate(${q.x} ${
 /* Glastüren (Kühlregal): offen oder zu, nur solange das Spiel läuft */
 const DOORS=new Set();let doorAnim=null;
 function toggleDoor(id){if(DOORS.has(id))DOORS.delete(id);else DOORS.add(id);doorAnim=id;snd('door');if(sel>=0)sel=-1;renderObjs()}
-const ptag=o=>{const pr=ITEM[o.r].price;return`<g transform="scale(${o.f<0?-1:1} 1)">${pr?`${R(-23,5,46,22,'#fff8ec',7)}<path d="${STAR(-10,16,7.5)}" fill="#ffd23f" style="stroke-width:2"/><text x="7" y="22.5" text-anchor="middle" font-size="15" font-weight="700" fill="#3b2622" font-family="Fredoka,sans-serif">${pr}</text>`:`${R(-30,5,60,22,'#e9f7d8',7)}<text x="0" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#2f6b3a" font-family="Fredoka,sans-serif">gratis</text>`}</g>`};
+/* Schild am Regal: Stift = so viele Aufgaben, Stern = nur eine andere Farbe von etwas, das man schon hat */
+const PSTIFT='<path d="M-20 21l1.500-5.500L-8 5l4.500 4.500L-14.500 20Z" fill="#ffd23f" style="stroke-width:2;stroke-linejoin:round"/><path d="M-10.700 7.700l4.500 4.500" style="stroke-width:2"/>';
+const ptag=o=>{const f=`text-anchor="middle" font-weight="700" font-family="Fredoka,sans-serif"`,c=owned('i',o.r)?null:Lern.kosten('i',o.r);
+ return`<g class="ptag" transform="scale(${o.f<0?-1:1} 1)">${c?`${R(-26,1,52,26,c.n?'#e4f6ff':'#fff8ec',7)}${c.n?PSTIFT:`<path d="${STAR(-11,14,8)}" fill="#ffd23f" style="stroke-width:2"/>`}<text x="10" y="20.5" font-size="18" fill="#2a1a17" ${f}>${c.n||c.p}</text>`:`${R(-30,3,60,24,'#e9f7d8',7)}<text x="0" y="21" font-size="16" fill="#1f4a28" ${f}>deins</text>`}</g>`};
 let _kk=[],_par=[],_liste=[],_weg=new Set();
 function renderObjs(){
  updPocket();
