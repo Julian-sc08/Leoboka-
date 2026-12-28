@@ -131,15 +131,19 @@ function fotoClick(e){
 let KATQ='';
 const katKopf=()=>`<div class="kstr" role="group" aria-label="Gruppen">${Object.entries(KATG).map(([k,g])=>`<button data-sub="${k}" class="${k===BSUB.alles&&!KATQ?'on':''}" aria-label="${g.n}" title="${g.n}" aria-pressed="${k===BSUB.alles&&!KATQ}">${mini('i',FAM['k:'+g.ic].ids[0])}</button>`).join('')}</div>`;
 const katAbschnitt=(n,ids)=>`<section class="ksec"><h4>${n}${ids.length>1?`<i>${ids.length}</i>`:''}</h4><div class="igrid">${ids.map(id=>itTile('i',id,1)).join('')}</div></section>`;
-const glatt=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+const glatt=s=>s.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[-\s]+/g,'');
+/* „Vögel“, „Bäume“ und „Kerzen“ finden auch Vogel, Baum und Kerze */
+const stamm=q=>[q,...['en','er','n','e','s'].filter(x=>q.length-x.length>=3&&q.endsWith(x)).map(x=>q.slice(0,-x.length))];
 /* andere Wörter für dieselbe Sache */
-const KATW={'Fotokette':'fotos bilderkette','Rauchmelder':'feuermelder','Fotoleine':'fotokette leine','Zettel':'post-it postit notiz','Papierhandtücher':'seifenspender spender','Desinfektion':'seifenspender spender','Lampe':'nachtlicht nachtlampe nachtlaempchen','Laterne':'nachtlicht','Regalbrett':'mini regal wandregal','Sparschwein':'schwein','Marmelade':'marmeladenglas','Glas':'marmeladenglas','Buch':'buecher','Klopapier':'toilettenpapier','Messlatte':'groesse messen','Hut':'huete','Fläschchen':'seifenspender','Seife':'seifenspender','Bodenlicht':'nachtlicht'};
+const KATW={'Segelboot':'schiff segelschiff','Hemd':'t-shirt tshirt','Pflanze':'blumentopf topfpflanze','Laubbaum':'baum','Tanne':'tannenbaum baum','Palme':'baum','Vogel':'möwe','Adler':'vogel','Eule':'vogel','Ente':'vogel','Strauch':'busch','Bilderrahmen':'rahmen','Straßenlampe':'laterne strassenlaterne','Schaukelgestell':'schaukel spielplatz','Rutsche':'spielplatz','Uhr':'wanduhr','Hochhaus':'haus gebäude','Leitkegel':'pylone hütchen','Fotokette':'fotos bilderkette','Rauchmelder':'feuermelder','Fotoleine':'fotokette leine','Zettel':'post-it postit notiz','Papierhandtücher':'seifenspender spender','Desinfektion':'seifenspender spender','Lampe':'nachtlicht nachtlampe nachtlämpchen','Laterne':'nachtlicht','Regalbrett':'mini-regal wandregal','Sparschwein':'schwein','Marmelade':'marmeladenglas','Glas':'marmeladenglas','Buch':'bücher','Klopapier':'toilettenpapier','Messlatte':'größe messen','Hut':'hüte','Fläschchen':'seifenspender','Seife':'seifenspender','Bodenlicht':'nachtlicht'};
 function katInhalt(){
- if(KATQ){const q=glatt(KATQ),tr=(n,x)=>glatt(n).includes(q)||(x&&x.includes(q)),l=[];
-  KATF.forEach(f=>{const F=FAM[f];if(tr(F.name,KATW[F.name]))l.push([F.name,F.ids])});
-  FAML.forEach(F=>{const ids=F.ids.filter(id=>!ITEM[id].noShop&&(tr(F.name)||tr(ITEM[id].name)));if(ids.length)l.push([F.name,ids])});
-  l.sort((a,b)=>glatt(b[0]).startsWith(q)-glatt(a[0]).startsWith(q));
-  return l.length?l.slice(0,40).map(a=>katAbschnitt(...a)).join(''):'<p class="sub mid">Dazu gibt es nichts. Probier ein anderes Wort.</p>'}
+ if(KATQ){const Q=stamm(glatt(KATQ)),l=[];if(!Q[0])return'';
+  /* 0 = genau so, 1 = fängt so an, 2 = kommt darin vor, 3 = nur in einem anderen Wort dafür */
+  const rang=(n,x)=>{const g=glatt(n),w=x?x.split(' ').map(glatt):[];return Math.min(9,...Q.map((q,i)=>g===q?0:w.includes(q)?.5:g.startsWith(q)?1+i*.01:g.includes(q)?2+i*.01:w.some(y=>y.includes(q))?3:9))};
+  KATF.forEach(f=>{const F=FAM[f],r=rang(F.name,KATW[F.name]);if(r<9)l.push([F.name,F.ids,r])});
+  FAML.forEach(F=>{const r=rang(F.name),ids=F.ids.filter(id=>!ITEM[id].noShop&&(r<9||rang(ITEM[id].name)<9));if(ids.length)l.push([F.name,ids,r<9?r:4])});
+  l.sort((a,b)=>a[2]-b[2]);
+  return l.length?l.slice(0,40).map(a=>katAbschnitt(a[0],a[1])).join(''):'<p class="sub mid">Dazu gibt es nichts. Probier ein anderes Wort.</p>'}
  const g=KATG[BSUB.alles]||KATG.bild;return`<h3 class="kh">${g.n}</h3>`+g.l.map(f=>katAbschnitt(FAM[f].name,FAM[f].ids)).join('');
 }
 const katHtml=()=>`<input class="ksuche" id="ksuche" type="search" placeholder="Suchen, z. B. Mobile" aria-label="Sachen suchen" autocomplete="off" enterkeyhint="search"><div id="kliste">${katInhalt()}</div>`;
