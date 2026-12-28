@@ -267,7 +267,7 @@ const Leben=(()=>{
 
  /* Denkblase angetippt: das Passende zeigen oder daneben legen */
  /* ---------- Hunger bei Katzen und Hunden: mit Napf gehen sie selbst fressen, ohne Napf kommt die Denkblase ---------- */
- let tierT=0;const tiername=o=>{const a=Tiere.art(o);return(a===1?o.r.startsWith('katze'):a[0]==='k')?'Die Katze':'Der Hund'};
+ let tierT=0;const tiername=o=>{const a=Tiere.art(o);return(a===1?/katze/i.test(o.r):a[0]==='k')?'Die Katze':'Der Hund'};
  function tierRunde(){if(!an||document.hidden||inW||!S||SLOT==null||!S.cur||drag||PD||$('modal').classList.contains('on'))return;
   const L=scene().filter(o=>o.k==='i'&&!o.p&&Tiere.haus(o));if(!L.length)return;const t=Date.now(),H=L.filter(o=>o.hu);
   if(H.length){tierT=t+120000+Math.random()*60000;H.forEach(o=>{if(Tiere.napf(o))Tiere.eile(o);else if(o.hu===1){o.hu=2;FX.sound(tiername(o)==='Die Katze'?'meow':'woof');malen();save(true)}})}
