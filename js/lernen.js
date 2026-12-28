@@ -45,7 +45,7 @@ function start(o,fach){
    ${o.nur?'':`<div class="chips lfach"><button class="chip${fach==='mathe'?' on':''}" data-fach="mathe" aria-pressed="${fach==='mathe'}">Mathe</button><button class="chip${fach==='englisch'?' on':''}" data-fach="englisch" aria-pressed="${fach==='englisch'}">Englisch</button></div>`}
    <small class="lthema">${f.t}</small><div class="lq">${f.q}</div>
    ${f.a?`<div class="lwahl${f.a.some(q=>q.replace(/<[^>]+>/g,'').length>18)?' lang':''}">${f.a.map((q,k)=>`<button class="btn alt" data-a="${k}">${q}</button>`).join('')}</div>`
-    :`<div class="lein"><output id="lein">${ein||'&nbsp;'}</output>${f.u?`<b>${f.u}</b>`:''}</div><div class="ltast">${['7','8','9','del','4','5','6','−','1','2','3',',','0','ok'].map(n=>`<button class="btn ${n==='ok'?'go':'alt'}${n==='ok'?' br2':n==='0'?' br2':''}" data-t="${n}"${n==='del'?' aria-label="Löschen"':n==='−'?' aria-label="Minus"':n===','?' aria-label="Komma"':''}>${n==='del'?'⌫':n==='ok'?'Fertig':n}</button>`).join('')}</div>`}
+    :`<div class="lein"><output id="lein">${ein||'&nbsp;'}</output>${f.u?`<b>${f.u}</b>`:''}</div><div class="ltast">${['7','8','9','del','4','5','6','−','1','2','3','0','ok'].map(n=>`<button class="btn ${n==='ok'?'go':'alt'}${n==='ok'?' br2':n==='0'?' br2':n==='−'?' hoch2':''}" data-t="${n}"${n==='del'?' aria-label="Löschen"':n==='−'?' aria-label="Minus"':''}>${n==='del'?'⌫':n==='ok'?'Fertig':n}</button>`).join('')}</div>`}
    <div class="lant" id="lant" aria-live="polite"></div>`;
  }
  function tipp(n){
