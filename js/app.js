@@ -5,11 +5,12 @@ const $=i=>document.getElementById(i);
 function fresh(){
  return {v:2,t:0,id:Math.random().toString(36).slice(2,10),name:'',avatar:'mia',coins:80,snd:true,cur:'haus:eg',inW:true,cam:{'haus:eg':1600,welt:0},hint:0,
   own:{b:['haus'],f:['haus:eg'],c:Object.keys(CH).filter(k=>!CH[k].price),i:IT.filter(a=>!a[3]).map(a=>a[0]),w:[],t:[]},
-  scenes:{},off:{},flags:{},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
+  scenes:{},off:{},flags:{schlicht:1},tidy:{},wand:{},pics:{},fix:{},pocket:[],stats:{placed:0,dressed:0,bought:0,wins:0,swapped:0,tidied:0,shop:0,cakes:0,sit:0,hold:0,tasche:0,verdient:0},claimed:[]};
 }
 function fix(s){const d=fresh();if(!s||s.v!==2)return d;delete d.id;for(const k in d)if(s[k]===undefined)s[k]=d[k];for(const k in d.own)s.own[k]??=d.own[k];for(const k in d.stats)s.stats[k]??=0;
  delete s.code;delete s.fails;delete s.lockUntil;
  for(const k in s.scenes)s.scenes[k]=(s.scenes[k]||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r]));
+ schlichtAlt(s);
  s.pocket=(s.pocket||[]).filter(g=>g&&g.o&&(g.o.k==='c'?CH[g.o.r]:ITEM[g.o.r])).map(g=>(g.car=(g.car||[]).filter(o=>o&&(o.k==='c'?CH[o.r]:ITEM[o.r])),g));return s}
 let S,SLOT=null,sel=-1,G=null;
 let ELT=lget(LK.eltern)||{code:null,t:0},LOCK=lget(LK.sperre)||{fails:0,until:0};
@@ -64,7 +65,7 @@ let camX=0,inW=false,wkDir=1,wkT,VW=1600,SPX=1;
 const curW=()=>inW?WW:floorW(S.cur);
 const camRange=()=>{const W=curW();return W>=VW?[0,W-VW]:[(W-VW)/2,(W-VW)/2]};
 const svgPx=()=>svg.getBoundingClientRect().width||1;
-const panelPx=()=>GAME.classList.contains('pon')&&!inW?$('panel').offsetWidth+14:0;
+const panelPx=()=>GAME.classList.contains('pon')&&!inW&&!GAME.classList.contains('pcol')&&!GAME.classList.contains('ghost')?$('panel').offsetWidth+14:0;
 const visW=()=>VW*Math.max(.25,1-panelPx()/svgPx());
 function fitStage(){const r=svg.getBoundingClientRect();if(r.width>0&&r.height>0){VW=1000*r.width/r.height;SPX=1000/r.height}if(S)setCam(camX);if(S&&typeof drawSpots==='function')drawSpots()}
 function setCam(x,saveIt){
@@ -91,10 +92,10 @@ function panTo(x){
 /* ---------- Etagen ---------- */
 function enterFloor(key,quiet){
  if(MAT&&(MAT.s!==S||MAT.key!==key))dematerialize();
- inW=false;S.inW=false;GAME.classList.remove('inw');
+ inW=false;S.inW=false;GAME.classList.remove('inw');hudOrt();
  S.cur=key;S.flags['visit:'+key]=1;sel=-1;if(pMode==='swap'||pMode==='dress'||pMode==='pic'||pMode==='fix')closePanel();
- if(!S.scenes[key])S.scenes[key]=(DEF[key]||[]).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
- if(MESS[key]&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
+ if(!S.scenes[key])S.scenes[key]=defOf(key).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
+ if(MESS[key]&&(MESSNEU.has(key)||isVoll(key))&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
  addStuff(key);materialize(key);restock(key);
  drawBg();
  renderObjs();
@@ -111,9 +112,9 @@ function drawBg(){$('bg').innerHTML=`<g class="bgs">${floorBg(S.cur)}</g>`;markP
 /* Was früher fest gemalt war, kommt einmal dazu; im Supermarkt werden die Regale gefüllt */
 function addStuff(key){
  const sc=S.scenes[key];
- if(ADD[key]&&!S.flags['add1:'+key]){S.flags['add1:'+key]=1;
+ if(isVoll(key)&&ADD[key]&&!S.flags['add1:'+key]){S.flags['add1:'+key]=1;
   ADD[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>{if(k==='i'&&!ITEM[r])return;const o={k,r,x,y,f,s};if(m)o.m=m;sc.push(o)})}
- if(ADD2[key]&&!S.flags['add2:'+key]){S.flags['add2:'+key]=1;
+ if(isVoll(key)&&ADD2[key]&&!S.flags['add2:'+key]){S.flags['add2:'+key]=1;
   ADD2[key].forEach(([k,r,x,y,f=1,s=1])=>{if(k==='i'&&!ITEM[r])return;sc.push({k,r,x,y,f,s})})}
  const sh=SHOP[key];if(!sh)return;
  if(!S.flags['shop1:'+key]){S.flags['shop1:'+key]=1;
@@ -132,9 +133,8 @@ function renderLift(){
  const up=b.floors[i+1],dn=b.floors[i-1];
  $('lift').innerHTML=`<button class="lb" id="lUp" ${up?'':'disabled'} aria-label="Eine Etage hoch">${up?(owned('f',up.key)?'':lockIcon):''}<svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="lf" id="lHouse" aria-label="Alle Etagen">${b.floors.slice().reverse().map(f=>`<i class="${f.key===S.cur?'on':''}${owned('f',f.key)?'':' lo'}"></i>`).join('')}</button>
-  <button class="lb" id="lDn" ${dn?'':'disabled'} aria-label="Eine Etage runter">${dn?(owned('f',dn.key)?'':lockIcon):''}<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="lb out" id="lOut" aria-label="Raus in die Stadt" title="Raus in die Stadt"><svg viewBox="0 0 24 24"><path d="M4 21V10l8-6 8 6v11h-6v-6h-4v6Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg></button>`;
- $('lOut').onclick=()=>goWorld();$('lUp').onclick=()=>up&&goFloor(up.key);$('lDn').onclick=()=>dn&&goFloor(dn.key);$('lHouse').onclick=()=>openHouse(b.id);
+  <button class="lb" id="lDn" ${dn?'':'disabled'} aria-label="Eine Etage runter">${dn?(owned('f',dn.key)?'':lockIcon):''}<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+ $('lUp').onclick=()=>up&&goFloor(up.key);$('lDn').onclick=()=>dn&&goFloor(dn.key);$('lHouse').onclick=()=>openHouse(b.id);
 }
 function goFloor(key){if(owned('f',key))enterFloor(key);else openLock('f',key)}
 function renderDots(){
@@ -228,8 +228,9 @@ function objHtml(o,i,l,cls=''){
  const fx=isC?null:FX.parts(o);let fb='',ff='',fc=isC?' fxb-br':'';
  if(fx){if(l!=='f'&&fx.back)fb=`<g pointer-events="none">${fx.back}</g>`;if(l!=='b'&&fx.front)ff=`<g pointer-events="none">${fx.front}</g>`;fc=fx.cls;if(fx.dim)body=`<g filter="url(#fxOff)">${body}</g>`}
  let shd='',ol='',xb='';
+ if(BM&&!s&&!o.p&&l!=='f')ol=`<g class="olw">${full}</g>`;
  if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
-  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p)xb=xbtn(o,it,z)}}
+  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p&&cls.includes('drg'))xb=xbtn(o,it,z)}}
  return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${TR.anim===o?' opn':''}${cls}" data-i="${i}" transform="${tf(o)}" style="--d:-${dly(o)}s"><g class="shd">${shd}</g><g class="in ${it&&it.prop?'bgs':'spr'}"><g class="fxb${fc}">${fb}${ol}${body}${ff}</g>${xb}</g></g>`;
 }
 /* Knopf „Aussehen ändern“ an der ausgewählten Sache (immer gleich groß auf dem Bildschirm) */
@@ -238,8 +239,11 @@ function xbtn(o,it,z){
  const bx=w*.5*o.f,by=isC?-h*.95:it.hang?-Math.min(h*.42,150):-h*.95;
  const icon=isC?`<path d="M-9 -13l-9 5l3 8l5 -2v15h20v-15l5 2l3 -8l-9 -5q-4 5 -9 0Z" fill="#ff8fa3" style="stroke-width:2.6"/>`
   :`<path d="M1 -15c-10 0 -17 7 -17 15s7 15 16 15c4 0 5 -3 3 -6c-2 -3 0 -6 4 -6h4c5 0 7 -3 7 -6c0 -7 -7 -12 -17 -12Z" fill="#f4d7a1" style="stroke-width:2.6"/>`+[[-8,-3,'#ff5d73'],[-1,-9,'#ffd23f'],[7,-7,'#4fa3e0'],[-7,6,'#8cc96b']].map(([x,y,c])=>`<circle class="n" cx="${x}" cy="${y}" r="3.4" fill="${c}"/>`).join('');
- return`<g class="xb" transform="translate(${bx.toFixed(0)} ${by.toFixed(0)}) scale(${(k*o.f/o.s).toFixed(3)} ${(k/o.s).toFixed(3)})"><circle class="n" r="36" fill="#fff" opacity="0"/><circle r="24" fill="#fff8ec" style="stroke-width:4"/>${icon}</g>`;
+ return`<g class="xb" transform="translate(${bx.toFixed(0)} ${by.toFixed(0)}) scale(${(k*o.f/o.s).toFixed(3)} ${(k/o.s).toFixed(3)})"><circle class="n" r="36" fill="#fff" opacity="0"/><circle r="24" fill="#fff8ec" style="stroke-width:4"/>${icon}</g>`+flipBtn(o,it,k);
 }
+/* runder Knopf unten: umdrehen */
+function flipBtn(o,it,k){const y=it&&it.hang?30*k/o.s:34*k/o.s;
+ return`<g class="xb fb" transform="translate(0 ${y.toFixed(0)}) scale(${(k*o.f/o.s*.86).toFixed(3)} ${(k/o.s*.86).toFixed(3)})"><circle class="n" r="36" fill="#fff" opacity="0"/><circle r="24" fill="#1b8fd6" style="stroke:#fff;stroke-width:5"/><path d="M-11 -4H9M3 -11L10 -4L3 3M11 6H-9M-3 -1L-10 6L-3 13" style="fill:none;stroke:#fff;stroke-width:4"/></g>`}
 function fgHtml(p){const svg=p.dyn?p.dyn():p.svg,on=p.fix&&pMode==='fix'&&fixId===p.fix;
  return`<g class="bgs fgp${p.fix?' fix':''}${on?' on':''}${p.door?' door':''}"${p.fix||p.door?'':' pointer-events="none"'}${p.fix?` data-x="${p.fix}"`:''}${p.door?` data-d="${p.door}"`:''} transform="${p.door?doorTf(p):`translate(${p.ox} 0)`}">${svg}</g>`}
 const doorTf=p=>{const q=scene()[p.host],it=ITEM[q.r];return`translate(${q.x} ${q.y}) scale(${q.f*q.s} ${q.s}) translate(${-it.ax} ${-it.hy})`};
@@ -255,6 +259,8 @@ function renderObjs(){
  sc.forEach((o,i)=>{const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
  fg.forEach(p=>{if(p.wand)list.push({p,k:2e5+p.yb});else if(p.door)list.push({p,k:atHome(sc[p.host])?2e5+p.yb:k[p.host]+.0045})});
  list.sort((a,b)=>a.k-b.k);paint(list,sc);
+ /* Knöpfe der ausgewählten Sache liegen über allem anderen */
+ {const o=sc[sel];if(o&&!o.p)$('objs').appendChild(mkG(`<g class="o sel knb" data-i="${sel}" transform="${tf(o)}"><g></g><g class="in spr">${xbtn(o,o.k==='c'?null:ITEM[o.r],o.k==='c'?chCfg(o).size||1:1)}</g></g>`))}
  doorAnim=null;TR.anim=null;
  pickAnim=false;
 }
@@ -274,7 +280,7 @@ function paint(list,sc){
 function renderCoins(){
  $('coins').textContent=S.coins;
  const n=tasksReady();
- const b=$('tbadge');b.hidden=!n;b.textContent=n;
+ const b=$('tbadge');b.hidden=!n;b.textContent=n;const b2=$('tbadge2');b2.hidden=!n;b2.textContent=n;
  $('sndT').textContent=S.snd?'Ton an':'Ton aus';$('bSnd').setAttribute('aria-pressed',S.snd);
 }
 
@@ -309,13 +315,17 @@ svg.addEventListener('pointerdown',e=>{
  let g=inW?null:e.target.closest('g.o');
  if(!g&&!inW&&sel>=0&&e.target.closest('.door')&&scene()[sel]?.r==='@markt/Kühlregal')g=$('objs').querySelector(`g.o[data-i="${sel}"]`);
  const i=g?+g.dataset.i:-1;
- if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb')};return}
+ if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb'),fb:!!e.target.closest('.fb')};return}
+ if(g&&direkt(i)){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,direct:true};return}
  pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,tfl:!inW&&i<0?e.target.closest('.tfl')?.dataset.t:null,gsp:!inW?e.target.closest('.gsp')?.dataset.g:null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
 });
+/* Was man ohne vorher anzutippen ziehen kann: beim Einrichten alles, sonst Figuren, Tiere und kleine Sachen */
+function direkt(i){const o=scene()[i];if(!o)return false;if(BM||o.k==='c')return true;const it=ITEM[o.r];return it.cat==='t'||TR.holdable(o.r)}
 /* Waren werden an der Kasse nur bezahlt, wenn man sie selbst, im Wagen oder in der Tüte hinbringt */
 const goodsMove=d=>{const o=scene()[d.i];return!!o&&(o.p||(!propOf(o)&&d.car.some(c=>scene()[c.j].p)))};
 function startDrag(){
  const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
+ if(d.direct){sel=d.i;if(!BM&&pMode&&pMode!=='c'&&pMode!=='pocket'||BM&&(pMode==='swap'||pMode==='dress'))closePanel()}
  d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');if(!d.spawn)$('pocketT').classList.add('on');hideHint();
  if(o.hb){delete o.hb;delete o.hk}if(o.sit){delete o.sit;delete o.seat}
  const order=[...objs.querySelectorAll('g.o')].map(g=>+g.dataset.i);
@@ -345,6 +355,7 @@ function edgePan(){
  edgeT=requestAnimationFrame(edgePan);
 }
 addEventListener('pointermove',e=>{
+ if(PD){if(e.pointerId===PD.pid)malZug(e);return}
  if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileMove(e);return}
  if(pan&&e.pointerId===pan.pid){const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;if(!pan.moved&&Math.hypot(dx,dy)>9)pan.moved=true;if(pan.moved)setCam(pan.cx-dx*VW/svgPx());return}
  if(!drag||e.pointerId!==drag.pid)return;
@@ -490,11 +501,16 @@ function buyObjs(list,at){
  list.forEach(j=>{delete sc[j].p;delete sc[j].sh});
  restock(S.cur);renderObjs();renderCoins();save();if(at>=0)hop(at);snd(cost?'buy':'pop');
  {const q=at>=0?sc[at]:sc[list[0]];if(q){const m=objMid(q);FX.confetti(m.x,m.y-60,cost?36:18)}}
- toast(cost?`${starIcon} ${name} gekauft! ${list.length===1?'Das':'Die'} findest du jetzt auch bei „Möbel“.`:`${name}: mitgenommen!`,2800);
+ toast(cost?`${starIcon} ${name} gekauft! ${list.length===1?'Das':'Die'} findest du jetzt auch beim Einrichten (Stuhl-Knopf).`:`${name}: mitgenommen!`,2800);
  if(pMode==='swap'&&sel>=0)renderPanel();
  return true;
 }
 function endPointer(e){
+ if(PD){if(e.pointerId===PD.pid)malEnde(e);return}
+ if(drag&&drag.direct&&e.pointerId===drag.pid){const d=drag;if(!d.moved){drag=null;selectObj(d.i);return}endDrag(e);if(!BM&&sel>=0){sel=-1;renderObjs()}return}
+ endDrag(e);
+}
+function endDrag(e){
  if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileDn=null;return}
  if(pan&&e.pointerId===pan.pid){const p=pan;pan=null;
   if(p.moved){save();return}
@@ -504,8 +520,8 @@ function endPointer(e){
   return}
  if(!drag||e.pointerId!==drag.pid)return;
  const d=drag;drag=null;const trash=d.moved&&overTrash(e),pocket=d.moved&&!d.spawn&&!trash&&overPocket(e);GAME.classList.remove('drag','ghost');$('trash').classList.remove('on','hot');$('pocketT').classList.remove('on','hot');
- if(!d.moved){if(d.btn||!tapAct(d.i))openObjPanel(d.i);return}
- if(d.spawn)lastSpawn=Date.now();
+ if(!d.moved){if(d.fb){doAct('flip');return}if(d.btn||!tapAct(d.i))openObjPanel(d.i);return}
+ if(d.spawn)lastSpawn=Date.now();if(d.spawn&&pMode==='c')closePanel();
  if(SHOP[S.cur])setTimeout(()=>{if(!drag&&restock(S.cur)){renderObjs();save()}},400);
  const sc=scene(),o=sc[d.i];
  if(o&&o.k==='i'&&!d.spawn&&!o.p&&(o.m||ITEM[o.r].tidy)){
@@ -522,11 +538,12 @@ function endPointer(e){
  if(o&&!gone&&!snapHome(d))dropOn(d,pt(e));
  if(o&&(trash||(d.spawn&&!gone))){const m=objMid(o);FX.poof(m.x,m.y,trash?.8:1)}
  if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});const kids=d.car.map(c=>sc[c.j]);unlinkAt(d.i,d.y0);sc.splice(d.i,1);dropKids(o,kids);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
- else if(d.spawn&&pMode&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
+ else if(d.spawn&&pMode&&!BM&&pMode!=='c'&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
  renderObjs();save();
 }
 addEventListener('pointerup',endPointer);
 addEventListener('pointercancel',e=>{
+ if(PD&&e.pointerId===PD.pid){malEnde({clientX:-999,clientY:-999});return}
  if(drag&&e.pointerId===drag.pid){if(drag.moved)endPointer({pointerId:e.pointerId,clientX:-9999,clientY:-9999});else drag=null;return}
  if(pan&&e.pointerId===pan.pid)pan=null;if(tileDn&&e.pointerId===tileDn.pid)tileDn=null;
 });
@@ -543,8 +560,11 @@ const ICO={
  right:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  reset:'<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-function openPanel(m){pMode=m;GAME.classList.add('pon');$('panel').inert=false;renderPanel();updHud();renderDots();$('pBody').scrollTop=0}
-function closePanel(){if(!pMode)return;const wasFix=pMode==='fix';pMode=null;GAME.classList.remove('pon','ghost');$('panel').inert=true;if(picId){picId=null;markPic()}if(wasFix){fixId=null;markFix()}updHud();renderDots()}
+function openPanel(m){
+ if(m==='i'||m==='wand'){BMODE=m;if(m==='wand')BERK='farbe';else if(BERK==='farbe')BERK='bett';bauAn()}
+ else if(m==='c'&&BM)bauAus();
+ if(MEHR)mehr(false);pMode=m;GAME.classList.remove('pcol','ghost');GAME.classList.toggle('tron',m==='c');GAME.classList.toggle('pon',m!=='c');$('panel').inert=m==='c';$('tray').inert=m!=='c';renderPanel();updHud();renderDots();$('pBody').scrollTop=0}
+function closePanel(){if(!pMode)return;const wasFix=pMode==='fix',zu=BM&&pMode!=='i'&&pMode!=='wand';if(!zu)BM=false;pMode=zu?BMODE:null;if(!zu){const b=GAME.classList.contains('bm');GAME.classList.remove('pon','pcol','tron','bm');$('panel').inert=true;$('tray').inert=true;if(b&&!inW&&S&&scene())renderObjs()}GAME.classList.remove('ghost');if(picId){picId=null;markPic()}if(wasFix){fixId=null;markFix()}if(zu){renderPanel();$('pBody').scrollTop=0}updHud();renderDots()}
 function updHud(){$('bChars').setAttribute('aria-pressed',pMode==='c');$('bItems').setAttribute('aria-pressed',pMode==='i');$('bWand').setAttribute('aria-pressed',pMode==='wand')}
 const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
  return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
@@ -553,13 +573,10 @@ const famTile=f=>{const rep=famRep(f),ok=owned('i',rep);
  return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':`<span class="tag">${starIcon}${ITEM[rep].price}</span>`}<span class="cnt" title="${f.ids.length+MU.n-1} Sorten">${f.ids.length+MU.n-1}</span>${mini('i',rep)}<span>${f.name}</span></button>`};
 const actsHtml=o=>`<div class="acts">${[['flip','Spiegeln'],['big','Größer'],['small','Kleiner']].concat(o.k==='c'?[['rnd','Zufall'],['reset','Wie vorher']]:[]).concat([['del',o.m?'Wegräumen':'Weg']]).map(([a,n])=>`<button class="act${a==='del'?' go':''}" data-a="${a}"><i>${ICO[a]}</i>${n}</button>`).join('')}</div>`;
 function renderPanel(){
- const T=$('pTitle'),B=$('pbar'),Y=$('pBody');
- if(pMode==='c'){T.textContent='Figuren';B.hidden=true;B.innerHTML='';
-  const ids=Object.keys(CH).sort((a,b)=>(owned('c',b)-owned('c',a))||(CH[a].price-CH[b].price));
-  Y.innerHTML=`<p class="sub">Tippe eine Figur an oder zieh sie in den Raum.</p><div class="pgrid">${ids.map(id=>tileHtml('c',id)).join('')}</div>`;return}
- if(pMode==='i'){T.textContent='Möbel & Sachen';B.hidden=false;
-  B.innerHTML=Object.entries(CAT).map(([k,n])=>`<button class="chip" role="tab" data-cat="${k}" aria-selected="${k===invCat}">${n}</button>`).join('');
-  Y.innerHTML=`<div class="pgrid">${FAML.filter(f=>f.cat===invCat).map(famTile).join('')}</div>`;return}
+ const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),bau=pMode==='i'||pMode==='wand';
+ $('panel').classList.toggle('bau',bau);if(BM)leiste();if(bau)malRaum();
+ if(pMode==='c'){strasse();return}
+ if(pMode==='i'){T.textContent=BEREICH[BERK].n;B.hidden=true;B.innerHTML='';Y.innerHTML=gitter();return}
  if(pMode==='wand'){renderWand();return}
  if(pMode==='pic'){renderPic();return}
  if(pMode==='fix'){renderFix();return}
@@ -617,18 +634,31 @@ $('panel').addEventListener('click',e=>{
  if(pMode==='dress')dressClick(e);
 });
 $('pX').onclick=()=>closePanel();
-$('bChars').onclick=()=>{closeMenu();pMode==='c'?closePanel():openPanel('c')};
-$('bItems').onclick=()=>{closeMenu();pMode==='i'?closePanel():openPanel('i')};
-$('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){closePanel();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};
+$('bChars').onclick=()=>{closeMenu();if(sel>=0)deselect();pMode==='c'?closePanel():openPanel('c')};
+$('bItems').onclick=()=>{closeMenu();BM?bauAus():openPanel('i')};
+$('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){bauAus();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};
+$('bFace').onclick=$('bDress').onclick=()=>{closeMenu();mehr(false);anziehen()};
+$('bMore').onclick=()=>{closeMenu();mehr(!MEHR)};
+$('bShop').onclick=()=>{closeMenu();mehr(false);if(inW){hausLaden();return}BERK='laden';openPanel('i')};
+$('cbar').onclick=e=>{const b=e.target.closest('[data-bc]');if(b){snd('pop');setBereich(b.dataset.bc);return}if(e.target.closest('#bX2'))bauAus()};
+$('pHan').onclick=()=>{GAME.classList.toggle('pcol');renderDots();snd('pop')};
+{const f=e=>{const b=e.target.closest('[data-sub]');if(b&&(e.type==='click'||e.key==='Enter'||e.key===' ')){e.preventDefault();setSub(b.dataset.sub)}};$('pRoom').addEventListener('click',f);$('pRoom').addEventListener('keydown',f)}
+$('tray').addEventListener('click',e=>{if(e.target.closest('#trayX')){closePanel();return}const g=e.target.closest('[data-fg]');if(g){FGC=g.dataset.fg;strasse();$('trayB').scrollLeft=0;snd('pop');return}
+ const f=e.target.closest('[data-fav]');if(f){const l=S.fav||(S.fav=[]),k=l.indexOf(f.dataset.fav);k<0?l.push(f.dataset.fav):l.splice(k,1);const x=$('trayB').scrollLeft;strasse();$('trayB').scrollLeft=x;save();snd('pop');return}
+ const t=e.target.closest('.tile');if(t&&Date.now()-lastSpawn>600)tileTap(t)});
+$('trayB').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.button>0||drag)return;tileDn={k:'c',id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId,up:1}});
+$('trayB').addEventListener('wheel',e=>{if(!e.deltaX&&e.deltaY){$('trayB').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 $('bPocket').onclick=()=>{closeMenu();if(pMode==='pocket'){closePanel();return}if(sel>=0)deselect();openPanel('pocket')};
 /* Aus dem Inventar in den Raum ziehen */
-$('pBody').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||!t.dataset.k||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
+$('pBody').addEventListener('pointerdown',e=>{
+ if(pMode==='wand'&&!e.button&&!drag){const b=e.target.closest('[data-wc],[data-wp],[data-wf]');if(b){const d=b.dataset;if(d.wp&&WPAP[d.wp][1]&&!owned('t',d.wp))return;tileDn={ch:d.wc?{c:d.wc}:d.wf?{f:d.wf}:{p:d.wp||undefined},sx:e.clientX,sy:e.clientY,pid:e.pointerId}}return}
+ const t=e.target.closest('.tile');if(!t||!t.dataset.k||e.button>0||pMode==='swap'||drag)return;tileDn={k:t.dataset.k,id:t.dataset.id,sx:e.clientX,sy:e.clientY,pid:e.pointerId}});
 function tileMove(e){
  const d=tileDn,dx=e.clientX-d.sx,dy=e.clientY-d.sy;
- if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){tileDn=null;return}
- if(dx<-22&&Math.abs(dx)>Math.abs(dy)*1.2){
-  tileDn=null;if(!owned(d.k,d.id)||inW)return;
-  const p=pt(e),W=floorW(S.cur),i=placeNew(d.k,d.id,{x:clamp(p.x,0,W),y:clamp(p.y+50,60,1000)}),o=scene()[i];
+ if(d.up?Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy):Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){tileDn=null;return}
+ if(d.up?dy<-18:dx<-18&&Math.abs(dx)>Math.abs(dy)*1.1){
+  tileDn=null;if(d.ch){lastSpawn=Date.now();malStart(d,e);return}if(!owned(d.k,d.id)||inW)return;
+  const p=pt(e),W=floorW(S.cur),i=placeNew(d.k,d.id,{x:clamp(p.x,0,W),y:clamp(p.y+(d.up?170:50),60,1000)}),o=scene()[i];
   GAME.classList.add('ghost');
   drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,spawn:true};
   startDrag();
@@ -637,7 +667,7 @@ function tileMove(e){
 
 /* ---------- Wände, Böden und Bilder ändern ---------- */
 let wRoom=-1,wLock=0,picId=null;
-const RNAME={flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
+const RNAME={n_eins:'Raum 1',n_zwei:'Raum 2',n_drei:'Raum 3',w_wohn:'Wohnzimmer',w_koch:'Küche',w_schlaf:'Schlafzimmer',w_bad:'Bad',s_wohn:'Wohnzimmer',s_meer:'Terrasse am Meer',s_schlaf:'Schlafzimmer',s_bad:'Bad',flur:'Flur',wohnzimmer:'Wohnzimmer',kueche:'Küche',garten:'Garten',kinderzimmer:'Kinderzimmer',bad:'Bad',schlafzimmer:'Schlafzimmer',spielzimmer:'Spielzimmer',dachboden:'Dachboden',terrasse:'Terrasse',waschkeller:'Waschkeller',werkstatt:'Werkstatt',lager:'Lager',obst:'Obst & Gemüse',markt:'Supermarkt',mode:'Modeladen',umkleide:'Umkleide',cafe:'Café',theke:'Theke',draussen:'Draußen',backstube:'Backstube',dachcafe:'Dachcafé',empfang:'Empfang',wartezimmer:'Wartezimmer',behandlung:'Behandlung',roentgen:'Röntgen',krankenzimmer:'Krankenzimmer',heli:'Landeplatz',mensa:'Mensa',eingang:'Eingang',klasse:'Klassenzimmer',kunst:'Kunstraum',musik:'Musikraum',sternwarte:'Sternwarte',tierladen:'Tierladen',aquarien:'Aquarien',tierpension:'Tierpension',hundewiese:'Hundewiese',camper:'Wohnmobil',zeltplatz:'Zeltplatz'};
 const roomName=r=>RNAME[r]||r[0].toUpperCase()+r.slice(1);
 const curRooms=()=>floorOf(S.cur).rooms;
 /* Kann man in diesem Raum Wand und Boden ändern? (einmal ausprobieren und merken) */
@@ -655,14 +685,14 @@ function renderWand(){
  if(wRoom<0||wRoom>=n)wRoom=clamp(Math.floor((camX+visW()/2)/1600),0,n-1);
  const r=rooms[wRoom],cap=wallCaps(r),cur=S.wand[r]||{};
  T.textContent='Wände & Boden';B.hidden=true;B.innerHTML='';
- let h=`<div class="wnav"><button data-wr="-1" ${wRoom>0?'':'disabled'} aria-label="Raum davor">${ICO.left}</button><b>${roomName(r)}</b><button data-wr="1" ${wRoom<n-1?'':'disabled'} aria-label="Nächster Raum">${ICO.right}</button></div>`;
- const tip=(roomMoved(r)?`<div class="chips" style="margin-top:12px"><button class="chip" data-rback="1">${ICO.reset} Alle Sachen aus diesem Raum wieder an ihren Platz</button></div>`:'')+'<p class="req">Tipp: Tippe ein Fenster an, dann kannst du Form, Farbe und Vorhang ändern.</p>';
+ const sub=BSUB.farbe;let h=`<div class="wnav"><button data-wr="-1" ${wRoom>0?'':'disabled'} aria-label="Raum davor">${ICO.left}</button><b>${roomName(r)}</b><button data-wr="1" ${wRoom<n-1?'':'disabled'} aria-label="Nächster Raum">${ICO.right}</button></div>`;
+ const tip=`<div class="chips unten"><button class="chip" data-wreset="1">${ICO.reset} Wand und Boden wie am Anfang</button>${roomMoved(r)?`<button class="chip" data-rback="1">${ICO.reset} Sachen wieder an ihren Platz</button>`:''}<button class="chip" data-rleer="1">${ICO.del} Raum leer machen</button></div>`;
  if(!cap.w&&!cap.f){Y.innerHTML=h+`<p class="sub">${isIn(r)?'Diesen Raum kann man nicht anmalen.':'Hier draußen gibt es keine Wände zum Anmalen.'}</p>`+tip;return}
- if(cap.w){const base=cur.c||cap.wall;
-  h+=`<div class="opt"><b>Wandfarbe</b><div class="sw">${WALLC.map(([c,nm])=>`<button data-wc="${c}" style="background:${c}" aria-label="${nm}" aria-pressed="${cur.c===c}"></button>`).join('')}</div><b>Tapete</b></div>`
-   +`<div class="pgrid sm">${[['','Ohne',0],...Object.entries(WPAP).map(([k,[nm,pr]])=>[k,nm,pr])].map(([k,nm,pr])=>{const lk=pr&&!owned('t',k);return`<button class="tile pat${lk?' lock':''}${cur.p===k?' cur':''}" data-wp="${k}">${lk?`<span class="tag">${starIcon}${pr}</span>`:''}<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${base}"/>${k?`<rect width="120" height="120" fill="url(#wp-${k})"/>`:''}</svg><span>${nm}</span></button>`}).join('')}</div>`}
- if(cap.f)h+=`<div class="opt"><b>Boden</b></div><div class="pgrid sm">${Object.entries(FLOORS).map(([k,[nm]])=>`<button class="tile pat${cur.f===k?' cur':''}" data-wf="${k}"><svg viewBox="630 660 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="bgs">${flPrev(k)}</g></svg><span>${nm}</span></button>`).join('')}</div>`;
- h+=`<div class="chips" style="margin-top:12px"><button class="chip" data-wreset="1">${ICO.reset} Wie am Anfang</button></div>`+tip;
+ if(sub==='eimer'&&cap.w)h+=`<div class="toene">${TOENE.map((c,k)=>`<button data-wc="${c}" style="background:${c}" aria-label="Wandfarbe ${k+1}" aria-pressed="${cur.c===c}"></button>`).join('')}</div>`;
+ if(sub==='tapete'&&cap.w){const base=cur.c||cap.wall;
+  h+=`<div class="igrid zwei">${[['','Ohne',0],...Object.entries(WPAP).map(([k,[nm,pr]])=>[k,nm,pr])].map(([k,nm,pr])=>{const lk=pr&&!owned('t',k);return`<button class="tile rolle${lk?' lock':''}${cur.p===k?' cur':''}" data-wp="${k}" aria-label="Tapete ${nm}" title="${nm}">${lk?`<span class="tag">${starIcon}${pr}</span>`:''}<svg viewBox="0 0 100 130" aria-hidden="true"><g class="bgs"><path d="M10 14H90V118q-20 -10 -40 0t-40 0Z" fill="${base}"/>${k?`<path class="n" d="M12 16H88V114q-19 -8 -38 1t-38 1Z" fill="url(#wp-${k})"/>`:''}<rect x="4" y="4" width="92" height="20" rx="10" fill="${dk(base,.12)}"/><ellipse cx="90" cy="14" rx="5" ry="9" fill="#fff"/></g></svg></button>`}).join('')}</div>`}
+ if(sub==='boden'&&cap.f)h+=`<div class="igrid zwei">${Object.entries(FLOORS).map(([k,[nm]])=>`<button class="tile rolle${cur.f===k?' cur':''}" data-wf="${k}" aria-label="Boden ${nm}" title="${nm}"><svg viewBox="630 660 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="bgs">${flPrev(k)}</g></svg></button>`).join('')}</div>`;
+ h+=tip;
  Y.innerHTML=h;
 }
 function setWand(ch){
@@ -718,6 +748,8 @@ function wandClick(e){
  if(b=q('[data-wp]')){const k=b.dataset.wp,pr=k?WPAP[k][1]:0;if(pr&&!owned('t',k)){openLock('t',k,()=>{closeModal();setWand({p:k})});return}setWand({p:k});return}
  if(b=q('[data-wf]')){setWand({f:b.dataset.wf});return}
  if(q('[data-wreset]')){setWand(null);return}
+ if(q('[data-rleer]')){const r=curRooms()[wRoom];openModal(`<h2>${roomName(r)} leer machen?</h2><p>Alle Möbel und Sachen in diesem Raum kommen weg. Figuren bleiben da.</p><div class="chips sl-yn"><button class="btn alt" id="rlNo">Nein</button><button class="btn go" id="rlYes">Leer machen</button></div>`);
+  $('rlNo').onclick=closeModal;$('rlYes').onclick=()=>{closeModal();raumLeer(r);sel=-1;renderObjs();renderPanel();save();snd('flip');toast('Alles leer! Jetzt kannst du neu einrichten.',2200)};return}
  if(q('[data-rback]')){roomBack(curRooms()[wRoom]);sel=-1;restock(S.cur);renderObjs();renderPanel();save();snd('ok');toast('Alles steht wieder an seinem Platz!',2000);return}
  if(b=q('[data-pm]')){setPic({m:b.dataset.pm});return}
  if(b=q('[data-pc]')){setPic({c:b.dataset.pc});return}
@@ -776,7 +808,7 @@ function drawWorld(){
 }
 function goWorld(atStart){
  const from=bldOf(S.cur).id;
- inW=true;S.inW=true;sel=-1;cancelAnimationFrame(anim);closePanel();closeMenu();
+ inW=true;S.inW=true;sel=-1;cancelAnimationFrame(anim);BM=false;closePanel();mehr(false);hudOrt();closeMenu();
  GAME.classList.add('inw');updPocket();
  drawWorld();
  $('placeT').textContent='Leo Boka · Stadt';
@@ -789,7 +821,7 @@ function goBuilding(id){
  const b=BMAP[id],last=bldOf(S.cur).id===id&&owned('f',S.cur)?S.cur:null;
  const f=last||(b.floors.find(f=>f.id==='eg'&&owned('f',f.key))||b.floors.find(f=>owned('f',f.key))).key;
  panTo(WLM[id].door[0]-VW/2);clearTimeout(goT);
- goT=setTimeout(()=>{if(inW)enterFloor(f)},reduced()?50:450);
+ goT=setTimeout(()=>{if(inW){lade();enterFloor(f)}},reduced()?50:450);
 }
 function openHouse(id){
  const b=BMAP[id];
@@ -800,7 +832,7 @@ function openHouse(id){
 
 /* ---------- Freischalten ---------- */
 function lockInfo(k,id){
- if(k==='b')return{name:BMAP[id].name,pic:bldPic(id),price:0};
+ if(k==='b')return{name:BMAP[id].name,pic:bldPic(id),price:BMAP[id].price||0};
  if(k==='f'){const f=floorOf(id),b=bldOf(id);return{name:`${b.name}: ${f.name}`,pic:`<svg viewBox="0 0 ${floorW(id)} 1000" preserveAspectRatio="xMidYMid slice"><g class="bgs">${floorPic(id)}</g></svg>`,price:0}}
  if(k==='t'){const[nm,pr]=WPAP[id];return{name:`Tapete „${nm}“`,pic:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#9cc6e6"/><rect width="120" height="120" fill="url(#wp-${id})"/></svg>`,price:pr}}
  if(k==='w'){const[slot,v]=id.split(':');const demo=Object.assign({},CH.mia,{[slot]:v});return{name:wardName(id),pic:`<svg viewBox="${view(320,460)}"><g class="spr">${person(demo)}</g></svg>`,price:wardPrice(id)}}
@@ -821,15 +853,15 @@ function tryCode(v){
 }
 function unlockNow(k,id){
  give(k,id);
- if(k==='b'){const b=BMAP[id],first=b.floors.find(f=>f.id==='eg')||b.floors[0];give('f',first.key)}
+ if(k==='b'){const b=BMAP[id],first=b.floors.find(f=>f.id==='eg')||b.floors[0];give('f',first.key);if(b.plot)b.floors.forEach(f=>give('f',f.key))}
  if(k==='f'){give('b',id.split(':')[0])}
  snd('buy');save();if(pMode)renderPanel();renderCoins();
 }
 function openLock(k,id,after){
- const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w'||k==='t',rich=S.coins>=info.price;
+ const info=lockInfo(k,id),star=k==='c'||k==='i'||k==='w'||k==='t'||info.price>0,rich=S.coins>=info.price;
  const msg=k==='b'?'Dieses Haus ist noch zu. Lern fleißig oder schreib eine gute Note, dann bekommst du den Code!':k==='f'?'Diese Etage ist noch verschlossen. Nach dem Lernen gibt es den Code dafür!':'';
  openModal(`<div class="buy">${info.pic}<div><h2>${info.name}</h2>
-  ${star?`<p class="big" style="display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700">${starIcon} ${info.price}</p>${rich?'<button class="btn go" id="doBuy">Mit Sternen kaufen</button>':`<p>Dir fehlen noch ${info.price-S.coins} Sterne. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}<p class="req" style="margin-top:14px">Oder mit dem Eltern-Code freischalten:</p>`:`<p>${msg}</p>`}
+  ${star?`<p class="big" style="display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700">${starIcon} ${info.price}</p>${rich?`<button class="btn go" id="doBuy">${k==='b'?'Haus bauen':'Mit Sternen kaufen'}</button>`:`<p>Dir fehlen noch ${info.price-S.coins} Sterne. <button class="btn alt" id="toGames">Sterne verdienen</button></p>`}<p class="req" style="margin-top:14px">Oder mit dem Eltern-Code freischalten:</p>`:`<p>${msg}</p>`}
   ${ELT.code?keypad('lockpad'):'<p class="req">Es gibt noch keinen Eltern-Code. Er wird im Eltern-Bereich festgelegt.</p>'}
   </div></div>`);
  const done=()=>{unlockNow(k,id);toast(`${info.name} ist offen!`);
@@ -881,7 +913,10 @@ function parentPanel(){
 function closeMenu(){$('menu').hidden=true;$('bMenu').setAttribute('aria-expanded','false')}
 $('bMenu').onclick=()=>{const open=$('menu').hidden;closeMenu();if(open){$('menu').hidden=false;$('bMenu').setAttribute('aria-expanded','true')}};
 document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu,#bMenu'))closeMenu()},true);
-$('bMap').onclick=()=>{if(!inW)goWorld()};$('bGames').onclick=openGames;$('bCoins').onclick=openGames;$('bTasks').onclick=openTasks;
+$('bMap').onclick=()=>{if(BM){bauAus();return}if(inW){showSlots();return}lade();goWorld()};
+/* oben links: im Haus zurück in die Stadt, in der Stadt zu den Spielständen */
+function hudOrt(){const b=$('bMap'),t=inW?'Zu den Spielständen':'Raus in die Stadt';b.setAttribute('aria-label',t);b.title=t}
+$('bGames').onclick=openGames;$('bCoins').onclick=openGames;$('bTasks').onclick=openTasks;
 $('mParent').onclick=()=>{closeMenu();openParent()};
 $('bSnd').onclick=()=>{S.snd=!S.snd;renderCoins();save();snd('pop')};
 $('place').onclick=()=>{if(inW)toast('Tippe auf ein Haus!');else openHouse(bldOf(S.cur).id)};
@@ -894,7 +929,7 @@ addEventListener('keydown',e=>{
  if($('modal').classList.contains('on')){if(e.key==='Escape')closeModal();return}
  if(SLOT==null)return;
  if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
- if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();else if(pMode)closePanel();else if(sel>=0)deselect();return}
+ if(e.key==='Escape'){if(!$('menu').hidden)closeMenu();else if(sel>=0&&BM&&(pMode==='i'||pMode==='wand'))deselect();else if(pMode)closePanel();else if(sel>=0)deselect();return}
  if(e.key==='ArrowLeft')panTo(camX-visW()*.5);if(e.key==='ArrowRight')panTo(camX+visW()*.5);
  if(inW){if(e.key==='Enter'||e.key===' '){const b=document.activeElement?.closest?.('.bd');if(b){e.preventDefault();goBuilding(b.dataset.b)}}return}
  if(e.key==='ArrowUp')$('lUp')?.click();if(e.key==='ArrowDown')$('lDn')?.click();
@@ -902,11 +937,11 @@ addEventListener('keydown',e=>{
 });
 /* Bildchen auf den großen Knöpfen */
 function hudIcons(){
- $('icoC').setAttribute('viewBox','-118 -398 236 236');$('icoC').innerHTML=`<g class="spr">${person(CH[S.avatar]||CH.mia)}</g>`;
+ if(!$('icoC'))return;$('icoC').setAttribute('viewBox','-118 -398 236 236');$('icoC').innerHTML=`<g class="spr">${person(CH[S.avatar]||CH.mia)}</g>`;
  $('icoI').setAttribute('viewBox','-186 -236 372 268');$('icoI').innerHTML=`<g class="spr">${ITEM.sofa.svg}</g>`;
 }
 let hintT;
-function showHint(){if((S.hint||0)>=4)return;S.hint=(S.hint||0)+1;const h=$('hint');h.textContent='Tippe etwas an, dann hebt es sich hoch und du kannst es verschieben. Tipp nochmal drauf zum Austauschen.';h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(hideHint,9000)}
+function showHint(){if((S.hint||0)>=4)return;S.hint=(S.hint||0)+1;const h=$('hint');h.textContent='Figuren kannst du einfach ziehen. Oben rechts auf die Formen und dann auf den Stuhl tippen: Dann kannst du alles einrichten.';h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(hideHint,9000)}
 function hideHint(){$('hint').classList.add('off')}
 
 /* ---------- Spielstände ---------- */
@@ -990,7 +1025,7 @@ function openSlot(n,s){
  IT.filter(x=>!x[3]).forEach(x=>give('i',x[0]));Object.keys(CH).filter(k=>!CH[k].price).forEach(k=>give('c',k));
  if(!owned('f',S.cur))S.cur='haus:eg';
  $('slots').hidden=true;GAME.classList.remove('onsl');
- sel=-1;closePanel();closeMenu();
+ sel=-1;BM=false;closePanel();closeMenu();lade();
  fitStage();renderCoins();hudIcons();
  if(S.inW)goWorld(true);else enterFloor(S.cur,true);
  if(!S.inW)showHint();
@@ -998,7 +1033,7 @@ function openSlot(n,s){
 }
 function showSlots(){
  if(SLOT!=null){save(1);Sync.flushNow()}
- SLOT=null;sel=-1;closePanel();closeMenu();if($('modal').classList.contains('on'))closeModal();
+ SLOT=null;sel=-1;BM=false;closePanel();mehr(false);closeMenu();if($('modal').classList.contains('on'))closeModal();
  cancelAnimationFrame(anim);hideHint();
  GAME.classList.add('onsl');$('slots').hidden=false;$('slots').scrollTop=0;
  slotsBg();renderSlots();Sync.pullSoon();
@@ -1031,7 +1066,7 @@ Sync.hooks((n,data)=>{
  if(!$('slots').hidden)renderSlots();
  if(k!==SLOT)return;
  if(!isGame(data)){SLOT=null;showSlots();toast('Dieser Spielstand wurde auf einem anderen Gerät gelöscht.',2800);return}
- S=fix(data);sel=-1;closePanel();if($('modal').classList.contains('on'))closeModal();
+ S=fix(data);sel=-1;BM=false;closePanel();if($('modal').classList.contains('on'))closeModal();
  renderCoins();hudIcons();if(S.inW)goWorld(true);else enterFloor(S.cur,true);
  toast('Neuer Stand von einem anderen Gerät',2200);
 },st=>{

@@ -1,5 +1,5 @@
 /* Die Stadt: eine lange Straße, an der alle Häuser stehen. Gehweg-Oberkante bei GY. */
-const GY=760,WW=10300;
+const GY=760,WW=13500;
 const WL=[
  {id:'haus',x:340,w:760,door:[720,560]},
  {id:'laden',x:1500,w:980,door:[1990,520]},
@@ -7,7 +7,10 @@ const WL=[
  {id:'klinik',x:3780,w:1120,door:[4230,590]},
  {id:'schule',x:5160,w:1160,door:[5740,540]},
  {id:'tiere',x:7560,w:780,door:[7950,600]},
- {id:'camping',x:8640,w:1400,door:[8845,560]}
+ {id:'camping',x:8640,w:1400,door:[8845,560]},
+ {id:'neubau',x:10460,w:700,door:[10810,560]},
+ {id:'wohnung',x:11420,w:720,door:[11780,560]},
+ {id:'strand',x:12430,w:800,door:[12830,500]}
 ];
 const WLM={};WL.forEach(l=>WLM[l.id]=l);
 const fOwn=(b,f)=>owned('f',b+':'+f);
@@ -251,13 +254,13 @@ function wCamping(l,own){
   +P(`M${dx-230} 310l40 -40h380l40 40Z`,'#5e9a6a');
  return s;
 }
-const WDRAW={haus:wHaus,laden:wLaden,cafe:wCafe,klinik:wKlinik,schule:wSchule,tiere:wTiere,camping:wCamping};
+const WDRAW={haus:wHaus,laden:wLaden,cafe:wCafe,klinik:wKlinik,schule:wSchule,tiere:wTiere,camping:wCamping,neubau:wNeubau,wohnung:wWohnung,strand:wStrand};
 function wBuilding(id){
  const l=WLM[id],own=owned('b',id);
- let s=WDRAW[id](l,own);
- if(!own)s+=`<g class="lockd">${barrier(l.door[0]-110,GY-110,220)+bigLock(l.door[0],l.door[1]-30)}</g>`;
+ const plot=BMAP[id].plot&&!own;let s=plot?wPlatz(l):WDRAW[id](l,own);
+ if(plot);else if(!own)s+=`<g class="lockd">${barrier(l.door[0]-110,GY-110,220)+bigLock(l.door[0],l.door[1]-30)}</g>`;
  else s+=arrow(l.door[0],l.door[1]-60);
- return`<g class="bd${own?'':' lock'}" data-b="${id}" role="button" tabindex="0" aria-label="${BMAP[id].name}${own?'':' (verschlossen)'}">${s}</g>`;
+ return`<g class="bd${own||plot?'':' lock'}" data-b="${id}" role="button" tabindex="0" aria-label="${plot?'Bauplatz: ':''}${BMAP[id].name}${own||plot?'':' (verschlossen)'}">${s}</g>`;
 }
 /* kleines Einzelbild für das Freischalt-Fenster */
 function bldPic(id){const l=WLM[id];return`<svg viewBox="${l.x-120} 0 ${l.w+240} ${GY+40}"><g class="bgs">${R(l.x-120,0,l.w+240,GY+40,'#bfe3f0',0,N)+R(l.x-120,GY,l.w+240,40,'#e6dccb',0,N)+WDRAW[id](l,owned('b',id))}</g></svg>`}

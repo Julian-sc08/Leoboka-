@@ -52,10 +52,10 @@ Object.keys(ORTE).forEach(r=>{const F=ROOMF[r];if(!F)return;const n={},ids=PROPS
 const propOf=o=>{const it=o&&o.k==='i'?ITEM[o.r]:null;return it&&it.prop?it:null};
 /* steht es noch genau da, wo es am Anfang war? */
 const atHome=(o,cur=S.cur)=>{const it=propOf(o);return!!it&&it.floor===cur&&o.x===it.hx&&o.y===it.hy&&o.f===1&&o.s===1};
-const pureHome=(o,cur)=>atHome(o,cur)&&Object.keys(o).length===6;
+const pureHome=(o,cur)=>atHome(o,cur)&&Object.keys(o).length===6&&basis(o.r);
 /* gehört es noch zu seiner Unterlage (Glas auf dem Brett, Zettel an der Pinnwand)? */
 const attached=(o,it,q)=>{const p=ITEM[q.r],a=o.s/q.s;return Math.abs(o.x-q.x-q.f*q.s*(it.hx-p.hx))<1.6&&Math.abs(o.y-q.y-q.s*(it.hy-p.hy))<1.6};
-const floorProps=key=>floorOf(key).rooms.flatMap(r=>PROPS[r]||[]);
+const allProps=key=>floorOf(key).rooms.flatMap(r=>PROPS[r]||[]);
 
 /* ---------- Umfärben ---------- */
 const FARB=[['#e05a47','Rot'],['#ff8fa3','Rosa'],['#f2a65a','Orange'],['#f2d15c','Gelb'],['#8cc96b','Grün'],['#5ec7c2','Türkis'],['#4fa3e0','Blau'],['#9b7ad8','Lila'],['#a5683f','Braun'],['#f7f2e8','Weiß'],['#4b5060','Schwarz']];
@@ -101,14 +101,14 @@ function packS(){
 }
 /* alle Dinge eines Raums wieder an ihren Platz */
 function roomBack(r){
- const key=ROOMF[r].key,mine=new Set(PROPS[r]||[]),out=o=>o.k==='i'&&mine.has(o.r);
+ const key=ROOMF[r].key,da=(PROPS[r]||[]).filter(basis),mine=new Set(PROPS[r]||[]),out=o=>o.k==='i'&&mine.has(o.r);
  for(const k in S.scenes)S.scenes[k]=S.scenes[k].filter(o=>!out(o));
  S.pocket=S.pocket.filter(g=>{g.car=g.car.filter(o=>!out(o));return!out(g.o)});
- const F=ROOMF[r].k,ps=(PROPS[r]||[]).map(id=>({k:'i',r:id,x:ITEM[id].hx,y:ITEM[id].hy,f:1,s:1}));
+ const F=ROOMF[r].k,ps=da.map(id=>({k:'i',r:id,x:ITEM[id].hx,y:ITEM[id].hy,f:1,s:1}));
  if(MAT&&MAT.s===S&&MAT.key===key)S.scenes[key].unshift(...ps);
  else if(S.off&&S.off[key]){S.off[key]=S.off[key].filter(id=>!mine.has(id));if(!S.off[key].length)delete S.off[key]}
 }
-const roomMoved=r=>!!scene()&&(PROPS[r]||[]).length!==scene().filter(o=>propOf(o)&&ITEM[o.r].room===r&&pureHome(o,S.cur)).length;
+const roomMoved=r=>!!scene()&&(PROPS[r]||[]).filter(basis).length!==scene().filter(o=>propOf(o)&&ITEM[o.r].room===r&&pureHome(o,S.cur)).length;
 
 /* ---------- Was passiert mit den Sachen darauf, wenn etwas verschwindet ---------- */
 function dropKids(host,kids){
@@ -127,7 +127,7 @@ function withKids(i,fn){
 /* ---------- Supermarkt: Waren hängen an ihrem Regal ---------- */
 const _shH={};
 function shopHosts(key){
- return _shH[key]??=SHOP[key].list.map(([,x,y])=>floorProps(key).find(id=>{const it=ITEM[id],dx=x-(it.hx-it.ax);
+ return _shH[key]??=SHOP[key].list.map(([,x,y])=>allProps(key).find(id=>{const it=ITEM[id],dx=x-(it.hx-it.ax);
   if(it.fg)return x>it.hx+it.fg[0]&&x<it.hx+it.fg[1]&&y>it.hy-it.fg[2]-it.fg[3]-34&&y<it.hy-it.fg[2]+14;
   return it.z&&it.z.some(z=>dx>z[0]-4&&dx<z[1]+4&&Math.abs(z[2]-y)<=9)})||null);
 }

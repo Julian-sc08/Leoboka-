@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Leo Boka</title>
-<meta name="claude:search" content="Leo Boka ist ein Puppenhaus-Spiel zum Einrichten im Vollbild: mehrere Häuser wie Wohnhaus, Einkaufsladen, Kaffeehaus, Krankenhaus und Schule, jedes mit Etagen vom Keller bis zum Dach, durch die man seitlich scrollt. Oben rechts öffnen Figuren und Möbel ein Inventar. Man tippt eine Sache an, um sie hochzuheben und zu verschieben, und tippt nochmal, um sie gegen ein anderes Sofa, einen anderen Kühlschrank und so weiter zu tauschen. Neue Häuser und Etagen werden mit einem Eltern-Code freigeschaltet, andere Sachen mit Sternen aus Minispielen wie Memory und Rechenblitz.">
+<meta name="claude:search" content="Leo Boka ist ein Puppenhaus-Spiel zum Einrichten im Vollbild: mehrere Häuser wie Wohnhaus, Einkaufsladen, Kaffeehaus, Krankenhaus und Schule, jedes mit Etagen vom Keller bis zum Dach, durch die man seitlich scrollt. Oben rechts öffnet der Stuhl das Einrichten: Bereiche wie Bad, Küche und Wände, aus denen man alles direkt in den Raum zieht. Figuren holt man unten rechts von der Straße. Neue Häuser und Etagen werden mit einem Eltern-Code freigeschaltet, andere Sachen mit Sternen aus Minispielen wie Memory und Rechenblitz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -48,10 +48,10 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 @keyframes float{0%,100%{transform:translateY(-16px)}50%{transform:translateY(-24px)}}
 .o.tgt>.in{filter:url(#tglow);animation:tgt .9s ease-in-out infinite}@keyframes tgt{50%{transform:translateY(-10px)}}
 .lsh{opacity:.22}
-.ol1 *,.ol2 *{fill:#fff!important;stroke:#fff!important;stroke-width:15px!important;stroke-linejoin:round!important;opacity:1!important}
+.ol1 *,.ol2 *,.olw *{fill:#fff!important;stroke:#fff!important;stroke-width:15px!important;stroke-linejoin:round!important;opacity:1!important}
 .ol2 *{fill:var(--coral)!important;stroke:var(--coral)!important;stroke-width:31px!important}
-.ol1 [style*="fill:none"],.ol2 [style*="fill:none"]{fill:none!important}
-.ol1 text,.ol2 text,.ol1 .hit,.ol2 .hit{display:none}
+.olw *{stroke-width:13px!important}.olw [style*="fill:none"],.ol1 [style*="fill:none"],.ol2 [style*="fill:none"]{fill:none!important}
+.olw text,.olw .hit,.ol1 text,.ol2 text,.ol1 .hit,.ol2 .hit{display:none}
 
 /* ---------- Knöpfe oben ---------- */
 .hud{position:absolute;top:calc(var(--st) + 10px);display:flex;gap:8px;align-items:center;z-index:4}
@@ -84,7 +84,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 #pBody{flex:1;overflow-y:auto;padding:2px 10px 14px;overscroll-behavior:contain;touch-action:pan-y}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .tile{position:relative;border-radius:16px;background:#fff;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 4px 6px;color:#1d2b2a;aspect-ratio:.86;touch-action:pan-y;transition:transform .1s}
-#objs .ol1 circle.n[opacity],#objs .ol2 circle.n[opacity],#objs .ol1 ellipse.n[opacity],#objs .ol2 ellipse.n[opacity]{display:none}
+#objs .olw circle.n[opacity],#objs .olw ellipse.n[opacity],#objs .ol1 circle.n[opacity],#objs .ol2 circle.n[opacity],#objs .ol1 ellipse.n[opacity],#objs .ol2 ellipse.n[opacity]{display:none}
 .tile.dz{aspect-ratio:auto;padding:5px 4px 6px}.tile.dz>svg{flex:none;width:100%;aspect-ratio:1.1}.tile.dz>span{font-size:12px}
 .tile:active{transform:scale(.95)}
 .tile svg{width:100%;flex:1;pointer-events:none}
@@ -136,7 +136,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 #hint{position:absolute;z-index:2;left:calc((100% - var(--po))/2);bottom:calc(var(--sb) + 48px);transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - var(--po) - 140px));background:#fff;color:#1d2b2a;border:3px solid var(--line);border-radius:16px;padding:6px 14px;font-weight:600;font-size:15px;text-align:center;pointer-events:none;transition:opacity .4s,left .32s}
 #hint.off{opacity:0}
 /* Stadt */
-#game.inw #hudR,#game.inw #lift,#game.inw #panel,#game.inw #bMap{display:none!important}
+#game.inw #lift,#game.inw .nurH,#game.inw .lasche,#game.inw #cbar,#game.inw #tray,#game.inw #pHan,#game.inw #panel{display:none!important}
 #game.inw #panR{right:calc(var(--sr) + 10px)}
 .bd{cursor:pointer;outline:none}.bd:hover{filter:brightness(1.04)}.bd:focus-visible{filter:url(#glow)}.bd.lock{filter:saturate(.55)}
 .arw>g{animation:arw 1.1s ease-in-out infinite}@keyframes arw{50%{transform:translateY(-16px)}}
@@ -451,8 +451,6 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .sl-yn .btn{font-size:20px;min-height:52px}
 .syf{display:grid;gap:10px;margin-top:8px}
 .syf .btn{font-size:22px;min-height:52px}
-/* schmale Handys hochkant: Figuren/Möbel in eine zweite Reihe, damit Menü und Aufgaben frei bleiben */
-@media(max-width:480px){#hudR{top:calc(var(--st) + 68px)}#panel{top:calc(var(--st) + var(--hb) + 78px)}}
 @media(max-aspect-ratio:1/1){
  .sl-grid{grid-template-columns:minmax(0,520px);gap:20px}
  .slot,.slot.leer{min-height:0}
@@ -475,6 +473,87 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
  .sl-head p{font-size:15px;padding:1px 14px}
  .sl-sync{height:42px;font-size:15px}
 }
+
+/* ---------- Menü: runde Knöpfe, Laschen, Einrichten ---------- */
+.kn{width:var(--kn);height:var(--kn);flex:none;border-radius:50%;border:4px solid #fff;color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 3px 7px rgba(30,40,60,.28);transition:transform .1s}
+.kn svg{width:62%;height:62%}.kn:active{transform:scale(.9)}
+#game{--kn:56px;--b1:#ffd9cf}
+.kn.orange{background:#f97b22}.kn.gruen{background:#1f9f43}.kn.blau{background:#1b8fd6}.kn.gelb{background:#ffc928;color:#4a2b00}.kn.grau{background:#5f6f86}
+.kn .i2{display:none}#game.inw #bMap .i1{display:none}#game.inw #bMap .i2{display:block}
+.hud .pill{border:4px solid #fff;box-shadow:0 3px 7px rgba(30,40,60,.28);height:48px}
+#mehrR{display:none;gap:8px;align-items:center}#game.mehr #mehrR{display:flex;animation:rein .22s ease-out}@keyframes rein{from{transform:translateX(40px);opacity:0}}
+#game.mehr #bMore{background:#fff;color:#1d2b2a}#game.mehr #bMore .i1,#game.mehr #tbadge2{display:none}#game.mehr #bMore .i2{display:block}
+.lasche{position:absolute;z-index:2;bottom:calc(var(--sb) + 12px);width:86px;height:68px;background:#ffc928;color:#4a2b00;border:5px solid #fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(30,40,60,.28);transition:transform .22s}
+.lasche svg{width:46px;height:46px}.lasche.li{left:-6px;border-radius:0 36px 36px 0;padding-left:calc(var(--sl) + 4px);width:calc(86px + var(--sl))}.lasche.re{right:-6px;border-radius:36px 0 0 36px;padding-right:calc(var(--sr) + 4px);width:calc(86px + var(--sr))}
+.lasche:active{transform:scale(.94)}
+#game.pon .lasche.re,#game.bm .lasche.re,#game.tron .lasche.re{transform:translateX(120%)}#game.bm .lasche.li,#game.tron .lasche.li,#game.drag .lasche.li{transform:translateX(-120%)}
+#game.bm #hudR,#game.bm #bShop,#game.bm #bCoins,#game.bm #lift,#game.tron #lift,#game.bm #place,#game.tron #place,#game.tron #dots,#game.bm #bPocket,#game.tron #bPocket,#game.bm #spots,#game.bm .pan,#game.tron .pan,#game.drag #hudL{display:none}
+#game.pon:not(.bm) #hudR{visibility:hidden}
+/* Leiste */
+#cbar{position:absolute;z-index:4;top:calc(var(--st) + 10px);right:calc(var(--sr) + 10px);display:none;gap:10px;align-items:center;--c:52px}
+#game.bm #cbar{display:flex;animation:runter .28s ease-out}@keyframes runter{from{transform:translateY(-120%)}}
+#game.pcol #cbar .cpill,#game.ghost #cbar{visibility:hidden}
+.cpill{display:flex;align-items:center;gap:2px;background:#8df3e3;border:5px solid #fff;border-radius:99px;padding:2px 4px;box-shadow:0 3px 8px rgba(30,40,60,.25)}
+.cb{width:var(--c);height:var(--c);border-radius:50%;display:grid;place-items:center;transition:transform .15s,background .15s}
+.cb svg{width:68%;height:68%;pointer-events:none}.cb .spr *{stroke-width:7}
+.cb.on{background:#13cfd0;transform:scale(1.14);box-shadow:0 0 0 4px #fff}.cb.cart{background:#1f9f43}.cb.cart.on{background:#12792f}
+.cx{width:calc(var(--c) + 6px);height:calc(var(--c) + 6px);border-radius:50%;background:#fff;color:#1d2b2a;display:grid;place-items:center;box-shadow:0 3px 8px rgba(30,40,60,.28);flex:none}.cx svg{width:52%;height:52%}
+/* Auswahl rechts */
+#game.bm{--pw:clamp(262px,37vw,430px)}
+#game.bm #panel{border:7px solid #fff;border-radius:16px;background:var(--b2);color:#1d2b2a;top:calc(var(--st) + 84px);box-shadow:0 4px 12px rgba(30,40,60,.3)}
+#game.bm.pcol,#game.pon.ghost{--po:0px}
+#game.pcol #panel,#game.ghost #panel{transform:translateX(calc(100% + 40px))!important;opacity:1;pointer-events:none}
+#pRoom{display:none;background:var(--b1);border-bottom:7px solid #fff;flex:none}#panel.bau #pRoom{display:block}#panel.bau #ph,#panel.bau #pbar{display:none}
+#pRoom svg{display:block;width:100%;height:auto}
+.zl{fill:none;stroke:var(--l);stroke-width:1.6;opacity:.55}
+.zs{cursor:pointer;outline:none}.zs .spr *{fill:#fff!important;stroke:var(--l)!important;stroke-width:var(--w)!important}.zs .spr .n{stroke:none!important}.zs .spr [fill=none],.zs .spr [style*="fill:none"]{fill:none!important}.zs .spr .n,.zs .spr [opacity]{display:none}
+.zs.on .spr *{fill:revert-layer!important}.zs:focus-visible rect{stroke:var(--l);stroke-width:2}
+.zp{stroke:var(--l);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:#fff}.zp[style*="--f:none"]{fill:none}.zs.on .zp{fill:var(--f)}
+#panel.bau #pBody{padding:12px 8px 16px}
+.igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}.igrid.zwei{grid-template-columns:repeat(2,minmax(0,1fr));padding:4px 6px}
+.tile.it{background:none;border:0;border-radius:14px;padding:4px;aspect-ratio:1;box-shadow:none;content-visibility:auto}.tile.it svg{height:100%;max-height:100%}.tile.it.lock>svg{opacity:.55;filter:none}
+.tile.it .tag{top:auto;bottom:2px;right:50%;transform:translateX(50%);color:#1d2b2a}.tile.it .tag .st{flex:none}
+.tile.rolle{background:none;border:0;aspect-ratio:auto;padding:4px}.tile.rolle>svg{width:100%;height:auto;aspect-ratio:1/1.1;border-radius:8px;flex:none}.tile.rolle.cur{box-shadow:0 0 0 4px var(--coral)}.tile.rolle.lock{background:none}
+.toene{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:4px 2px}.toene button{aspect-ratio:1.15;border-radius:10px;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(30,40,60,.35);touch-action:pan-y}.toene button[aria-pressed=true]{outline:4px solid var(--coral)}
+.chips.unten{margin-top:14px;flex-direction:column}.chips.unten .chip{text-align:left;font-size:14px;border-width:2.5px}
+.sub.mid{text-align:center;padding:24px 8px}
+#pHan{position:absolute;z-index:2;right:calc(var(--sr) + var(--pw) + 4px);bottom:calc(var(--sb) + 60px);width:58px;height:58px;border-radius:30px 0 0 30px;background:#1b8fd6;color:#fff;border:5px solid #fff;border-right:0;display:none;place-items:center;transition:right .32s}
+#pHan svg{width:28px;height:28px}#game.bm #pHan{display:grid}#game.bm.pcol #pHan{right:0;padding-right:var(--sr)}#game.pcol #pHan svg{transform:scaleX(-1)}#game.ghost #pHan{display:none!important}
+/* Mülleimer oben links */
+#trash{left:calc(var(--sl) + 14px);top:calc(var(--st) + 12px);bottom:auto;z-index:4;width:92px;height:92px;background:#1b8fd6;border:5px solid #fff}
+#trash.hot{background:#0f6fae}.deckel{transition:transform .15s;transform-origin:9px 15px}#trash.hot .deckel{transform:rotate(-28deg) translateY(-3px)}
+#place{left:calc(var(--sl) + 100px)}#game.inw #place{left:calc(var(--sl) + 10px)}
+#pocketT{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 40px)}
+/* Figuren-Straße */
+#tray{position:absolute;z-index:3;left:0;right:0;bottom:0;--th:clamp(150px,31vh,270px);transform:translateY(115%);transition:transform .3s cubic-bezier(.2,.9,.25,1.05);background:linear-gradient(#d8d2c6 0 34%,#b9b1a4 34% 37%,#77828e 37%);border-top:6px solid #fff;box-shadow:0 -4px 12px rgba(30,40,60,.25);padding-bottom:var(--sb)}
+#game.tron #tray{transform:none}#game.tron.ghost #tray{transform:translateY(115%)}
+#trayB{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;overflow-y:hidden;height:calc(var(--th) + 14px);padding:6px 16px 0;touch-action:pan-x;scrollbar-width:none}#trayB::-webkit-scrollbar{display:none}
+.fgw{position:relative;flex:none;height:calc(var(--th)*.88*var(--z))}.tile.ch{height:100%;width:auto;aspect-ratio:.72;background:none;border:0;padding:0;touch-action:pan-x}.tile.ch>svg{height:100%;width:100%;filter:drop-shadow(0 4px 2px rgba(0,0,0,.18))}.tile.ch.lock>svg{opacity:.6}
+.tile.ch .tag{top:auto;bottom:6px;right:50%;transform:translateX(50%)}
+.fav{position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:center}.fav svg{width:24px;height:24px}
+#trayT{display:flex;gap:8px;justify-content:center;padding:6px 10px 8px;background:#5d6874}
+#trayT button{width:50px;height:50px;border-radius:50%;background:#fff;border:4px solid #fff;overflow:hidden;display:grid;place-items:center;flex:none;color:#1d2b2a}#trayT button.on{background:#ffc928;border-color:#ffc928;transform:scale(1.1)}#trayT svg{width:86%;height:86%}#trayT b{font-size:14px}#trayT .tx{margin-left:14px}
+.tleer{margin:auto;font-weight:600;background:#fff;color:#1d2b2a;border-radius:16px;padding:8px 16px}
+/* Ziehen von Farbe, Tapete, Boden */
+#pchip{position:fixed;z-index:9;left:0;top:0;width:64px;height:64px;border-radius:16px;border:5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden;pointer-events:none}#pchip svg{width:100%;height:100%;display:block}
+#pv{pointer-events:none}
+/* Ladebild */
+#lade{position:absolute;inset:0;z-index:8;pointer-events:none;animation:lein .12s}#lade.aus{opacity:0;transition:opacity .25s}@keyframes lein{from{opacity:.4}}
+.lf1{position:absolute;left:50%;top:52%;height:min(46vh,420px);transform:translate(-50%,-50%)}.luhr{position:absolute;right:calc(var(--sr) + 24px);bottom:calc(var(--sb) + 20px);width:92px}
+.lz1{animation:fxspin 1.1s linear infinite}.lz2{animation:fxspin 6s linear infinite}.ltier{animation:ltier .5s ease-in-out infinite alternate}@keyframes ltier{to{transform:translate(230px,-6px)}}
+.platz{cursor:pointer}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.hk{background:#fff;color:#1d2b2a;border:3px solid var(--line);border-radius:18px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px}.hk>svg{width:100%;aspect-ratio:1.3;border-radius:12px}.hk span{display:flex;gap:4px;align-items:center;font-weight:600;font-size:15px}.hk span svg{width:20px;height:20px}
+@media(max-width:760px){#cbar{--c:min(48px,calc((100vw - 170px)/8.4));gap:6px}.cpill{border-width:4px;padding:1px 3px;gap:1px}.cx{width:46px;height:46px}#game.bm{--pw:clamp(220px,47vw,340px)}#game.bm #panel{top:calc(var(--st) + 72px)}.igrid{gap:4px}}
+@media(max-width:560px){#game{--kn:48px}.hud{gap:6px}#mehrR{gap:6px}.hud .pill{height:44px;font-size:17px;padding:0 10px 0 5px}#game.mehr #hudL{visibility:hidden}#game.bm #hudL{display:none}#cbar{--c:min(44px,calc((100vw - 92px)/8.4))}#game.bm #panel{border-width:5px}.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}#trayT button{width:46px;height:46px}#place{max-width:44%}}
+@media(max-height:520px){#game{--kn:46px}#cbar{--c:min(40px,calc((100vw - 170px)/8.4))}.cx{width:44px;height:44px}#game.bm #panel{top:calc(var(--st) + 66px);border-width:5px}#game.bm{--pw:clamp(230px,34vw,330px)}.lasche{height:56px;bottom:calc(var(--sb) + 8px)}.lasche svg{width:36px;height:36px}#pHan{width:46px;height:46px;bottom:calc(var(--sb) + 30px)}#trash{width:74px;height:74px}#tray{--th:clamp(110px,38vh,170px)}#trayT{padding:3px 10px 4px}#trayT button{width:40px;height:40px}#place{left:calc(var(--sl) + 100px)}}
+@media(prefers-reduced-motion:reduce){#cbar,#mehrR,#lade *{animation:none!important}#tray,.lasche,#pHan{transition:none}}
+#game{overflow:clip}
+@media(max-aspect-ratio:1/1){#game:not(.bm):not(.tron) #dots{bottom:calc(var(--sb) + 92px)}}
+#game.inw #spots{display:none}
+#panel{border:6px solid #fff;box-shadow:0 4px 12px rgba(30,40,60,.3)}
+@media(max-width:560px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:520px){#panel.bau .wnav button{width:34px;height:34px}#panel.bau .wnav b{font-size:15px}#panel.bau #pBody{padding-top:6px}#pRoom svg{max-height:24vh}}
+#menu{left:auto;right:calc(var(--sr) + 10px);top:calc(var(--st) + 76px)}
 </style>
 </head>
 <body>
@@ -507,20 +586,27 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <div id="game">
   <svg id="stage" viewBox="0 0 1600 1000" preserveAspectRatio="xMinYMin meet" aria-label="Spielfläche">
     <defs><radialGradient id="fxGlow"><stop offset="0" stop-color="#fff6b8" stop-opacity=".95"/><stop offset=".42" stop-color="#ffe27a" stop-opacity=".42"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient><radialGradient id="fxDisco"><stop offset="0" stop-color="#ff8fe0" stop-opacity=".6"/><stop offset=".5" stop-color="#9b7ad8" stop-opacity=".25"/><stop offset="1" stop-color="#5ec7c2" stop-opacity="0"/></radialGradient><radialGradient id="fxFire"><stop offset="0" stop-color="#ffcf5c" stop-opacity=".7"/><stop offset=".5" stop-color="#ff8a3d" stop-opacity=".28"/><stop offset="1" stop-color="#ff6b3d" stop-opacity="0"/></radialGradient><filter id="fxOff" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix type="saturate" values=".55"/><feComponentTransfer><feFuncR type="linear" slope=".74"/><feFuncG type="linear" slope=".74"/><feFuncB type="linear" slope=".8"/></feComponentTransfer></filter><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#ffffff" flood-opacity="1"/></filter><filter id="tglow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#ffd23f" flood-opacity="1"/></filter></defs>
-    <g id="bg"></g><g id="objs"></g><g id="spots"></g><g id="fx" pointer-events="none"></g>
+    <g id="bg"></g><g id="pv"></g><g id="objs"></g><g id="spots"></g><g id="fx" pointer-events="none"></g>
   </svg>
   <div class="hud" id="hudL">
-    <button class="rb" id="bMap" aria-label="Raus in die Stadt" title="Stadt"><svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h4.5v-6h3v6H18V10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="kn orange" id="bMap" aria-label="Raus in die Stadt" title="Raus in die Stadt"><svg class="i1" viewBox="0 0 24 24"><path d="M20 12H5M11 5.5L4.5 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="i2" viewBox="0 0 24 24"><path d="M12 3.200L2.800 11.500H5.500V20h4.700v-5.500h3.600V20h4.700v-8.500h2.700Z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></svg></button>
+    <button class="kn gruen" id="bShop" aria-label="Laden" title="Laden"><svg viewBox="0 0 24 24"><path d="M3 4h2.600l2 10.500h10.200l2-7.500H7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.500" cy="18.800" r="1.900" fill="currentColor"/><circle cx="16.300" cy="18.800" r="1.900" fill="currentColor"/></svg></button>
     <button class="pill" id="bCoins" aria-label="Sterne verdienen" title="Sterne"><svg class="st" viewBox="-12 -12 24 24"><path d="M0 -11L3.2 -3.5L10.5 -3.4L4.9 1.4L7 8.9L0 4.8L-7 8.9L-4.9 1.4L-10.5 -3.4L-3.2 -3.5Z"/></svg><span id="coins">0</span></button>
-    <button class="rb" id="bGames" aria-label="Spiele" title="Spiele"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7.5 10.5v4M5.5 12.5h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.5" fill="currentColor"/><circle cx="18" cy="14" r="1.5" fill="currentColor"/></svg></button>
-    <button class="rb" id="bTasks" aria-label="Aufgaben" title="Aufgaben"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 9.5l2 2 4-4M8.5 15.5h7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" id="tbadge" hidden></span></button>
-    <button class="rb" id="bMenu" aria-label="Menü" aria-expanded="false" title="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
   <div class="hud" id="hudR">
-    <button class="bigb" id="bChars" aria-pressed="false"><svg id="icoC" viewBox="0 0 100 100"></svg><span>Figuren</span></button>
-    <button class="bigb" id="bItems" aria-pressed="false"><svg id="icoI" viewBox="0 0 100 100"></svg><span>Möbel</span></button>
-    <button class="bigb" id="bWand" aria-pressed="false"><svg id="icoW" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="9" width="27" height="13" rx="5" fill="#ff8fa3" stroke="#3b2622" stroke-width="2.6"/><path d="M12 13.5h13" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7"/><path d="M35 15.5h4.5v10H24v6" fill="none" stroke="#3b2622" stroke-width="2.6" stroke-linejoin="round"/><rect x="21" y="31" width="6" height="11" rx="2.5" fill="#f2b33d" stroke="#3b2622" stroke-width="2.4"/></svg><span>Wände</span></button>
+    <div id="mehrR">
+    <button class="kn blau" id="bTasks" aria-label="Aufgaben" title="Aufgaben"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 9.5l2 2 4-4M8.5 15.5h7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="badge" id="tbadge" hidden></span></button>
+    <button class="kn grau" id="bMenu" aria-label="Menü" aria-expanded="false" title="Menü"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8Z" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <button class="kn gelb nurH" id="bDress" aria-label="Figur anziehen" title="Anziehen"><svg viewBox="0 0 24 24"><path d="M9.500 6.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.800L20.500 16.500c1 .8.500 2.300-.800 2.300H4.300c-1.300 0-1.800-1.500-.8-2.300L12 10.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="kn gelb nurH" id="bWand" aria-pressed="false" aria-label="Wände und Boden" title="Wände und Boden"><svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="13.500" height="6.500" rx="2" fill="currentColor"/><path d="M17 6.500h3.200v6h-8.700v3" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"/><rect x="9.600" y="14.800" width="3.800" height="6.700" rx="1.500" fill="currentColor"/></svg></button>
+    <button class="kn gelb nurH" id="bItems" aria-pressed="false" aria-label="Einrichten" title="Einrichten"><svg viewBox="0 0 24 24"><path d="M7 3.500v9.500M7 13h10v-2.500M7 13v7.500M17 13v7.500M7 5h4.500v8" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <button class="kn blau" id="bGames" aria-label="Spiele" title="Spiele"><svg viewBox="0 0 24 24"><rect x="3" y="5.500" width="10.500" height="14.500" rx="2.200" fill="currentColor" transform="rotate(-12 8 13)"/><rect x="10.300" y="4.500" width="10.500" height="14.500" rx="2.200" fill="currentColor" stroke="#1b8fd6" stroke-width="1.800" transform="rotate(10 15.500 12)"/><path d="M15.600 8.300l1.200 2.400 2.600.4-1.900 1.800.5 2.600-2.400-1.200-2.300 1.200.4-2.600-1.900-1.800 2.600-.4Z" fill="#1b8fd6"/></svg></button>
+    <button class="kn blau" id="bMore" aria-label="Mehr Knöpfe" aria-expanded="false"><svg class="i1" viewBox="0 0 24 24"><path d="M12 2.800l5 8.200H7Z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><circle cx="7" cy="17" r="4.400" fill="currentColor"/><rect x="13.200" y="12.700" width="8.400" height="8.400" rx="1.500" fill="currentColor"/></svg><svg class="i2" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.600" stroke-linecap="round"/></svg><span class="badge" id="tbadge2" hidden></span></button>
   </div>
+  <button class="lasche li" id="bFace" aria-label="Figur anziehen"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.600"/><circle cx="18" cy="21" r="2.700" fill="currentColor"/><circle cx="30" cy="21" r="2.700" fill="currentColor"/><path d="M16.500 28q7.500 8 15 0" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg></button>
+  <button class="lasche re" id="bChars" aria-pressed="false" aria-label="Figuren holen"><svg viewBox="0 0 48 48"><circle cx="17" cy="15" r="7.500" fill="currentColor"/><path d="M4 40q0-15 13-15t13 15Z" fill="currentColor"/><circle cx="33" cy="17" r="6.300" fill="currentColor"/><path d="M33 26q11 0 11 14H33q0-8-4-12 2-2 4-2Z" fill="currentColor"/></svg></button>
+  <div id="cbar"></div>
   <div id="menu" hidden>
     <button id="mSlots"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="12.5" height="13" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 4h10a2.6 2.6 0 0 1 2.6 2.6V16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Spielstände</button>
     <button id="mParent"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Eltern-Bereich</button>
@@ -528,11 +614,15 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
     <button id="bFull" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="fullT">Ganzer Bildschirm</span></button>
     <claude-share></claude-share>
   </div>
+  <button id="pHan" aria-label="Auswahl ein- und ausklappen"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <aside id="panel" aria-label="Inventar" inert>
+    <div id="pRoom"></div>
     <div id="ph"><h2 id="pTitle"></h2><button id="pX" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
     <div id="pbar"></div>
     <div id="pBody"></div>
   </aside>
+  <div id="tray" inert><div id="trayB"></div><div id="trayT"></div></div>
+  <div id="pchip" hidden></div>
   <button class="pan" id="panL" aria-label="Nach links"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="pan" id="panR" aria-label="Nach rechts"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="lift"></div>
@@ -541,7 +631,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
   <div id="hint" class="off"></div>
   <div id="pocketT" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Mitnehmen</span></div>
   <button id="bPocket" hidden aria-label="Mitgenommene Sachen"><svg viewBox="0 0 48 48" ><path d="M12 18h24l-2 24H14z" fill="#4fa3e0" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/><path d="M24 25l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5Z" fill="#ffd23f" stroke="#3b2622" stroke-width="1.6" stroke-linejoin="round"/></svg><b class="badge" id="pkN">0</b><span>Tasche</span></button>
-  <div id="trash" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M10 14h28l-3 28H13z" fill="#ff5d73" stroke="#3b2622" stroke-width="3" stroke-linejoin="round"/><path d="M7 12h34M19 12V7h10v5M19 20v16M29 20v16" fill="none" stroke="#3b2622" stroke-width="3" stroke-linecap="round"/></svg></div>
+  <div id="trash" aria-hidden="true"><svg viewBox="0 0 48 48" width="56" height="56"><path d="M11 16h26l-3 27H14z" fill="#3fb2ea" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 22v15M28 22v15" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path class="deckel" d="M8 15h32M19 15V9h10v6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div id="slots" hidden>
     <svg id="slotsBg" viewBox="150 -330 2500 1330" preserveAspectRatio="xMinYMax slice" aria-hidden="true"></svg>
     <div class="sl-in">
@@ -553,6 +643,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
       <button class="pill sl-sync" id="bSync"></button>
     </div>
   </div>
+  <div id="lade" hidden aria-hidden="true"></div>
   <div id="toast"></div>
 </div>
 <div id="tafel" role="dialog" aria-modal="true" aria-label="Tafel" hidden><div class="tbox">
@@ -570,6 +661,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/deco.js"></script>
 <script src="js/items2.js"></script>
 <script src="js/rooms2.js"></script>
+<script src="js/neu.js"></script>
 <script src="js/fg.js"></script>
 <script src="js/items3d.js"></script>
 <script src="js/variants.js"></script>
@@ -582,6 +674,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/tafel.js"></script>
 <script src="js/orte.js"></script>
 <script src="js/dinge.js"></script>
+<script src="js/schlicht.js"></script>
 <script src="js/formen.js"></script>
 <script src="js/muster.js"></script>
 <script src="js/world.js"></script>
@@ -594,6 +687,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/spiele5.js"></script>
 <script src="js/aufgaben.js"></script>
 <script src="js/sync.js"></script>
+<script src="js/menue.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

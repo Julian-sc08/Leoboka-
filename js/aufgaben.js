@@ -2,8 +2,8 @@
    Unordnung pro Etage (MESS) und Sachen, die früher fest gemalt waren (ADD); Gruppen wie 'schuhe' zählen extra */
 const messF=k=>messN(k)+(ADD[k]||[]).filter(r=>r[6]===1).length;
 const messG=g=>Object.values(ADD).reduce((a,l)=>a+l.filter(r=>r[6]===g).length,0);
-const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messF(k)),messF(k)],n,'haus'];
-const tidyG=(id,name,g,n)=>[id,name,s=>[Math.min((s.tidy||{})[g]||0,messG(g)),messG(g)],n,'haus'];
+const tidyT=(id,name,k,n)=>[id,name,s=>[Math.min((s.tidy||{})[k]||0,messF(k)),messF(k)],n,'haus',s=>messDa(s,k)];
+const tidyG=(id,name,g,n)=>[id,name,s=>[Math.min((s.tidy||{})[g]||0,messG(g)),messG(g)],n,'haus',s=>!!s.flags['add1:haus:eg']];
 const TCAT=[['alle','Alle'],['haus','Einrichten'],['stil','Verschönern'],['spiele','Spiele'],['figuren','Figuren'],['laden','Einkaufen'],['orte','Orte']];
 const flagN=(s,p)=>Object.keys(s.flags).filter(k=>k.startsWith(p)).length,flagT=(id,name,f,n,c)=>[id,name,s=>[s.flags[f]?1:0,1],n,c],statT=(id,name,k,z,n,c)=>[id,name,s=>[s.stats[k]||0,z],n,c];
 const lvls=s=>GM.reduce((a,g)=>a+[1,2,3].filter(k=>s.flags[g.id+k]).length,0);
@@ -71,14 +71,16 @@ const TASKS=[
  ...[[1,15],[10,60]].map(([z,n])=>statT('op'+z,z===1?'Nimm etwas in der Tasche mit in ein anderes Zimmer':'Nimm 10-mal etwas in der Tasche mit','tasche',z,n,'orte'))
 ];
 const taskSt=t=>{const[a,b]=t[2](S);return{t,a:Math.min(a,b),b,done:a>=b,got:S.claimed.includes(t[0])}};
-const tasksReady=()=>{const c=new Set(S.claimed);return TASKS.filter(t=>{if(c.has(t[0]))return false;const[a,b]=t[2](S);return a>=b}).length};
+/* manche Aufräum-Aufgaben gibt es nur, wenn dort auch etwas herumliegt */
+const taskDa=t=>!t[5]||t[5](S)||S.claimed.includes(t[0]);
+const tasksReady=()=>{const c=new Set(S.claimed);return TASKS.filter(t=>{if(c.has(t[0])||!taskDa(t))return false;const[a,b]=t[2](S);return a>=b}).length};
 let tCat='alle',tGot=false;
 function openTasks(){
- const all=TASKS.map(taskSt),ready=all.filter(x=>x.done&&!x.got),got=all.filter(x=>x.got).length,sum=ready.reduce((a,x)=>a+x.t[3],0);
+ const all=TASKS.filter(taskDa).map(taskSt),ready=all.filter(x=>x.done&&!x.got),got=all.filter(x=>x.got).length,sum=ready.reduce((a,x)=>a+x.t[3],0);
  const l=all.filter(x=>(tCat==='alle'||x.t[4]===tCat)&&x.got===tGot);
  if(!tGot)l.sort((x,y)=>(y.done-x.done)||(tCat==='alle'?0:0)||((y.a/y.b>=.5)-(x.a/x.b>=.5)));
  const row=({t:[id,name,,rw],a,b,done,got})=>`<div class="task${got?' got':''}"><div class="grow"><b>${name}</b><div class="prog"><i style="width:${Math.min(100,a/b*100)}%"></i></div><small>${a} von ${b}</small></div>${got?'<span class="req">Abgeholt</span>':`<button class="btn${done?' go':''}" data-t="${id}" ${done?'':'disabled'} style="display:flex;align-items:center;gap:4px">${starIcon}${rw}</button>`}</div>`;
- const html=`<h2>Aufgaben</h2><div class="tcount"><p><b>${got} von ${TASKS.length}</b> Aufgaben geschafft</p>${ready.length>1?`<button class="btn go" data-tall="1" style="display:flex;align-items:center;gap:4px">Alle ${ready.length} abholen ${starIcon}${sum}</button>`:''}</div>
+ const html=`<h2>Aufgaben</h2><div class="tcount"><p><b>${got} von ${all.length}</b> Aufgaben geschafft</p>${ready.length>1?`<button class="btn go" data-tall="1" style="display:flex;align-items:center;gap:4px">Alle ${ready.length} abholen ${starIcon}${sum}</button>`:''}</div>
   <div class="gtabs">${TCAT.map(([k,n])=>`<button class="chip" data-tc="${k}" aria-selected="${k===tCat}">${n}</button>`).join('')}</div>${l.map(row).join('')||`<p class="tgot">${tGot?'Hier ist noch nichts abgeholt.':'Hier ist alles geschafft. Stark!'}</p>`}
   <p class="tgot"><button class="btn alt" data-tg="1">${tGot?'Offene Aufgaben zeigen':'Geschaffte Aufgaben zeigen'}</button></p>`;
  const top=$('card').scrollTop,on=$('modal').classList.contains('on')&&$('mb').querySelector('[data-tg]');if(on)$('mb').innerHTML=html;else openModal(html);$('card').scrollTop=on?top:0;

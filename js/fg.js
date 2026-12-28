@@ -67,7 +67,7 @@ FG.tierladen=[(()=>{const x1=1000,x2=1430,yb=790,h=210,d=34,yt=yb-h,ym=yt-d*.5;
  return fgPiece(x1,x2,yb,h,d,s)})()];
 
 /* Etagen-Vorschau mit Theken */
-function floorPic(key){return floorBg(key,1)+floorOf(key).rooms.map((r,k)=>(FG[r]||[]).map(p=>`<g transform="translate(${k*1600} 0)">${(p.back||'')+(p.dyn?p.dyn():p.svg)}</g>`).join('')).join('')}
+function floorPic(key){return floorBg(key,1)+floorOf(key).rooms.map((r,k)=>(FG[r]||[]).map(p=>p.wand||p.door||grundIn(r,FGN[r]||'Theke',1)?`<g transform="translate(${k*1600} 0)">${(p.back||'')+schlichtBild(p.dyn?p.dyn():p.svg,r,{})}</g>`:'').join('')).join('')}
 
 /* ---------- Mauerstücke, Bällebad und Geländer ---------- */
 /* Theke, die an der rechten Seitenwand hängt und bis xi in den Raum ragt */

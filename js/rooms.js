@@ -379,7 +379,7 @@ function floorBg(key,full){
  const bld=BMAP[key.split(':')[0]],cut=bld.wall;
  const parts=fl.rooms.map(roomArt);
  let s=BOXDEFS+parts.map((p,k)=>{
-  const cut=full?s=>s:s=>splitObs(s).bg;
+  const n={},cut=full?s=>schlichtBild(s,p.r,n):s=>splitObs(s).bg;
   return`<g transform="translate(${k*1600} 0)"><g clip-path="url(#rc)">${cut(p.art)}${isIn(p.r)?boxOver(p,k,parts,fl.id):''}${cut(p.deco)}${cut(p.det)}</g></g>`}).join('');
  s+=frameCut(parts,cut);
  _bgCache[key+(full?'v':'')]={sig,s};
