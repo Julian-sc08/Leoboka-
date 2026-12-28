@@ -72,7 +72,6 @@ const FX=(()=>{
   front:(o,on)=>on?`<g transform="translate(0 -78)"><circle class="n" r="41" fill="#7fc3e0" opacity=".92"/>${spin(0,0,['#f49ac1','#f2d15c','#8cc96b','#fff'].map((c,k)=>{const a=k*Math.PI/2;return`<ellipse class="n" cx="${(Math.cos(a)*19).toFixed(0)}" cy="${(Math.sin(a)*19).toFixed(0)}" rx="14" ry="8" fill="${c}"/>`}).join(''),'fx-spin fast')}<path class="n" d="M-26 -22q10 -10 26 -12" ${st('fill:none;stroke:#fff;stroke-width:5;opacity:.6')}/></g>`:''});
  put(['aquarium'],{k:'idle',front:()=>bubbles(32,-62,100,3,10)});
  put(['fischglas'],{k:'idle',front:()=>bubbles(-20,-36,70,3,8)});
- put(['uhr'],{k:'idle',front:()=>`<g transform="translate(0 -55)"><g class="fx-tick"><path d="M0 5V-36" ${st('fill:none;stroke:#e05a47;stroke-width:2.8;stroke-linecap:round')}/></g><circle class="n" cx="0" cy="0" r="3.6" fill="#e05a47"/></g>`});
  put(['lagerfeuer'],{k:'idle',back:()=>glow(0,-84,118,'fxFire'),front:()=>flame(0,-30,1)});
  put(['grill'],{k:'idle',front:()=>steam(-6,-150,3,1.15,'#c9cfd6')});
  put(['cappuccino'],{k:'idle',front:()=>steam(0,-70,2,.75)});

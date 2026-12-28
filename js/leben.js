@@ -98,7 +98,7 @@ const Leben=(()=>{
   return`<g class="lzb" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(c.f<0?-q/c.s:q/c.s)} ${f1(q/c.s)})"><g class="lzw">${C(-34,46,8,'#fff')+C(-48,62,5,'#fff')+C(0,0,43,'#fff')}<g>${BILD[k]()}</g></g></g>`}
 
  /* ---------- Bedürfnisse kommen mit der Zeit ---------- */
- let naechst=0,an=true,sek=0;
+ let naechst=0,an=true,ort='';
  function wahl(c){const z=c.lz||{},t=typ(c),l=[];if(c.lz&&braucht(c)||z.mk)return null;
   const nacht=Tag.nacht();l.push('mu',...(nacht?['mu','mu','mu']:[]));if(t==='robo')return'mu';
   l.push('hu','hu','du','du');if(t==='alien')return zufall(l);
@@ -107,19 +107,22 @@ const Leben=(()=>{
  function gib(c,k){const z=lz(c);z[k]=k==='pi'?2+Math.floor(Math.random()*3):k==='dr'?3:k==='mu'?2:k==='zz'?2:1;return k}
  const leute=()=>scene().filter(o=>o.k==='c');
  function runde(){if(!an||document.hidden||inW||!S||SLOT==null||!S.cur||drag||PD||$('modal').classList.contains('on'))return;
-  const L=leute();if(!L.length)return;const t=Date.now();let neu=false;sek++;
+  const L=leute();if(!L.length)return;const t=Date.now();let neu=false;
   L.forEach(c=>{const li=TR.liegt(c,scene()),z=c.lz,tr=TRAN.get(c)||{};TRAN.set(c,tr);
    if(li&&li.l!=='wanne'&&z&&z.mu){tr.schl=(tr.schl||0)+1;if(tr.schl===1)neu=true;if(tr.schl>=10){tr.schl=0;ohne(c,'mu','pad');lohn(c,'schlaf',`${name(c)} ist ausgeschlafen!`);neu=true}}else tr.schl=0;
    if(li&&li.l==='wanne'&&z&&(z.dr||z.zz)){tr.bad=(tr.bad||0)+1;const k=kopf(c);FX.poof(k.x+(Math.random()-.5)*160,k.y+40,.35);if(tr.bad>=5){tr.bad=0;ohne(c,'dr','zz');lohn(c,'bad',`${name(c)} ist wieder blitzsauber!`);neu=true}}else tr.bad=0;
    if(z&&z.mk&&t-z.mk.t>8000){ohne(c,'mk','pi');lohn(c,'maske',`Die Maske ist fertig. ${name(c)} hat ganz glatte Haut!`);neu=true}
    if(z&&z.pad&&t-z.pad>7000){delete z.pad;if(z.mu>1)z.mu=1;const k=kopf(c);FX.sparkle(k.x,k.y);if(!Object.keys(z).length)delete c.lz;neu=true}
    if(c.id&&!ESS.has(c)&&z&&(z.hu||z.du)){const q=scene().find(o=>o.hb===c.id&&(z.hu&&isst(o)||z.du&&trinkt(o)));if(q)essen(c,q)}});
-  if(!naechst)naechst=t+22000;
-  if(t>naechst){naechst=t+32000+Math.random()*32000;const frei=L.filter(c=>!c.lz||!braucht(c)),voll=L.length-frei.length;
-   if(frei.length&&voll<Math.min(3,Math.ceil(L.length*.6))){const c=zufall(frei),k=wahl(c);if(k){gib(c,k);const m=kopf(c);FX.sound('plopp');neu=true}}
-   else L.forEach(c=>{if(c.lz&&c.lz.bart===1){c.lz.bart=2;neu=true}})}
+  /* immer nur eine Figur auf einmal; die Pause von 2 bis 3 Minuten beginnt, wenn es allen gut geht */
+  const pause=()=>t+120000+Math.random()*60000;
+  if(ort!==SLOT+S.cur){ort=SLOT+S.cur;L.filter(c=>c.lz&&braucht(c)&&!c.lz.mk&&!c.sit).slice(1).forEach(c=>{ohne(c,...Object.keys(NOT));neu=true})}
+  const offen=L.some(c=>c.lz&&(braucht(c)||c.lz.mk));
+  if(offen||!naechst)naechst=pause();
+  else if(t>naechst){naechst=pause();const c=zufall(L),k=wahl(c);if(k){gib(c,k);FX.sound('plopp');neu=true}}
+  L.forEach(c=>{if(c.lz&&c.lz.bart===1&&Math.random()<.008){c.lz.bart=2;neu=true}});
   if(neu){malen();save(true)}}
- function abend(){if(!an||inW||!S.cur)return;let n=0;leute().forEach(c=>{if(n<3&&!braucht(c)&&!(c.lz&&c.lz.mk)&&Math.random()<.6){gib(c,'mu');n++}});if(n){malen();save(true)}}
+ function abend(){if(!an||inW||!S.cur)return;const L=leute();if(!L.length||L.some(c=>c.lz&&(braucht(c)||c.lz.mk)))return;gib(zufall(L),'mu');malen();save(true)}
  function lohn(c,stat,text){S.stats[stat]=(S.stats[stat]||0)+1;S.stats.pflege=(S.stats.pflege||0)+1;addCoins(2);const k=kopf(c);FX.sparkle(k.x,k.y);herzen(k.x,k.y-60);snd('coin');gesicht(c,'lachen',2600);toast(`${text} ${starIcon} +2`,2600)}
  function herzen(x,y,n=3){const L=$('fx');if(!L)return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=`<g transform="translate(${f1(x)} ${f1(y)})">${Array.from({length:n},(_,k)=>`<path class="fxk" d="${HEART(-36+k*36,0,15)}" fill="#ff6f91" stroke="#3b2622" stroke-width="3" style="animation-delay:${k*.18}s"/>`).join('')}</g>`;L.appendChild(g);setTimeout(()=>g.remove(),2200)}
 
@@ -263,7 +266,19 @@ const Leben=(()=>{
  function fetzen(x,y,c){const L=$('fx');if(!L||reduced())return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=`<g transform="translate(${f1(x)} ${f1(y)})">${[-50,-24,8,34,58].map((dx,k)=>`<path class="lkr" d="M-9 -7L8 -9L11 5L-6 9Z" fill="${k%2?c:lt(c,.4)}" stroke="#3b2622" stroke-width="2.500" style="--dx:${dx*1.600}px;--dy:${70+k%3*30}px"/>`).join('')}</g>`;L.appendChild(g);setTimeout(()=>g.remove(),800)}
 
  /* Denkblase angetippt: das Passende zeigen oder daneben legen */
- function hilfe(i){const c=scene()[i],k=c&&braucht(c);if(!k)return false;const sc=scene(),frei=o=>o.k==='i'&&!o.p&&!o.hb&&!_weg.has(o),da=f=>sc.filter(o=>frei(o)&&f(o)).sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x))[0];
+ /* ---------- Hunger bei Katzen und Hunden: mit Napf gehen sie selbst fressen, ohne Napf kommt die Denkblase ---------- */
+ let tierT=0;const tiername=o=>{const a=Tiere.art(o);return(a===1?o.r.startsWith('katze'):a[0]==='k')?'Die Katze':'Der Hund'};
+ function tierRunde(){if(!an||document.hidden||inW||!S||SLOT==null||!S.cur||drag||PD||$('modal').classList.contains('on'))return;
+  const L=scene().filter(o=>o.k==='i'&&!o.p&&Tiere.ist(o));if(!L.length)return;const t=Date.now(),H=L.filter(o=>o.hu);
+  if(H.length){tierT=t+120000+Math.random()*60000;H.forEach(o=>{if(Tiere.napf(o))Tiere.eile(o);else if(o.hu===1){o.hu=2;FX.sound(tiername(o)==='Die Katze'?'meow':'woof');malen();save(true)}})}
+  else if(!tierT)tierT=t+45000;
+  else if(t>tierT){zufall(L).hu=1;save(true)}}
+ function tierBlase(o){if(!Tiere.ist(o)||Tiere.napf(o))return'';const it=ITEM[o.r],geht=Tiere.geht(o),k=it.prop||it.kat?.5:1,y=geht||Tiere.liegt(o)?-150*k:-it.h-22;
+  return`<g class="lzb" transform="translate(${f1(geht?96*k:it.w*.34)} ${f1(y)}) scale(${f1(o.f<0?-.85/o.s:.85/o.s)} ${f1(.85/o.s)})"><g class="lzw">${C(-34,46,8,'#fff')+C(-48,62,5,'#fff')+C(0,0,43,'#fff')}${[[-14,-6],[0,-12],[14,-6],[-6,-3],[8,-2]].map(([x,q])=>E(x,q,8,6,'#a5602a')).join('')}${P('M-26 0H26L32 22H-32Z','#e05a47')+P(HEART(0,10,6),'#fff',N)}</g></g>`}
+ function tierSatt(o){const h=o.hu;delete o.hu;S.stats.futter=(S.stats.futter||0)+1;const y=o.y-150*(ITEM[o.r].prop||ITEM[o.r].kat?.5:1);herzen(o.x,y,3);if(h===2){addCoins(2);snd('coin');toast(`${tiername(o)} ist satt! ${starIcon} +2`,2200)}save(true)}
+ function tierHilfe(o){if(!o.hu)return false;const r=o.x+190<floorW(S.cur)-60?1:-1,q={k:'i',r:'napf',x:Math.round(o.x+190*r),y:Math.round(clamp(Math.max(o.y,860),780,985)),f:1,s:1};scene().push(q);renderObjs();save();const m=objMid(q);FX.poof(m.x,m.y,.8);snd('pop');toast(`${tiername(o)} hat Hunger. Hier ist ein Napf!`,2400);Tiere.eile(o);return true}
+
+ function hilfe(i){if(scene()[i]?.k==='i')return tierHilfe(scene()[i]);const c=scene()[i],k=c&&braucht(c);if(!k)return false;const sc=scene(),frei=o=>o.k==='i'&&!o.p&&!o.hb&&!_weg.has(o),da=f=>sc.filter(o=>frei(o)&&f(o)).sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x))[0];
   const bett=o=>SEAT[o.r]&&SEAT[o.r].some(p=>p[2]&&p[2].l!=='wanne'),wanne=o=>SEAT[o.r]&&SEAT[o.r].some(p=>p[2]&&p[2].l==='wanne');
   let q,id,txt=`${name(c)} ${NOT[k][0]}`;
   if(k==='mu'){q=da(bett);if(!q){toast(`${name(c)} ist müde, aber hier ist kein Bett. Stell eins hin oder nimm die Figur in der Tasche mit.`,3600);snd('bad');return true}}
@@ -278,6 +293,6 @@ const Leben=(()=>{
   else if(q.x<camX+80||q.x>camX+visW()-80)panTo(q.x-visW()/2);
   const j=sc.indexOf(q);setTimeout(()=>{if(!drag)hop(j)},350);setTimeout(()=>{if(!drag)hop(j)},1000);snd('pop');toast(txt,3600);return true}
 
- addEventListener('load',()=>setInterval(runde,1000));
- return{cfg,haut,wirr,maske,mimik,blase,reib,auf,tipp,hilfe,bild,abend,weg,isst,trinkt,essen,gib,runde,braucht,herzen,kopf,KL,WZ,farbe,FLUG,schlaeft:c=>!!TRAN.get(c)?.schl,stopp(){an=false},los(){an=true;naechst=0},bald(){naechst=1}}
+ addEventListener('load',()=>setInterval(()=>{runde();tierRunde()},1000));
+ return{tierRunde,tierBlase,tierSatt,tierBald(){tierT=1},cfg,haut,wirr,maske,mimik,blase,reib,auf,tipp,hilfe,bild,abend,weg,isst,trinkt,essen,gib,runde,braucht,herzen,kopf,KL,WZ,farbe,FLUG,schlaeft:c=>!!TRAN.get(c)?.schl,stopp(){an=false},los(){an=true;naechst=0},bald(){naechst=1}}
 })();

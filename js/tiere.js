@@ -54,8 +54,15 @@ const Tiere=(()=>{
   const it=ITEM[o.r],z=it.prop||it.kat?.5:o.r.startsWith('welpe')?.8:t==='k'?.86:.98;
   return`<g transform="scale(${z})"><g class="latem">${s}</g><g class="zz" pointer-events="none" transform="translate(-46 0) scale(${o.f<0?-1:1} 1)">${[0,1].map(n=>`<text class="n" x="${n*14}" y="${-62-n*8}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${24+n*7}" fill="#5a78c8" style="animation-delay:${n*1.2}s">z</text>`).join('')}</g></g>`}
  /* Wohin? Manchmal zum Futter, zu Knabberzeug am Boden oder auf einen Schlafplatz, sonst irgendwohin */
- function wunsch(o){const sc=scene(),nah=q=>Math.abs(q.x-o.x)<1500,u=Math.random();
-  if(u<.3){const l=sc.filter(q=>q.k==='i'&&!q.hb&&!q.p&&nah(q)&&q.y>770&&(ITEM[q.r].fam==='snack'||ITEM[q.r].fam==='napf'));if(l.length){const q=l[Math.floor(Math.random()*l.length)];return{fr:q,x:q.x+(q.x>o.x?-52:52),y:clamp(q.y+4,790,980)}}}
+ /* Fressnapf auf derselben Etage (steht am Boden, nicht im Schrank) */
+ const istNapf=q=>q.k==='i'&&!q.hb&&!q.p&&q.y>700&&(ITEM[q.r].fam==='napf'||ITEM[q.r].name==='Futternapf')&&!_weg.has(q);
+ const napf=o=>scene().filter(istNapf).sort((a,b)=>Math.abs(a.x-o.x)-Math.abs(b.x-o.x))[0]||null;
+ const amNapf=(o,q)=>{const s=q.x>=o.x?-1:1,x=q.x+s*(ITEM[q.r].w*q.s*.28+62*box(o)),W=floorW(S.cur);return{fr:q,x:x<60||x>W-60?q.x-s*(ITEM[q.r].w*q.s*.28+62*box(o)):x,y:clamp(q.y-6,760,985)}};
+ const frisst=o=>Z.get(o)?.a==='fress';
+ /* hungrig und ein Napf ist da: gleich losgehen */
+ function eile(o){const z=Z.get(o);if(z&&(z.a==='ruh'||z.a==='lieg')&&napf(o))z.bis=Math.min(z.bis,performance.now())}
+ function wunsch(o){if(o.hu){const q=napf(o);if(q)return amNapf(o,q)}const sc=scene(),nah=q=>Math.abs(q.x-o.x)<1500,u=Math.random();
+  if(u<.3){const l=sc.filter(q=>q.k==='i'&&!q.hb&&!q.p&&nah(q)&&q.y>770&&(ITEM[q.r].fam==='snack'||istNapf(q)));if(l.length){const q=l[Math.floor(Math.random()*l.length)];if(istNapf(q))return amNapf(o,q);return{fr:q,x:q.x+(q.x>o.x?-52:52),y:clamp(q.y+4,790,980)}}}
   if(u<(art(o)!==1&&art(o)[0]==='k'?.72:.55)&&art(o)!==1){const l=sc.filter(nah).flatMap(plaetze).filter(p=>!besetzt(p,o)&&!_weg.has(p.q));if(l.length){const p=l[Math.floor(Math.random()*l.length)];return{pl:p,x:p.x,y:clamp(p.q.y+26,800,985)}}}
   return null}
  function start(o,z,t){const p=ziel(o);if(Math.abs(p.x-o.x)<150)p.x=clamp(o.x+(o.x%1600<800?1:-1)*(260+Math.random()*300),190,floorW(S.cur)-190);
@@ -76,6 +83,7 @@ const Tiere=(()=>{
    if(i===sel||(drag&&(drag.i===i||(drag.car&&drag.car.some(c=>c.j===i))))||o.hb||pMode==='swap'&&sel===i){if(z.a!=='ruh')mal=true;z.a='ruh';z.unten=false;z.bis=t+2500;continue}
    if(z.a==='lieg'){if(o.sit&&(t<z.bis||drag))continue;delete o.sit;delete o.seat;z.a='ruh';z.unten=false;z.bis=t+400;z.auf=true;mal=true;continue}
    if(o.sit){z.a='lieg';z.bis=t+12000;continue}
+   if(z.a==='fress'){if(t>z.mampf){z.mampf=t+800;FX.sound('mampf')}if(t<z.bis&&sc.includes(z.fr))continue;if(drag)continue;const satt=t>=z.bis;z.fr=null;z.a='ruh';z.bis=t+1500;if(spiegel(o))o.f*=-1;if(satt)Leben.tierSatt(o);renderObjs();return}
    if(z.a==='hopp'){const p=z.pl,q=Math.min(1,(t-z.t0)/520);if(!sc.includes(p.q)||besetzt(p,o)){z.a='ruh';z.bis=t+300;mal=true;continue}
     o.x=z.von[0]+(p.x-z.von[0])*q;o.y=z.von[1]+(p.y-z.von[1])*q-Math.sin(q*Math.PI)*60;if(q>=1){hin(o,p);if(Math.random()<.5)o.f=p.q.f;mal=true;save(true)}else setz(o,i);continue}
    if(!_nodes.has(o)){z.bis=t+3000;z.a='ruh';continue}
@@ -83,7 +91,8 @@ const Tiere=(()=>{
    if(z.a==='spr'){const q=Math.min(1,(t-z.t0)/z.dau);o.x=z.von[0]+(z.zu[0]-z.von[0])*q;o.y=z.von[1]+(z.zu[1]-z.von[1])*q-Math.sin(q*Math.PI)*70;if(q>=1){o.y=z.zu[1];z.unten=true;z.auf=false;z.a='ruh';z.bis=t+250;mal=true}else setz(o,i);continue}
    const dx=z.zu[0]-o.x,dy=z.zu[1]-o.y,d=Math.hypot(dx,dy),w=z.v*dt/1000;
    if(d<=w+1&&z.pl){const p=plaetze(z.pl.q).find(p=>p.n===z.pl.n);if(p&&sc.includes(p.q)&&Math.hypot(p.x-o.x,p.y-o.y)<330&&!besetzt(p,o)){z.pl=p;z.a='hopp';z.t0=t;z.von=[o.x,o.y];continue}z.pl=null}
-   if(d<=w+1&&z.fr&&sc.includes(z.fr)&&!drag){const q=z.fr;z.fr=null;o.x=Math.round(z.zu[0]);o.y=Math.round(z.zu[1]);o.f=q.x>=o.x?1:-1;if(spiegel(o))o.f*=-1;z.a='ruh';z.bis=t+2600;if(Math.hypot(q.x-o.x,q.y-o.y)<120){FX.sound('mampf');Leben.herzen(o.x,o.y-120,2);if(ITEM[q.r].fam==='snack'){Leben.weg(q);save(true)}}renderObjs();return}
+   if(d<=w+1&&z.fr&&istNapf(z.fr)&&sc.includes(z.fr)&&!drag&&Math.abs(z.fr.x-o.x)<190&&Math.abs(z.fr.y-o.y)<60){z.a='fress';z.bis=t+3600;z.mampf=t+300;o.x=Math.round(z.zu[0]);o.y=Math.round(z.zu[1]);o.f=z.fr.x>=o.x?1:-1;renderObjs();return}
+   if(d<=w+1&&z.fr&&sc.includes(z.fr)&&!istNapf(z.fr)&&!drag){const q=z.fr;z.fr=null;o.x=Math.round(z.zu[0]);o.y=Math.round(z.zu[1]);o.f=q.x>=o.x?1:-1;if(spiegel(o))o.f*=-1;z.a='ruh';z.bis=t+2600;if(Math.hypot(q.x-o.x,q.y-o.y)<120){FX.sound('mampf');Leben.herzen(o.x,o.y-120,2);if(ITEM[q.r].fam==='snack'){Leben.weg(q);save(true)}}renderObjs();return}
    if(d<=w+1){o.x=Math.round(z.zu[0]);o.y=Math.round(z.zu[1]);z.a='ruh';z.bis=t+(Math.random()<.35?300:1200+Math.random()*3800);if(spiegel(o))o.f*=-1;mal=true;continue}
    o.x+=dx/d*w;o.y+=dy/d*w;setz(o,i);if(sort&&!drag)stelle(sc,o,i)}
   if(mal&&!drag&&!pan?.moved)neuMal();else if(mal)verz=true;
@@ -96,5 +105,5 @@ const Tiere=(()=>{
   let nach=null,nk=1e12;for(const e of L)if(e!==me&&e.k>k&&e.k<nk&&e.el&&e.el.parentNode===el.parentNode){nach=e.el;nk=e.k}
   if(el.nextSibling!==nach){if(nach)el.parentNode.insertBefore(el,nach);else{const kn=el.parentNode.querySelector(':scope>.knb');el.parentNode.insertBefore(el,kn)}}}
  addEventListener('load',()=>requestAnimationFrame(schritt));
- return{liegt,schlaf,platz,leg,runter,plaetze,hin,ist,geht,frei,bild,stopp(){an=false},los(){an=true},Z}
+ return{istNapf,napf,frisst,eile,art,liegt,schlaf,platz,leg,runter,plaetze,hin,ist,geht,frei,bild,stopp(){an=false},los(){an=true},Z}
 })();

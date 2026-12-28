@@ -235,7 +235,7 @@ function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)de
 const _dly=new WeakMap();let _dn=0;const dly=o=>{let d=_dly.get(o);if(d===undefined)_dly.set(o,d=(_dn++*.731%4.2).toFixed(2));return d};
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
- const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):Tiere.liegt(o)?Tiere.schlaf(o):itemSvg(o);
+ const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):Tiere.frisst(o)?`<g class="lfress">${Tiere.bild(o)}</g>`:Tiere.liegt(o)?Tiere.schlaf(o):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(it&&(it.prop||it.kat)&&l!=='f')body=propHit(it)+body;
  if(o.p&&l!=='b')body+=ptag(o);
@@ -243,7 +243,7 @@ function objHtml(o,i,l,cls=''){
  if(o.hb&&l!=='b'&&HANDS[o.id]){const h=HANDS[o.id],y=-TR.grip(o.r),r=h.r/o.s;body+=`<g pointer-events="none">${C(0,y,f1(r),h.skin)+E(f1(-r*.3),f1(y-r*.3),f1(r*.36),f1(r*.28),lt(h.skin,.3),N)}</g>`}
  const fx=isC?null:FX.parts(o);let fb='',ff='',fc=isC?' fxb-br':'';
  if(fx){if(l!=='f'&&fx.back)fb=`<g pointer-events="none">${fx.back}</g>`;if(l!=='b'&&fx.front)ff=`<g pointer-events="none">${fx.front}</g>`;fc=Tiere.geht(o)?(o.r==='katze_d5'||o.r==='hund_d10'?' lhuepf':''):fx.cls;if(fx.dim)body=`<g filter="url(#fxOff)">${body}</g>`}
- if(isC)ff=Leben.blase(o,z);
+ if(isC)ff=Leben.blase(o,z);else if(o.hu&&l!=='b')ff+=Leben.tierBlase(o);
  let shd='',ol='',xb='';
  if(BM&&!s&&!o.p&&l!=='f')ol=`<g class="olw">${full}</g>`;
  if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
@@ -280,7 +280,7 @@ function renderObjs(){
  /* Knöpfe der ausgewählten Sache liegen über allem anderen */
  {const o=sc[sel];if(o&&!o.p)$('objs').appendChild(mkG(`<g class="o sel knb" data-i="${sel}" transform="${tf(o)}"><g></g><g class="in spr">${xbtn(o,o.k==='c'?null:ITEM[o.r],o.k==='c'?(chCfg(o).size||1)*(TR.liegt(o,sc)?.3:1):1)}</g></g>`))}
  doorAnim=null;TR.anim=null;
- pickAnim=false;Tag.malen();
+ pickAnim=false;Tag.malen();Uhr.stell();
 }
 /* Nur neu malen, was sich geändert hat (in einem Raum sind schnell 400 Sachen) */
 let _nodes=new Map();

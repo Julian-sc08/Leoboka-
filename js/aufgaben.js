@@ -21,6 +21,7 @@ const TASKS=[
  statT('lb11','Lass 15 Mal jemanden etwas trinken','getrunken',15,60,'leben'),
  statT('lb12','Putz jemandem die Zähne','zahn',1,20,'leben'),
  statT('lb13','Kümmere dich 10 Mal um jemanden','pflege',10,60,'leben'),
+ statT('lb15','Lass Katzen oder Hunde 5 Mal aus dem Napf fressen','futter',5,30,'leben'),
  statT('lb14','Kümmere dich 50 Mal um jemanden','pflege',50,200,'leben'),
  ['t1','Stelle 3 Sachen auf',s=>[s.stats.placed,3],20,'haus'],
  tidyT('a1','Räum das Wohnzimmer auf','haus:eg',30),
