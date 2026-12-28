@@ -16,7 +16,7 @@ function tag(datum,name,liste){const n=nr(datum);tage[n]={n,datum,name,ids:liste
 /* Ein Haus für die Woche, die am Montag 'datum' beginnt */
 function haus(datum,o){
  const z=zahl(datum),id='wh_neu_'+z,M={};Object.entries(o.moebel||{}).forEach(([k,v],i)=>M['$'+k]=sache('ta_wh_'+z+'_'+(i+1),v));dazu[id]=Object.values(M);
- const b={id,name:o.name,plot:1,woche:1,frisch:1,price:0,wall:o.wand,roof:o.dach,floors:o.etagen.map(e=>({id:e.id,key:id+':'+e.id,name:e.name,rooms:e.raeume.map((_,i)=>id+'_'+e.id+i)}))};
+ const b={id,name:o.name,plot:1,woche:1,frisch:1,hochhaus:!!o.hochhaus,price:0,wall:o.wand,roof:o.dach,floors:o.etagen.map(e=>({id:e.id,key:id+':'+e.id,name:e.name,rooms:e.raeume.map((_,i)=>id+'_'+e.id+i)}))};
  o.etagen.forEach((e,j)=>{const key=b.floors[j].key;e.raeume.forEach((r,i)=>{const q=b.floors[j].rooms[i];RM[q]=r.bild;raum[q]=r.name;ROOMF[q]={key,k:i};PROPS[q]??=[]});
   DEF[key]=e.raeume.flatMap((r,i)=>(r.sachen||[]).map(([k,n,x,...q])=>[k,M[n]||n,x+i*1600,...q]))});
  const w=o.breite,dx=w/2+(o.tuer||0);WLM[id]={id,x:16000,w,dx,door:[16000+dx,540],cx:16000+w/2};WDRAW[id]=(l,own)=>o.fassade(l,!!own);BMAP[id]=b;wochen[nr(datum)/7]=id;

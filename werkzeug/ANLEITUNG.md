@@ -3,7 +3,7 @@
 Jeden Tag kommen fünf neue Sachen in den Automaten, jeden Montag ein neues „Haus der Woche“. Beides wird frisch gezeichnet (SVG im Code). Vorbilder, an denen sich alles messen muss:
 
 - Sachen: `js/neu/tage-2026-12.js` (Thema „Winterhütte“)
-- Haus: `js/neu/haus-2026-12-28.js` (Honighaus), dazu die Räume im Einkaufszentrum in `js/mall.js`
+- Haus: `js/neu/haus-2026-12-28.js` (Honighaus; nur für Aufbau und Genauigkeit, die Häuser selbst sollen normale Häuser sein), dazu die Räume im Einkaufszentrum in `js/mall.js`
 
 Lies das passende Vorbild ganz, bevor du anfängst, und schau dir sein Bild an (`werkzeug/bild.js`).
 
@@ -61,8 +61,13 @@ tag('2027-01-05','Thema',[
 haus('2027-01-04',{name,breite,wand,dach,fassade:(l,on)=>…,moebel:{schluessel:{…wie eine Sache…}},etagen:[{id:'eg',name,raeume:[{name,bild:()=>…,sachen:[…]}]}]});
 ```
 
-- **1 bis 3 Stockwerke** (von Woche zu Woche abwechseln), **je 2 bis 3 Räume**. Etagen von unten nach oben, eine heißt `eg` (sonst `keller`, `og`, `dach`).
-- `fassade`: steht auf `GY`, Mitte ist `l.cx`, höchstens etwa 60 bis `GY` hoch, `breite` 620 bis 900. `on` = gehört schon jemandem, dann leuchten die Fenster (`<g class="wf" data-w="x,y,b,h"></g>` dahinter). Eine Form, die man sonst nirgends in der Straße sieht. Tür etwas neben der Mitte: `tuer:±px`.
+- **Richtige, normale Häuser**, wie sie wirklich irgendwo stehen könnten. Beispiele: Strandvilla, Stadtvilla, Berghütte, Hochhaus, Reihenhaus, Bauernhof, Fachwerkhaus, Loft in einer alten Fabrik, Hausboot, moderner Bungalow, Ferienhaus am See, Altbau mit Stuck, Landhaus mit Garten, Penthouse, Gutshaus, Skihütte, Haus auf dem Weinberg, Finca, Schwedenhaus, Wohnung über einem Café.
+  **Keine Quatschhäuser** aus Essen, Tieren oder Gegenständen (Honighaus, Kuchenhaus, Donuthaus …). So etwas darf höchstens eins von etwa zehn Häusern sein; das Honighaus vom 28.12.2026 zählt schon als eins, also frühestens wieder im März 2027. Es bleibt nur Vorbild dafür, **wie genau** gezeichnet wird, nicht für die Art von Haus.
+- Kreativ wird es innen und im Detail: echte Baustile, schöne Materialien, stimmige Farben, besondere Möbel (Kamin, Leseecke im Erker, frei stehende Wanne, Küchenblock, Panoramafenster, Wendeltreppe in der Wand gemalt). Auch die Möbel sollen meist echt aussehen, nicht wie Tiere oder Essen.
+- **1 bis 3 Stockwerke** (von Woche zu Woche abwechseln), **je 2 bis 3 Räume**. Nur ein Hochhaus darf mehr haben, 4 bis 6 Stockwerke, dann mit `hochhaus:true` bei `haus(…)`. Die Zahl der Stockwerke passt zur Vorderseite.
+- **Reihenhaus**: zwei Häuser, die aneinandergebaut sind, mit zwei Türen, zwei Farben und einer Trennlinie in der Vorderseite. Innen gehört auf jedem Stockwerk der linke Raum zum linken und der rechte zum rechten Haus, jede Hälfte in ihrem eigenen Stil.
+- Etagen von unten nach oben, eine heißt `eg` (sonst `keller`, `og`, `dach`).
+- `fassade`: steht auf `GY`, Mitte ist `l.cx`, höchstens etwa 60 bis `GY` hoch, `breite` 620 bis 900. `on` = gehört schon jemandem, dann leuchten die Fenster (`<g class="wf" data-w="x,y,b,h"></g>` dahinter). Sie soll sich deutlich von den anderen Häusern in der Straße unterscheiden (Dachform, Material, Balkone, Garten). Tür etwas neben der Mitte: `tuer:±px`.
 - `bild` eines Raums: 1600 breit, Wand bis `FY` (640). Reihenfolge: `wallC(farbe)`, dann Muster und Wandschmuck in `wd(…)` (verschwindet, wenn man die Wand selbst streicht), dann Fenster, dann `base(farbe)` und einer der Böden `woodFloor(a,b)` `tileFloor(a,b,größe)` `checkFloor(a,b)`.
   Links und rechts verdecken die Seitenwände je 132 Punkte.
 - Fenster nur mit `fenster(x,y,b,h,rahmen,form,aussicht,vorhang)`; Formen 0–7 stehen in `js/frisch.js`, Aussicht `tag` oder `stadt`.
