@@ -100,6 +100,7 @@ function enterFloor(key,quiet){
  if(!S.scenes[key])S.scenes[key]=defOf(key).map(([k,r,x,y,f=1,s=1])=>({k,r,x,y,f,s}));
  if(MESS[key]&&(MESSNEU.has(key)||isVoll(key))&&!S.flags['mess:'+key]){S.flags['mess:'+key]=1;MESS[key].forEach(([k,r,x,y,f=1,s=1,m=0])=>S.scenes[key].push(m?{k,r,x,y,f,s,m:1}:{k,r,x,y,f,s}))}
  addStuff(key);materialize(key);restock(key);
+ S.scenes[key].forEach((c,ci)=>{if(c.k==='c'&&c.sit&&TR.liegt(c,S.scenes[key]))snapSit(ci)});
  drawBg();
  renderObjs();
  wRoom=-1;setCam(S.cam[key]??0);
@@ -187,9 +188,18 @@ function depthKeys(sc,fg,zones,par=[]){
    if(L===1){const it=ITEM[o.r],my=o.y-it.h*o.s/2,a=it.w*it.h*o.s*o.s;for(const z of zones)if(z.t==='st'&&z.i!==i&&z.a>a*1.6&&at[z.i]!==i&&o.x>z.x1&&o.x<z.x2&&my>z.y1&&my<z.y2){const v=k[z.i]+.0009;if(v>m){m=v;par[i]=z.i}}if(m>k[i])k[i]=m;return}
    for(const z of zones)if(z.t!=='st'&&z.i!==i&&at[z.i]!==i&&inZo(o,z)&&(!onFg[i]||onFg[z.i])){const v=k[z.i]+(z.t==='in'?.001:.003)+o.y*5e-7;if(v>m){m=v;par[i]=z.i}}if(m>k[i])k[i]=m});
   /* Sitzende vor dem Sitz, Gehaltenes direkt vor der Figur */
-  sc.forEach((o,i)=>{if(o.sit){const j=byId(sc,o.sit);if(j>=0)k[i]=Math.max(k[i],k[j]+.004)}if(o.hb){const j=byId(sc,o.hb);if(j>=0)k[i]=k[j]+.0005}});
+  sc.forEach((o,i)=>{if(o.sit){const j=byId(sc,o.sit);if(j>=0){const li=TR.liegt(o,sc);k[i]=li&&li.l==='wanne'?k[j]+.001:Math.max(k[i],k[j]+.004)}}if(o.hb){const j=byId(sc,o.hb);if(j>=0)k[i]=k[j]+.0005}});
  }
  return k;
+}
+/* Schrank, Kommode, Kühlschrank zu: was drin liegt, ist nicht zu sehen (mit allem, was darin oder darauf steckt) */
+function versteckt(sc,zs,par){
+ const w=new Set();
+ sc.forEach((o,i)=>{if(i===sel||o.p||o.k!=='i'||o.hb||o.sit)return;const j=par[i];if(!(j>=0)||sc[j].k!=='i'||!ITEM[sc[j].r].cab||sc[j].on)return;
+  const it=ITEM[o.r];if(it.cab||it.shelves||it.h*o.s>200||it.w*o.s>190)return;
+  if(zs.some(z=>z.i===j&&z.t==='in'&&inZo(o,z)))w.add(i)});
+ for(let n=0,m=-1;w.size!==m&&n<4;n++){m=w.size;sc.forEach((o,i)=>{if(i!==sel&&!w.has(i)&&w.has(par[i]))w.add(i)})}
+ return w;
 }
 /* Was oben drauf steht oder drin liegt, wandert beim Verschieben mit */
 function carriedBy(i){
@@ -205,7 +215,7 @@ function snapHeld(ci){const sc=scene(),c=sc[ci];if(!c||c.k!=='c'||!c.id)return;c
  sc.forEach((o,j)=>{if(o.hb!==c.id)return;const h=TR.hand(c,z,o.hk||1);moveObj(j,h.x-o.x,h.y+TR.grip(o.r)*o.s-o.y)})}
 /* Sitzende wieder auf ihren Platz setzen (nach Spiegeln, Größer, Kleiner) */
 function snapSit(ci){const sc=scene(),c=sc[ci];if(!c||!c.sit)return;const j=byId(sc,c.sit),q=sc[j];if(!q){delete c.sit;return}
- const st=TR.seats(q)[c.seat||0];if(!st){delete c.sit;return}const z=(chCfg(c).size||1)*c.s;moveObj(ci,st.x-c.x,st.y+TR.SITY*z-c.y)}
+ const st=TR.seats(q)[c.seat||0];if(!st){delete c.sit;return}const z=(chCfg(c).size||1)*c.s;if(st.l){c.f=q.f;moveObj(ci,st.x-c.x,st.y-c.y);return}moveObj(ci,st.x-c.x,st.y+TR.SITY*z-c.y)}
 function snapSitters(j){const sc=scene(),q=sc[j];if(!q||!q.id)return;sc.forEach((c,ci)=>{if(c.sit===q.id){snapSit(ci);snapHeld(ci)}})}
 /* bevor etwas aus dem Raum verschwindet: Sitzende stehen auf, Gehaltenes fällt auf den Boden */
 function unlinkAt(i,floorY){const sc=scene(),o=sc[i];if(!o||!o.id)return;
@@ -214,7 +224,7 @@ function unlinkAt(i,floorY){const sc=scene(),o=sc[i];if(!o||!o.id)return;
 let pickAnim=false;
 const HOLD={},HANDS={};
 /* Figur mit Sitzhaltung und Armen, die etwas tragen */
-const pcfg=o=>{const c=chCfg(o);if(o.sit)c.pose='sit';const h=o.id&&HOLD[o.id];if(h)c.hold=h;return c};
+const pcfg=o=>{const c=chCfg(o),li=TR.liegt(o,scene());if(li)c.pose=li.l;else if(o.sit)c.pose='sit';const h=o.id&&HOLD[o.id];if(h)c.hold=h;return c};
 function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)delete HANDS[k];
  sc.forEach(o=>{if(o.sit&&byId(sc,o.sit)<0){delete o.sit;delete o.seat}
   if(!o.hb)return;const c=sc.find(q=>q.id===o.hb&&q.k==='c');if(!c){delete o.hb;delete o.hk;return}
@@ -222,7 +232,7 @@ function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)de
 const _dly=new WeakMap();let _dn=0;const dly=o=>{let d=_dly.get(o);if(d===undefined)_dly.set(o,d=(_dn++*.731%4.2).toFixed(2));return d};
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
- const full=isC?person(pcfg(o)):itemSvg(o);
+ const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):itemSvg(o);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(it&&(it.prop||it.kat)&&l!=='f')body=propHit(it)+body;
  if(o.p&&l!=='b')body+=ptag(o);
@@ -233,7 +243,7 @@ function objHtml(o,i,l,cls=''){
  let shd='',ol='',xb='';
  if(BM&&!s&&!o.p&&l!=='f')ol=`<g class="olw">${full}</g>`;
  if(l!=='f'){shd=o.hb||o.sit?'':isC?pShadow(z):iShadow(it);
-  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p&&cls.includes('drg'))xb=xbtn(o,it,z)}}
+  if(s){ol=`<g class="ol2">${full}</g><g class="ol1">${full}</g>`;if(isC||!(it.flat||it.hang))shd+=E(0,-2,Math.round(isC?86*z:it.w*.4),14,'#3b2622','class="n lsh"');if(!o.p&&cls.includes('drg'))xb=xbtn(o,it,li?z*.3:z)}}
  return`<g class="o${l==='f'?' of':''}${s?' sel':''}${s&&pickAnim?' new':''}${TR.anim===o?' opn':''}${cls}" data-i="${i}" transform="${tf(o)}" style="--d:-${dly(o)}s"><g class="shd">${shd}</g><g class="in ${linie(it)}"><g class="fxb${fc}">${fb}${ol}${body}${ff}</g>${xb}</g></g>`;
 }
 /* Knopf „Aussehen ändern“ an der ausgewählten Sache (immer gleich groß auf dem Bildschirm) */
@@ -258,12 +268,12 @@ function renderObjs(){
  updPocket();
  if(inW)return;
  const sc=scene();linkMaps(sc);
- const fg=fgList(),k=depthKeys(sc,fg,zonesOf(sc)),list=[];
- sc.forEach((o,i)=>{const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
+ const fg=fgList(),zs=zonesOf(sc),par=[],k=depthKeys(sc,fg,zs,par),list=[],weg=versteckt(sc,zs,par);
+ sc.forEach((o,i)=>{if(weg.has(i))return;const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
  fg.forEach(p=>{if(p.wand)list.push({p,k:2e5+p.yb});else if(p.door)list.push({p,k:atHome(sc[p.host])?2e5+p.yb:k[p.host]+.0045})});
  list.sort((a,b)=>a.k-b.k);paint(list,sc);
  /* Knöpfe der ausgewählten Sache liegen über allem anderen */
- {const o=sc[sel];if(o&&!o.p)$('objs').appendChild(mkG(`<g class="o sel knb" data-i="${sel}" transform="${tf(o)}"><g></g><g class="in spr">${xbtn(o,o.k==='c'?null:ITEM[o.r],o.k==='c'?chCfg(o).size||1:1)}</g></g>`))}
+ {const o=sc[sel];if(o&&!o.p)$('objs').appendChild(mkG(`<g class="o sel knb" data-i="${sel}" transform="${tf(o)}"><g></g><g class="in spr">${xbtn(o,o.k==='c'?null:ITEM[o.r],o.k==='c'?(chCfg(o).size||1)*(TR.liegt(o,sc)?.3:1):1)}</g></g>`))}
  doorAnim=null;TR.anim=null;
  pickAnim=false;
 }
@@ -320,7 +330,7 @@ svg.addEventListener('pointerdown',e=>{
  const i=g?+g.dataset.i:-1;
  if(g&&i===sel){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,btn:!!e.target.closest('.xb'),fb:!!e.target.closest('.fb')};return}
  if(g&&direkt(i)){const o=scene()[i],p=pt(e);drag={i,dx:o.x-p.x,dy:o.y-p.y,sx:e.clientX,sy:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,pid:e.pointerId,direct:true};return}
- pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,tfl:!inW&&i<0?e.target.closest('.tfl')?.dataset.t:null,gsp:!inW?e.target.closest('.gsp')?.dataset.g:null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
+ pan={sx:e.clientX,sy:e.clientY,cx:camX,moved:false,b:inW?e.target.closest('.bd')?.dataset.b:null,cand:i,pid:e.pointerId,pic:!inW&&i<0?e.target.closest('.pic')?.dataset.p:null,fix:!inW&&i<0?e.target.closest('.fix')?.dataset.x:null,tfl:!inW&&i<0?e.target.closest('.tfl')?.dataset.t:null,gsp:!inW?e.target.closest('.gsp')?.dataset.g:null,gel:!inW?e.target.closest('.gsp'):null,door:!inW&&i<0?e.target.closest('.door')?.dataset.d:null};
 });
 /* Was man ohne vorher anzutippen ziehen kann: beim Einrichten alles, sonst Figuren, Tiere und kleine Sachen */
 function direkt(i){const o=scene()[i];if(!o)return false;if(BM||o.k==='c')return true;const it=ITEM[o.r];return it.cat==='t'||TR.holdable(o.r)}
@@ -329,16 +339,18 @@ const goodsMove=d=>{const o=scene()[d.i];return!!o&&(o.p||(!propOf(o)&&d.car.som
 function startDrag(){
  const d=drag,sc=scene(),o=sc[d.i],objs=$('objs');
  if(d.direct){sel=d.i;if(!BM&&pMode&&pMode!=='c'&&pMode!=='pocket'||BM&&(pMode==='swap'||pMode==='dress'))closePanel()}
+ if(o.k==='c'&&TR.liegt(o,sc)){const h=286*(chCfg(o).size||1)*o.s;o.y+=h;d.dy+=h} /* aufstehen: der Kopf bleibt unter dem Finger */
  d.moved=true;d.x0=o.x;d.y0=o.y;GAME.classList.add('drag');$('trash').classList.add('on');if(!d.spawn)$('pocketT').classList.add('on');hideHint();
  if(o.hb){delete o.hb;delete o.hk}if(o.sit){delete o.sit;delete o.seat}
  const order=[...objs.querySelectorAll('g.o')].map(g=>+g.dataset.i);
  d.car=carriedBy(d.i).map(j=>({j,x0:sc[j].x,y0:sc[j].y})).sort((a,b)=>order.indexOf(a.j)-order.indexOf(b.j));
  const ids=new Set([d.i,...d.car.map(c=>c.j)]);
+ {const zs=zonesOf(sc),par=[];depthKeys(sc,fgList(),zs,par);const s0=sel;sel=-1;const w=versteckt(sc,zs,par);sel=s0;d.car.forEach(c=>{c.weg=w.has(c.j)})}
  objs.querySelectorAll('g.o').forEach(g=>{if(ids.has(+g.dataset.i))g.remove()});
  if(o.k==='i'&&!o.p&&(o.m||ITEM[o.r].tidy)){const want=ITEM[o.r].tidy;objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].box&&(!want||ITEM[q.r].box===want))g.classList.add('tgt')})}
  if(goodsMove(d))objs.querySelectorAll('g.o').forEach(g=>{const q=sc[+g.dataset.i];if(q&&q.k==='i'&&ITEM[q.r].till)g.classList.add('tgt')});
  d.v=itemVar(o);d.g=mkG(objHtml(o,d.i,'',' drg'));objs.appendChild(d.g);
- d.car.forEach(c=>{c.v=itemVar(sc[c.j]);c.g=mkG(objHtml(sc[c.j],c.j,'',' car'));objs.appendChild(c.g)});
+ d.car.forEach(c=>{c.v=itemVar(sc[c.j]);if(c.weg){c.g=mkG('<g></g>');return}c.g=mkG(objHtml(sc[c.j],c.j,'',' car'));objs.appendChild(c.g)});
  if(ids.has(fgList().find(p=>p.door)?.host))objs.querySelectorAll('.door').forEach(g=>g.remove());
  if(!edgeT)edgeT=requestAnimationFrame(edgePan);
 }
@@ -347,7 +359,7 @@ function placeDragged(){
  if(itemVar(o)!==d.v){d.v=itemVar(o);const g=mkG(objHtml(o,d.i,'',' drg'));d.g.replaceWith(g);d.g=g}
  d.g.setAttribute('transform',tf(o));
  d.car.forEach(c=>{const q=sc[c.j];q.x=clamp(c.x0+o.x-d.x0,0,W);q.y=clamp(c.y0+o.y-d.y0,60,1000);
-  if(itemVar(q)!==c.v){c.v=itemVar(q);const g=mkG(objHtml(q,c.j,'',' car'));c.g.replaceWith(g);c.g=g}
+  if(!c.weg&&itemVar(q)!==c.v){c.v=itemVar(q);const g=mkG(objHtml(q,c.j,'',' car'));c.g.replaceWith(g);c.g=g}
   c.g.setAttribute('transform',tf(q))});
 }
 function edgePan(){
@@ -360,6 +372,7 @@ function edgePan(){
 addEventListener('pointermove',e=>{
  if(PD){if(e.pointerId===PD.pid)malZug(e);return}
  if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileMove(e);return}
+ if(pan&&pan.gsp&&e.pointerId===pan.pid){if(!pan.moved&&Math.hypot(e.clientX-pan.sx,e.clientY-pan.sy)>9){pan.moved=true;pan.gel.classList.add('zug');snd('pop')}if(pan.moved)spotZug(pan,e);return}
  if(pan&&e.pointerId===pan.pid){const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;if(!pan.moved&&Math.hypot(dx,dy)>9)pan.moved=true;if(pan.moved)setCam(pan.cx-dx*VW/svgPx());return}
  if(!drag||e.pointerId!==drag.pid)return;
  drag.lx=e.clientX;drag.ly=e.clientY;
@@ -449,7 +462,15 @@ function intoCab(d,p){
 }
 function sitDown(d){
  const sc=scene(),c=sc[d.i],z=(chCfg(c).size||1)*c.s;let best=null,bd=1e9;
- sc.forEach((q,j)=>{if(j===d.i||q.k!=='i'||!SEAT[q.r]||d.car.some(x=>x.j===j)||c.y>q.y+14)return;
+ /* Betten, Liegen und Wannen: hinlegen, wenn Füße oder Körpermitte auf dem Möbel sind */
+ sc.forEach((q,j)=>{if(j===d.i||q.k!=='i'||!SEAT[q.r]||!SEAT[q.r][0][2]||d.car.some(x=>x.j===j)||c.y>q.y+60)return;
+  const it=ITEM[q.r],ty=q.y-it.h*q.s,m=c.y-150*z;if(Math.abs(c.x-q.x)>it.w*q.s*.52||!((c.y>ty&&c.y<=q.y+14)||(m>ty&&m<q.y)))return;
+  TR.seats(q).forEach(st=>{if(q.id&&sc.some(o=>o!==c&&o.sit===q.id&&(o.seat||0)===st.n))return;
+   const dd=Math.abs(m-st.y)+Math.abs(c.x-q.x)*.2;if(dd<bd){bd=dd;best={j,st}}})});
+ if(best){const q=sc[best.j];oid(q);oid(c);c.sit=q.id;c.seat=best.st.n;c.f=q.f;shift(d,best.st.x,best.st.y);snapHeld(d.i);snd('pop');S.stats.sit=(S.stats.sit||0)+1;
+  if(!S.flags.liegHint){S.flags.liegHint=1;toast(best.st.l==='wanne'?'Ab in die Wanne! Zieh die Figur heraus, dann steht sie wieder auf.':'Gute Nacht! Zieh die Figur aus dem Bett, dann steht sie wieder auf.',2800)}
+  return true}
+ sc.forEach((q,j)=>{if(j===d.i||q.k!=='i'||!SEAT[q.r]||SEAT[q.r][0][2]||d.car.some(x=>x.j===j)||c.y>q.y+14)return;
   const w=Math.max(60,ITEM[q.r].w*q.s*(SEAT[q.r].length>1?.17:.36));
   TR.seats(q).forEach(st=>{if(q.id&&sc.some(o=>o!==c&&o.sit===q.id&&(o.seat||0)===st.n))return;
    const dx=Math.abs(st.x-c.x),rel=c.y-st.y;if(dx<w&&rel>-70&&rel<130){const dd=dx+Math.abs(rel-TR.SITY*z);if(dd<bd){bd=dd;best={j,st}}}})});
@@ -516,7 +537,8 @@ function endPointer(e){
 function endDrag(e){
  if(tileDn&&e.pointerId===tileDn.pid&&!drag){tileDn=null;return}
  if(pan&&e.pointerId===pan.pid){const p=pan;pan=null;
-  if(p.moved){save();return}
+  if(p.moved){if(p.gsp)drawSpots();save();return}
+  if(p.gsp&&BM){toast('Zieh das Schild dahin, wo du es haben willst.',2200);return}
   if(p.b){goBuilding(p.b);return}
   if(inW)return;
   if(p.gsp)openGameLv(p.gsp);else if(p.cand>=0)selectObj(p.cand);else if(p.door)toggleDoor(p.door);else if(sel>=0)deselect();else if(p.tfl)openTafel(p.tfl);else if(p.pic)openPic(p.pic);else if(p.fix)openFix(p.fix);else if(pMode==='pic'||pMode==='fix')closePanel();
@@ -541,14 +563,14 @@ function endDrag(e){
  if(o&&!gone&&!snapHome(d))dropOn(d,pt(e));
  if(o&&(trash||(d.spawn&&!gone))){const m=objMid(o);FX.poof(m.x,m.y,trash?.8:1)}
  if(gone){d.car.forEach(c=>{sc[c.j].x=c.x0;sc[c.j].y=c.y0});const kids=d.car.map(c=>sc[c.j]);unlinkAt(d.i,d.y0);sc.splice(d.i,1);dropKids(o,kids);sel=-1;if(pMode==='swap'||pMode==='dress')closePanel();snd('flip')}
- else if(d.spawn&&pMode&&!BM&&pMode!=='c'&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel();
+ else{if(o&&o.id&&o.k==='i')snapSitters(d.i);if(d.spawn&&pMode&&!BM&&pMode!=='c'&&$('panel').getBoundingClientRect().width>innerWidth*.55)closePanel()}
  renderObjs();save();
 }
 addEventListener('pointerup',endPointer);
 addEventListener('pointercancel',e=>{
  if(PD&&e.pointerId===PD.pid){malEnde({clientX:-999,clientY:-999});return}
  if(drag&&e.pointerId===drag.pid){if(drag.moved)endPointer({pointerId:e.pointerId,clientX:-9999,clientY:-9999});else drag=null;return}
- if(pan&&e.pointerId===pan.pid)pan=null;if(tileDn&&e.pointerId===tileDn.pid)tileDn=null;
+ if(pan&&e.pointerId===pan.pid){if(pan.gsp)drawSpots();pan=null}if(tileDn&&e.pointerId===tileDn.pid)tileDn=null;
 });
 
 /* ---------- Inventar rechts ---------- */
@@ -579,8 +601,8 @@ function renderPanel(){
  const T=$('pTitle'),B=$('pbar'),Y=$('pBody'),bau=pMode==='i'||pMode==='wand';
  $('panel').classList.toggle('bau',bau);if(BM)leiste();if(bau)malRaum();
  if(pMode==='c'){strasse();return}
- if(pMode==='i'){T.textContent=BEREICH[BERK].n;B.hidden=true;B.innerHTML='';Y.innerHTML=gitter();if(BERK==='alles'){$('ksuche').value=KATQ;katMalen()}return}
- if(pMode==='wand'){renderWand();return}
+ if(pMode==='i'){T.textContent=BEREICH[BERK].n;B.hidden=true;B.innerHTML='';Y.innerHTML=katHtml();$('ksuche').value=KATQ;katMalen();return}
+ if(pMode==='wand'){renderWand();Y.insertAdjacentHTML('afterbegin',sucheFeld());return}
  if(pMode==='pic'){renderPic();return}
  if(pMode==='fix'){renderFix();return}
  if(pMode==='pocket'){renderPocket();return}
@@ -589,7 +611,7 @@ function renderPanel(){
   Y.innerHTML=`<div class="shopbox">${mini('i',o.r)}${own?'<p class="sub">Das hast du schon gekauft. Du kannst es einfach mitnehmen.</p>':`<p class="price">${starIcon}${it.price}</p>`}<button class="btn go" data-a="buy">${own?'Mitnehmen':'Kaufen'}</button><button class="btn alt" data-a="home">Zurück ins Regal</button><p class="req">Tipp: Leg Sachen in den Einkaufswagen und schieb ihn zur Kasse.</p></div>`
    +(f&&f.ids.length>1?`<p class="sub">Andere Sorte nehmen:</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r).replace(' lock','')).join('')}</div>`:'');return}
  if(pMode==='swap'&&propOf(o)){T.textContent=ITEM[o.r].name;B.hidden=true;B.innerHTML='';Y.innerHTML=actsHtml(o)+fotoHtml(o)+propPanel(o);return}
- if(pMode==='swap'){const f=FAM[ITEM[o.r].fam];T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
+ if(pMode==='swap'){const it=ITEM[o.r],f0=FAM[it.fam],f=it.kat?{name:f0.name,ids:[...new Set([...f0.ids,...verwandt(it.name).slice(0,60)])]}:f0;T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
   Y.innerHTML=actsHtml(o)+fotoHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:'')+MU.html(o);return}
  if(pMode==='dress')renderDress(o);
 }
@@ -604,7 +626,7 @@ function placeNew(k,id,at){
  if(!at){const m=objMid(sc[sel]);FX.poof(m.x,m.y)}
  return sel;
 }
-function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
+function swapTo(id){const o=scene()[sel];if(!o||o.r===id)return;o.r=id;if(o.k==='i')snapSitters(sel);S.stats.swapped++;pickAnim=true;snd('swap');renderObjs();renderPanel();renderCoins();save()}
 function tileTap(t){
  const k=t.dataset.k,id=t.dataset.id;
  if(pMode==='swap'){const o=scene()[sel];if(o&&o.p){swapTo(id);return}if(!owned('i',id)){openLock('i',id,()=>{closeModal();swapTo(id)});return}swapTo(id);return}
@@ -637,7 +659,10 @@ $('panel').addEventListener('click',e=>{
  if(pMode==='dress')dressClick(e);
 });
 $('pX').onclick=()=>closePanel();
-$('pBody').addEventListener('input',e=>{if(e.target.id!=='ksuche')return;KATQ=e.target.value.trim();$('kliste').innerHTML=katInhalt();$('pRoom').innerHTML=katKopf();katMalen()});
+$('pBody').addEventListener('input',e=>{if(e.target.id!=='ksuche')return;KATQ=e.target.value.trim();
+ if(pMode==='wand'){if(!KATQ)return; /* von den Farben aus gesucht: weiter bei „Alles“, das Feld bleibt dasselbe, damit die Tastatur offen bleibt */
+  BERK='alles';BMODE=pMode='i';GAME.classList.remove('pcol');[...$('pBody').children].forEach(c=>{if(c!==e.target)c.remove()});e.target.insertAdjacentHTML('afterend','<div id="kliste"></div>');leiste();malRaum();updHud()}
+ $('kliste').innerHTML=KATQ||BERK==='alles'?katInhalt():gitter();if(BERK==='alles')$('pRoom').innerHTML=katKopf();katMalen()});
 $('bChars').onclick=()=>{closeMenu();if(sel>=0)deselect();pMode==='c'?closePanel():openPanel('c')};
 $('bItems').onclick=()=>{closeMenu();BM?bauAus():openPanel('i')};
 $('bWand').onclick=()=>{closeMenu();if(pMode==='wand'){bauAus();return}if(sel>=0)deselect();wRoom=-1;openPanel('wand')};

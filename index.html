@@ -152,6 +152,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .fxb-wig{animation:fxwig .3s ease-in-out 4}@keyframes fxwig{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
 .fxb-bob{animation:fxbob 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes fxbob{50%{transform:translateY(-3%) rotate(1.5deg)}}
 .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite;animation-delay:var(--d,0s)}@keyframes blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.12)}}
+.zz text{opacity:0;animation:zz 3.6s ease-out infinite;transform-box:fill-box}@keyframes zz{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:1}80%{opacity:.9}100%{transform:translate(16px,-54px) scale(1.15);opacity:0}}
 .fxs{opacity:0;animation:fxs 2.4s ease-out infinite}@keyframes fxs{0%{transform:translateY(8px) scaleY(.5);opacity:0}30%{opacity:.85}100%{transform:translateY(-40px) scaleY(1.15);opacity:0}}
 .fxn{opacity:0;animation:fxn 2.1s ease-out infinite}@keyframes fxn{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-80px) scale(1.15) rotate(12deg);opacity:0}}
 .fxn.b{animation:fxn 1.5s ease-out both}
@@ -288,7 +289,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .tcount{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}.task.done small{color:inherit}.task.got{opacity:.55}.tgot{text-align:center;margin-top:10px}
 /* Spiel-Schilder in den Räumen */
 .gsp{cursor:pointer}.gspi{animation:gbob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
-.gsp:active .gspi{animation:none;transform:scale(.9)}
+.gsp.zug .gspi{animation:none;transform:scale(1.18)}.gsp:active .gspi{animation:none;transform:scale(.9)}
 @keyframes gbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
 .gss *{stroke-width:2.2}
 .gwhere{display:block;margin-top:2px;opacity:.8}.gall{text-align:center;margin-top:12px}
@@ -487,7 +488,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .lasche svg{width:46px;height:46px}.lasche.li{left:-6px;border-radius:0 36px 36px 0;padding-left:calc(var(--sl) + 4px);width:calc(86px + var(--sl))}.lasche.re{right:-6px;border-radius:36px 0 0 36px;padding-right:calc(var(--sr) + 4px);width:calc(86px + var(--sr))}
 .lasche:active{transform:scale(.94)}
 #game.pon .lasche.re,#game.bm .lasche.re,#game.tron .lasche.re{transform:translateX(120%)}#game.bm .lasche.li,#game.tron .lasche.li,#game.drag .lasche.li{transform:translateX(-120%)}
-#game.bm #hudR,#game.bm #bShop,#game.bm #bCoins,#game.bm #lift,#game.tron #lift,#game.bm #place,#game.tron #place,#game.tron #dots,#game.bm #bPocket,#game.tron #bPocket,#game.bm #spots,#game.bm .pan,#game.tron .pan,#game.drag #hudL{display:none}
+#game.bm #hudR,#game.bm #bShop,#game.bm #bCoins,#game.bm #lift,#game.tron #lift,#game.bm #place,#game.tron #place,#game.tron #dots,#game.bm #bPocket,#game.tron #bPocket,#game.bm .pan,#game.tron .pan,#game.drag #hudL{display:none}
 #game.pon:not(.bm) #hudR{visibility:hidden}
 /* Leiste */
 #cbar{position:absolute;z-index:4;top:calc(var(--st) + 10px);right:calc(var(--sr) + 10px);display:none;gap:10px;align-items:center;--c:52px}
@@ -686,7 +687,17 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/katliste.js"></script>
 <script src="js/katalog.js"></script>
 <script src="js/formen.js"></script>
+<script src="js/design0.js"></script>
+<script src="js/design1.js"></script>
+<script src="js/design2.js"></script>
+<script src="js/design3.js"></script>
+<script src="js/design4.js"></script>
+<script src="js/design5.js"></script>
+<script src="js/design6.js"></script>
+<script src="js/alltag.js"></script>
+<script src="js/camping2.js"></script>
 <script src="js/muster.js"></script>
+<script src="js/verwandt.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stadt.js"></script>
 <script src="js/games.js"></script>

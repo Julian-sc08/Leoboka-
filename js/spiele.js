@@ -26,11 +26,16 @@ function drawSpots(){
  const g=$('spots');if(!g)return;
  if(inW||!S||SLOT==null||!S.cur){g.innerHTML='';return}
  const fl=floorOf(S.cur);if(!fl){g.innerHTML='';return}
- g.innerHTML=GM.filter(x=>x.room&&fl.rooms.includes(x.room)).map(x=>{const X=fl.rooms.indexOf(x.room)*1600+x.spot[0],won=[1,2,3].filter(k=>S.flags[x.id+k]).length;
-  return`<g class="gsp" data-g="${x.id}" transform="translate(${X} ${x.spot[1]}) scale(${(SPX*1.05).toFixed(3)})" role="button" aria-label="Spiel: ${x.name}"><g class="gspi">
+ g.innerHTML=GM.filter(x=>x.room&&fl.rooms.includes(x.room)).map(x=>{const P0=(S.gpos||{})[x.id]||x.spot,X=fl.rooms.indexOf(x.room)*1600+P0[0],won=[1,2,3].filter(k=>S.flags[x.id+k]).length;
+  return`<g class="gsp" data-g="${x.id}" transform="translate(${X} ${P0[1]}) scale(${(SPX*1.05).toFixed(3)})" role="button" aria-label="Spiel: ${x.name}"><g class="gspi">
    <circle r="40" fill="#fff" opacity="0"/><circle r="27" fill="#fff8ec" style="stroke:#3b2622;stroke-width:3.5"/><g class="spr gss">${GSI[x.id]||''}</g>
    <g transform="translate(19 19)"><circle r="11" fill="#ff6f91" style="stroke:#3b2622;stroke-width:3"/><path d="M-3.5 -6L6 0L-3.5 6Z" fill="#fff" class="n"/></g>
    ${won?`<g transform="translate(-21 -20)"><circle r="10" fill="#ffd23f" style="stroke:#3b2622;stroke-width:2.5"/><text y="4.5" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="12" fill="#3b2622" class="n">${won}</text></g>`:''}</g></g>`}).join('');
+}
+/* Schild verschieben: S.gpos[Spiel] = [x im Raum, y], bleibt im Spielstand */
+function spotZug(p,e){
+ const g=GM.find(x=>x.id===p.gsp),k=floorOf(S.cur).rooms.indexOf(g.room),q=pt(e),x=Math.round(clamp(q.x,40,floorW(S.cur)-40)),y=Math.round(clamp(q.y,70,950));
+ (S.gpos=S.gpos||{})[g.id]=[x-k*1600,y];p.gel.setAttribute('transform',`translate(${x} ${y}) scale(${(SPX*1.05).toFixed(3)})`);
 }
 function openGameLv(id){
  const g=GM.find(x=>x.id===id);if(!g)return;stopGame();if(sel>=0)deselect();snd('pop');

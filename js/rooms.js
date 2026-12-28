@@ -82,7 +82,7 @@ const win0=(x,y,w,h,f,kind='tag',curt)=>(curt?P(`M${x-40} ${y-14}Q${x-56} ${y+h*
  +R(x-16,y-16,w+32,h+32,f,10)+`<clipPath id="wc${x}_${y}_${w}"><rect width="${w}" height="${h}"/></clipPath><g transform="translate(${x} ${y})"><g clip-path="url(#wc${x}_${y}_${w})">${outside(w,h,kind)}</g></g>`+R(x,y,w,h,'none')+R(x+w/2-7,y,14,h,f)+R(x,y+h*.45,w,12,f)+R(x-28,y+h+10,w+56,22,dk(f,.15),6)+P(`M${x+14} ${y+h-20}L${x+w*.35} ${y+14}L${x+w*.45} ${y+14}L${x+24} ${y+h-20}Z`,'#fff',`${N} opacity=".3"`)
  +(curt?R(x-60,y-30,w+120,14,dk(f,.3),7):'');
 /* Fenster stehen fest, aber Form, Farbe und Vorhang kann man ändern (S.fix, siehe FEN) */
-const winO=(x,y,w,h,f,kind='tag',curt='',orig)=>(_rw.wins=(_rw.wins||[]).concat([[x,y,w,h,kind]]),fixSlot('fenster',st=>FEN.art(st,x,y,w,h,f,kind,curt,orig),[x-75,y-45,w+150,h+95],{curt}));
+const winO=(x,y,w,h,f,kind='tag',curt='',orig,form='')=>(_rw.wins=(_rw.wins||[]).concat([[x,y,w,h,kind,FIXX.r?FIXX.r+':fenster'+(FIXX.n.fenster||0):'',form]]),fixSlot('fenster',st=>FEN.art(st,x,y,w,h,f,kind,curt,orig),[x-75,y-45,w+150,h+95],{curt}));
 const win=(x,y,w,h,f,kind,curt)=>winO(x,y,w,h,f,kind,curt);
 const FEN=(()=>{
  const FO=['Klassisch','Sprossen','Rundbogen','Bullauge','Modern','Fensterläden','Herz','Spitzbogen'];
@@ -106,7 +106,17 @@ const FEN=(()=>{
   g+=clip(bars)+P(sh[1],'none')+(s===3?[0,1,2,3,4,5,6,7].map(k=>C(f1(cx+Math.cos(k*Math.PI/4)*(r+9)),f1(cy+Math.sin(k*Math.PI/4)*(r+9)),3.5,dk(f,.3),N)).join(''):'')+(s===3||s===6?'':sill)+clip(shine);
   if(s===5){const lw=Math.min(64,w*.26);g+=[x-20-lw,x+w+20].map(a=>R(f1(a),y-14,f1(lw),h+28,d2,6)+Array.from({length:Math.floor((h-10)/22)},(_,k)=>R(f1(a+9),y+4+k*22,f1(lw-18),12,lt(f,.2),3)).join('')).join('')}
   if(!cu)return g;const[a,z]=curtain(x,y,w,h,f,cu);return s===4||s===1?a+g+z:g+a+z};
- return{FO,CO,VO,enc,dec,art}})();
+ /* Umriss (0…1) und Sprossen für das Licht auf dem Boden; form = Sonderform vom Raum, solange „Klassisch“ gewählt ist */
+ const licht=(st,w,h,form)=>{const s=dec(st||0)[0],X={d:null,vs:[],hs:[]},el=r=>Array.from({length:28},(_,k)=>{const a=k/28*2*Math.PI;return[.5+Math.cos(a)*r/w,.5+Math.sin(a)*r/h]});
+  if(s===0&&form==='rund'){X.d=el(Math.min(w,h)/2);X.vs=[.5];X.hs=[.5]}
+  else if(s===0&&form==='offen');
+  else if(s===0||s===5){X.vs=[.5];X.hs=[s?.48:.47]}
+  else if(s===1){X.vs=[.25,.5,.75];X.hs=[1/3,2/3]}
+  else if(s===3){X.d=el(Math.min(w,h)/2);X.vs=[.5];X.hs=[.5]}
+  else if(s===2||s===7){X.vs=[.5];X.hs=[.5];X.d=[[0,1]];for(let k=0;k<=16;k++){const t=k/8-1,c=s===2?.5*(1-Math.sqrt(1-Math.pow(Math.abs(t),2.6))):.5*Math.pow(Math.abs(t),1.35);X.d.push([(t+1)/2,c])}X.d.push([1,1])}
+  else if(s===6){X.vs=[.5];X.hs=[.5];const q=Math.min(w/2.1,h/1.72);X.d=Array.from({length:32},(_,k)=>{const a=k/32*2*Math.PI,sx=16*Math.pow(Math.sin(a),3),sy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));return[.5+sx/16*q*.95/w,.5+sy/15*q*.85/h]})}
+  return X};
+ return{FO,CO,VO,enc,dec,art,licht}})();
 const door=(x,c,glass,ex='')=>OB('Tür',R(x-10,FY-420,190,420,dk(c,.2),10)+R(x,FY-410,170,410,c,8)+(glass?R(x+30,FY-380,110,150,'#bfe3f0',8):R(x+22,FY-388,126,150,dk(c,.1),8))+R(x+22,FY-210,126,170,dk(c,.1),8)+C(x+148,FY-220,10,'#f2b33d')+ex,{t:'s',c:1});
 const radiator=(x,w=200)=>OB('Heizung',R(x,FY-150,w,100,'#f4f4f4',10)+Array.from({length:Math.floor(w/24)},(_,k)=>L(`M${x+14+k*24} ${FY-140}V${FY-60}`,3)).join('')+R(x+10,FY-50,10,36,'#cfd6dd')+R(x+w-20,FY-50,10,36,'#cfd6dd'),{t:'s',z:[[x,x+w,FY-150]]});
 const socket=(x,y=FY-80)=>OB('Steckdose',R(x,y,36,36,'#f7f2e8',6)+C(x+12,y+18,3,'#3b2622',N)+C(x+24,y+18,3,'#3b2622',N),{t:'h'});
@@ -124,7 +134,7 @@ const skyline=(y)=>[[0,180,'#9fb6c9'],[170,260,'#b7a6cf'],[400,150,'#d9b38c'],[5
 
 const RM={
  /* ---------- Mein Haus ---------- */
- waschkeller:()=>wallC('#c9d1d6')+`<path d="M0 120H1600M0 240H1600M0 360H1600M0 480H1600" style="stroke:#b7c0c6;stroke-width:4"/>`+pipes()+winO(1116,134,228,82,'#7a8590','tag','',f=>R(1100,120,260,110,f,8)+R(1116,134,228,82,'#bfe3f0',4)+P('M1116 216L1180 160L1240 200L1290 150L1344 216Z','#8cc96b',N))
+ waschkeller:()=>wallC('#c9d1d6')+`<path d="M0 120H1600M0 240H1600M0 360H1600M0 480H1600" style="stroke:#b7c0c6;stroke-width:4"/>`+pipes()+winO(1116,134,228,82,'#7a8590','tag','',f=>R(1100,120,260,110,f,8)+R(1116,134,228,82,'#bfe3f0',4)+P('M1116 216L1180 160L1240 200L1290 150L1344 216Z','#8cc96b',N),'offen')
   +OB('Wäscheleine',L('M120 200H760',3),{t:'h'})+[[160,'#e05a47'],[290,'#4fa3e0'],[420,'#f2d15c'],[560,'#8cc96b']].map(([x,c])=>OB('Wäsche',P(`M${x} 200L${x+80} 200L${x+70} 300L${x+10} 300Z`,c)+R(x+30,192,8,14,'#f2b33d',2),{t:'h'})).join('')
   +OB('Kellerregal',R(880,300,180,22,woodD,4)+R(880,420,180,22,woodD,4)+R(872,240,14,400,woodD)+R(1054,240,14,400,woodD),{t:'s',c:1,z:[[886,1054,300],[886,1054,420]]})+OB('Karton',R(890,240,60,60,'#f2a65a',4))+OB('Tücher',R(960,250,80,50,'#e8e0d0',4))+OB('Waschpulver',R(900,350,50,70,'#4fa3e0',6))+OB('Kiste',R(960,370,60,50,'#e05a47',6))
   +base('#9aa3ad')+tileFloor('#b7c0c6','#a2abb2',120)+C(500,860,30,'#9aa3ad')+C(500,860,18,'#7a8590',N),
@@ -141,7 +151,7 @@ const RM={
  wohnzimmer:()=>wallC('#f6e7d0')+wallPat('pat-wand2')+wains('#7fb7a6','#8cc3b2')+win(980,110,380,300,'#e07a3f','tag','#f2a65a')
   +OB('Kamin',R(130,230,360,410,'#c07a5a',6)+R(110,210,400,40,'#a5603f',8)+R(190,380,240,260,'#3b2622',120)+R(210,420,200,220,'#2a2a33',100,N)+P('M260 640Q270 560 300 600Q310 520 340 590Q360 560 370 640Z','#f2853d',N)+P('M290 640Q300 590 315 610Q330 580 345 640Z','#f2d15c',N),{t:'s',c:1,z:[[110,510,210]]})
   +OB('Kästchen',R(160,170,60,40,'#4fa3e0',6))+OB('Kugel',R(400,160,50,50,'#f2d15c',25))+frame(560,120,180,220,woodD,P('M10 180Q70 60 156 150V196H10Z','#8cc96b',N)+C(110,60,22,'#f2a65a',N))+frame(770,180,120,120,'#3d7a8c',C(48,48,30,'#f49ac1',N))
-  +OB('Lampe',lampH(800,0,'#3d7a8c'),{t:'h'})+radiator(1070)+socket(600)+base('#5e9a89')+woodFloor('#e8c194','#d4a574')+P('M1000 640L1380 640L1500 960L900 960Z','#fff',`${N} opacity=".14"`),
+  +OB('Lampe',lampH(800,0,'#3d7a8c'),{t:'h'})+radiator(1070)+socket(600)+base('#5e9a89')+woodFloor('#e8c194','#d4a574'),
  kueche:()=>wallC('#fdf4e3')+`<defs><pattern id="kt" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#e8f3ef"/><path d="M0 0H60V60" fill="none" stroke="#cfe3dc" stroke-width="4"/></pattern></defs>`+R(0,250,1600,240,'url(#kt)',0,N)
   +[60,235,410,585].map(x=>OB('Hängeschrank',R(x,60,175,190,'#e8f1ec',8)+R(x+10,72,155,166,'#f7fbf9',8)+R(x+80,200,20,8,'#9aa3ad',4),{t:'h',c:1})).join('')+OB('Regalbrett',R(40,40,740,24,woodD,6),{t:'h',z:[[40,780,40]]})
   +[40,290,540,790].map(x=>OB('Küchenschrank',R(x,470,250,170,'#e8f1ec',6)+R(x+12,520,226,110,'#f7fbf9',8)+R(x+110,530,30,8,'#9aa3ad',4),{t:'s',c:1,z:[[x,x+250,470]]})).join('')+OB('Arbeitsplatte',R(30,450,1020,30,'#9c6b4a',8),{t:'s',z:[[30,1050,450]]})
@@ -163,7 +173,7 @@ const RM={
   +[620,700,780,860].map((x,k)=>OB('Kärtchen',R(x,140,60,90,['#e05a47','#8cc96b','#4fa3e0','#f49ac1'][k],6)+C(x+30,166,14,'#fff',N),{t:'h'})).join('')+OB('Leine',P('M600 120L960 120','none'),{t:'h'})
   +socket(560)+base('#f2a65a')+checkFloor('#7fd3ea','#9fe0ee'),
  dachboden:()=>wallC('#d6b48a')+Array.from({length:12},(_,k)=>L(`M${k*140} 0V640`,4)).join('')+P('M0 0L560 0L0 420Z','#8a5a3b')+P('M1600 0L1040 0L1600 420Z','#8a5a3b')+L('M0 420L560 0M1600 420L1040 0',10)
-  +winO(708,148,184,184,woodD,'tag','',f=>C(800,240,110,f)+C(800,240,92,'#bfe3f0')+cloud(780,230,.5)+R(794,148,12,184,f)+R(708,234,184,12,f))
+  +winO(708,148,184,184,woodD,'tag','',f=>C(800,240,110,f)+C(800,240,92,'#bfe3f0')+cloud(780,230,.5)+R(794,148,12,184,f)+R(708,234,184,12,f),'rund')
   +OB('Glühbirne',L('M600 0V160',3)+C(600,176,18,'#fff3b0')+glow(600,176,90),{t:'h'})+OB('Stofftuch',L('M1200 90q40 30 80 0q-20 40 0 70q-40-10-80 0q20-30 0-70',2),{t:'h'})
   +base('#8a5a3b')+woodFloor('#c49a6c','#a87f55'),
  terrasse:()=>sky('sk1')+sun(1360,150)+cloud(420,140,1)+cloud(900,90,.7)+skyline(560)+R(0,560,1600,80,'#a3c9a8',0,N)
@@ -333,14 +343,17 @@ function sideWall(w,side,nb,outer,room){
  s+=P(swQ(0,1,CT,FY),'url(#swS)',`${N} opacity="${side==='L'?.7:1}"`)+P(swQ(0,1,CT,FY),'none');
  return side==='R'?`<g transform="matrix(-1 0 0 1 1600 0)">${s}</g>`:s;
 }
+let _wl=0;
 function boxOver(p,k,parts,lvl){
  const w=p.w,L=parts[k-1],Rn=parts[k+1];
  const nb=q=>q?(isIn(q.r)?(q.w.wall||'#efe6da'):'out'):null;
  let s=R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)+`<g transform="matrix(-1 0 0 1 1600 0)">${R(BXS,CT,44,FY-CT,'url(#aoL)',0,N)}</g>`+R(0,CT,1600,46,'url(#flAO)',0,N);
  s+=P(`M${BXS} ${FY}L${BXC} ${FB}L${BXC+70} ${FB}L${BXS+36} ${FY}Z`,'#2b1d1a',`${N} opacity=".08"`)+P(`M${1600-BXS} ${FY}L${1600-BXC} ${FB}L${1600-BXC-70} ${FB}L${1600-BXS-36} ${FY}Z`,'#2b1d1a',`${N} opacity=".1"`);
- (w.wins||[]).forEach(([x,y,ww,h,kind])=>{if(kind==='nacht'||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
-  for(const[u1,u2]of[[0,.47],[.53,1]])for(const[t1,t2]of[[0,.46],[.54,1]]){const ya=f1(y1+(y2-y1)*t1),yb=f1(y1+(y2-y1)*t2),xa=x+12+(ww-24)*u1,xb=x+12+(ww-24)*u2;
-   s+=P(`M${f1(xa+sh*t1)} ${ya}L${f1(xb+sh*t1)} ${ya}L${f1(xb+sh*t2)} ${yb}L${f1(xa+sh*t2)} ${yb}Z`,'#fffbe6',`${N} opacity=".24"`)}});
+ (w.wins||[]).forEach(([x,y,ww,h,kind,id,form])=>{if(kind==='nacht'||y+h>FY-20)return;const y1=FY+Math.max(10,(FY-y-h)*.3),y2=Math.min(FB-20,FY+(FY-y)*.34),sh=(y2-y1)*.5;
+  /* Lichtfleck mit derselben Form und denselben Sprossen wie das Fenster (die Oberkante fällt am weitesten in den Raum) */
+  const X=FEN.licht(id?fixSt(id):0,ww,h,form),M=(u,v)=>f1(x+12+(ww-24)*u+sh*(1-v))+' '+f1(y1+(y2-y1)*(1-v)),cut=(g,n)=>{const e=[0,...g.flatMap(v=>[v-n,v+n]),1];return e.reduce((r,v,k)=>(k%2&&r.push([e[k-1],v]),r),[])};
+  let q='';for(const[u1,u2]of cut(X.vs,Math.min(.03,7/ww)))for(const[v1,v2]of cut(X.hs,Math.min(.04,7/h)))q+=`M${M(u1,v1)}L${M(u2,v1)}L${M(u2,v2)}L${M(u1,v2)}Z`;
+  const c='wl'+(++_wl);s+=`<g class="wlicht" data-w="${id}">${X.d?`<clipPath id="${c}"><path d="M${X.d.map(p=>M(...p)).join('L')}Z"/></clipPath>`:''}${P(q,'#fffbe6',`${N} opacity=".24"${X.d?` clip-path="url(#${c})"`:''}`)}</g>`});
  if(p.r!=='dachboden')s+=sideWall(w,'L',nb(L),!L&&lvl!=='keller',p.r)+sideWall(w,'R',nb(Rn),!Rn&&lvl!=='keller',p.r);
  s+=R(BXC,FB-9,1600-2*BXC,9,dk(w.floor||'#c9a27a',.22),0,N);
  return s;

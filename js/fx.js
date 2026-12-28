@@ -157,5 +157,5 @@ const FX=(()=>{
   if(b.k==='one'){RUN.set(o,Date.now()+b.dur);sound(b.snd);if(b.use)b.use(o);
    setTimeout(()=>{if(typeof drag!=='undefined'&&!drag&&typeof inW!=='undefined'&&!inW&&SLOT!=null)renderObjs()},b.dur+40);return 1}
   return 0}
- return{parts,use,can:o=>!!of(o)&&of(o).k!=='idle',poof,sparkle,confetti,confettiDom,sound,B};
+ return{T:{glow,steam,notes,spin,flame,bubbles,stars,scr,TVCH,lamp},parts,use,can:o=>!!of(o)&&of(o).k!=='idle',poof,sparkle,confetti,confettiDom,sound,B};
 })();

@@ -13,7 +13,7 @@ const SEAT={};
  fam('stuhl',[[0,-108]]);put(['buerostuhl'],[[0,-118]]);
  fam('hocker',[[0,-104]]);put(['hocker_pilz'],[[0,-88]]);put(['hocker_holz'],[[0,-82]]);put(['hocker_bar'],[[0,-172]]);
  fam('sitzsack',[[0,-64]]);fam('toilette',[[0,-110]]);
- fam('campingstuhl',[[0,-100]]);fam('liegestuhl',[[-30,-62]]);
+ fam('campingstuhl',[[0,-100]]);
  fam('parkbank',[[-90,-50],[0,-50],[90,-50]]);fam('schaukel',[[0,-56]]);
  fam('rollstuhl',[[-6,-112]]);fam('pony',[[-30,-150]]);}
 
@@ -113,15 +113,45 @@ const OPN=(()=>{
  return SP;
 })();
 
+/* ---------- Liegeplätze: [x, y der Kopfmitte, {l Art, dx Schräge, k Größe, a Drehung, b Decke}] ---------- */
+const LIEG={
+ bett:[[-84,-152,{l:'bett',dx:16,k:.78,a:-90,b:[-36,122,-206,-62]}]],
+ kranken:[[-94,-164,{l:'bett',dx:16,k:.78,a:-90,b:[-46,140,-218,-94]}]],
+ hoch:(o,u)=>[[-88,-134,{l:'bett',k:.6,a:-90,b:[-48,118,-170,-74],c:u}],[-88,-294,{l:'bett',k:.6,a:-90,b:[-48,118,-330,-234],c:o}]],
+ wanne:[[78,-204,{l:'wanne',k:.68,a:14}]],
+ liegestuhl:[[48,-128,{l:'liege',k:.62,a:55}]]};
+const sk1=o=>CH[o.r].type==='robo'?'#8d99ae':chCfg(o).skin;
+{const fam=(k,p)=>(FAM[k]?FAM[k].ids:[k]).forEach(id=>{if(ITEM[id]&&!SEAT[id])SEAT[id]=typeof p==='function'?p(ITEM[id]):p});
+ fam('bett',LIEG.bett);fam('krankenbett',LIEG.kranken);fam('badewanne',LIEG.wanne);fam('liegestuhl',LIEG.liegestuhl);
+ fam('hochbett',it=>LIEG.hoch(rectFill(it.svg,-60,-268,190,34)||'#e05a47',rectFill(it.svg,-60,-108,190,34)||'#4fa3e0'));
+ ['@behandlung/Behandlungsliege','k:behandlung/Behandlungsliege'].forEach(id=>{if(ITEM[id])SEAT[id]=[[-190,-ITEM[id].h-20,{l:'liege',k:.9,a:-90}]]})}
+
 /* ---------- Hilfen für app.js ---------- */
 const TR={
  uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),
  /* Hand (Seite k = -1 / 1 im Bild der Figur) in Weltkoordinaten; beim Tragen ist sie höher */
- hand(c,z,k){return{x:c.x+c.f*c.s*z*70*k,y:c.y-160*z*c.s}},
+ hand(c,z,k){const li=TR.liegt(c,scene());if(li)return{x:c.x+li.q.f*li.q.s*(k>0?92:46),y:c.y+34*li.q.s};return{x:c.x+c.f*c.s*z*70*k,y:c.y-160*z*c.s}},
  holdable:id=>{const it=ITEM[id];return!!it&&!it.cart&&!it.cab&&!it.shelves&&!it.hang&&!it.flat&&!SEAT[id]&&!it.till&&it.h<=190&&it.w<=180},
  grip:id=>{const it=ITEM[id];return it.grip??Math.round(it.h*.55)},
  /* Sitzplätze eines Möbels in Weltkoordinaten */
- seats:o=>(SEAT[o.r]||[]).map(([x,y],n)=>({n,x:o.x+o.f*o.s*x,y:o.y+y*o.s})),
+ seats:o=>{const v=itemVar(o)?-1:1;return(SEAT[o.r]||[]).map(([x,y,l],n)=>({n,l:l&&l.l,x:o.x+o.f*o.s*(x+(l&&l.dx||0)*v),y:o.y+y*o.s}))},
+ /* Liegeplatz einer Figur (oder null, wenn sie steht oder sitzt) */
+ liegt(o,sc){if(!o.sit||o.k!=='c')return null;const q=sc.find(p=>p.id===o.sit),p=q&&SEAT[q.r]&&SEAT[q.r][o.seat||0];return p&&p[2]?Object.assign({x:p[0],y:p[1],q},p[2]):null},
+ /* Figur hingelegt: Der Nullpunkt ist die Kopfmitte. a = Drehung, k = Größe, b = Decke [x1,x2,oben,unten] im Maß des Möbels */
+ liegBild(o,li,svg,z){
+  const r=li.q.s/o.s,K=li.k*r*Math.min(z,.95)/.9/z,hy=(CH[o.r].type==='robo'?252:286)*z,v=itemVar(li.q)?-1:1,x0=li.x+(li.dx||0)*v,y0=li.y;
+  let s=`<g transform="rotate(${li.a}) scale(${K.toFixed(3)}) translate(0 ${hy.toFixed(0)})">${svg}</g>`,t='';
+  if(li.b){const[a,b,y1,y2]=li.b,x1=a+(li.dx||0)*v-x0,x2=b-x0,u=y1-y0,w=y2-y0,it=ITEM[li.q.r],c=li.c||(it.svgF||'').match(/fill="(#[0-9a-f]{3,6})"/i)?.[1]||'#7fb8e6',pat=li.c?'':(it.svgF||'').match(/url\(#pat-\w+\)/)?.[0],
+    d=`M${f1(x1)} ${w}L${f1(x1-6)} ${f1(u+26)}Q${f1(x1)} ${u} ${f1(x1+34)} ${u-4}Q${f1(x1+80)} ${u-6} ${f1((x1+x2)/2+30)} ${u+14}T${f1(x2-14)} ${u+26}Q${f1(x2)} ${u+30} ${f1(x2)} ${u+52}V${w}${waveL(x2-x1)}Z`,
+    e=x1+26;
+   const sk=chCfg(o),hc=sk.type==='robo'?'#5c677d':sk.skin;
+   t=P(d,c)+(pat?P(d,pat,N):'')+P(`M${f1(x1)} ${w}L${f1(x1-6)} ${f1(u+26)}Q${f1(x1)} ${u} ${f1(e)} ${f1(u-4)}Q${f1(e-12)} ${f1((u+w)/2)} ${f1(e)} ${w+3}Q${f1((x1+e)/2)} ${w+9} ${f1(x1)} ${w}Z`,'#fff')
+    +CL(`M${f1(x1+80)} ${f1(u+34)}Q${f1(x1+92)} ${f1((u+w)/2+8)} ${f1(x1+82)} ${w-10}M${f1(x2-34)} ${f1(u+52)}q8 18 0 34`,dk(c,.2),2.5)
+    +[.36,.72].map(q=>C(f1(x1+8),f1(u+(w-u)*q),f1(11*Math.min(z,1)/.9),hc)).join('')}
+  if(li.l==='wanne')t=[[-52,34,20],[-22,46,24],[14,50,25],[48,38,21],[-70,18,13],[66,16,14]].map(([x,y,q])=>C(x,y,q,'#eef9ff')).join('')+C(-26,-58,13,'#eef9ff')+C(-6,-68,16,'#eef9ff')+C(14,-60,12,'#eef9ff')
+   +[0,1].map(q=>P(`M${-172+q*26} 48q-3 -26 9 -28q12 0 10 28Z`,sk1(o))+[0,1,2].map(m=>C(-169+q*26+m*6,20-(m===1?3:0),4.4,sk1(o))).join('')).join('')+[[-186,48,17],[-158,54,18],[-128,48,17]].map(([x,y,q])=>C(x,y,q,'#eef9ff')).join('');
+  if(li.l!=='wanne')t+=`<g class="zz" pointer-events="none" transform="scale(${o.f*li.q.f<0?-1:1} 1)">${[0,1,2].map(n=>`<text class="n" x="${10+n*14}" y="${-66-n*6}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${34+n*8}" fill="#5a78c8" style="animation-delay:${(n*1.1).toFixed(1)}s">z</text>`).join('')}</g>`;
+  return s+(t&&(li.l==='wanne'||li.b)?`<g transform="scale(${r.toFixed(3)})">${t}</g>`:t)},
  /* Figur sitzt: die Oberschenkel liegen so weit über den Füßen */
  SITY:92
 };
