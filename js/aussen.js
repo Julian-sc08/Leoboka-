@@ -99,6 +99,8 @@ const Aussen=(()=>{
   hundewiese:()=>dach()+reling(500,140,'#f3e7d8')+gras(FYY,1000,1600,8),
   draussen:()=>himmel(1600,520,1160,300,56,{vx:560,vy:190})+huegel(430,110,2,1600,'url(#auL1)',520)+wald(440,100,2,1600,'#a08a68',46)+mauer(446,FYY)+Array.from({length:16},(_,k)=>P(`M${k*100} 40h100v32a50 46 0 0 1 -100 0Z`,k%2?'#fdf3e4':'#3f7a6c','style="stroke:#3a2a2c;stroke-width:2"')).join('')+R(0,0,1600,44,'#2f6256',0,N)+R(0,40,1600,5,'#24483f',0,N)+R(0,45,1600,26,'url(#auT)',0,N)+platten(FYY,1000,'#cdbfb2'),
   zeltplatz:()=>himmel(1600,600,1190,360,60,{vx:620,vy:150})+berge(560,300,19,1600,'url(#auB1)',640,1)+berge(580,170,53,1600,'url(#auB2)',640)+wald(596,26,4,1000,'#5f7f60',58)+wasser(960,556,640,92,1190)+gras(FYY,1000,1600,12)+P(`M330 ${FYY}Q500 ${FYY+80} 420 1000H640Q690 ${FYY+80} 500 ${FYY}Z`,'#dcc59c',N)+P(`M330 ${FYY}Q500 ${FYY+80} 420 1000H446Q520 ${FYY+80} 352 ${FYY}Z`,'#b99d74',N)+P(`M900 ${FYY+10}V562Q960 566 1000 584Q1010 604 1080 616Q1300 634 1600 630V${FYY+10}Z`,'#a9bb62',N)+ln('M960 566Q990 574 1000 584Q1010 604 1080 616Q1300 634 1600 630','#fff0cf',2.5,'opacity=".7"'),
+  m_pool:()=>dach()+reling(486,154,'#f3e7d8')+platten(FYY,1000,'#e8d8c4'),
+  m_dachbar:()=>dach()+reling(486,154,'#f3e7d8')+dielen(FYY,1000,'#cfa074'),
   s_meer:()=>himmel(1600,440,1120,392,62,{vx:560,vy:170})+wasser(0,430,1600,140,1120,5)+P('M0 556Q200 530 420 548T900 542T1600 552V660H0Z','#f3d9ab',N)+ln('M0 556Q200 530 420 548T900 542T1600 552','#fffaf0',7)+dielen(FYY,1000,'#d2a679'),
   camper:()=>himmel(1600,620,1300,330,56)+berge(600,220,29,1600,'url(#auB1)',800)+huegel(640,90,2.6,1600,'url(#auL2)',820)+huegel(730,60,5,1600,'url(#auL3)',820)};
  /* Hintergrund eines Raums, wenn er draußen liegt; sonst null */

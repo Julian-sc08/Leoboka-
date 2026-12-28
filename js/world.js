@@ -1,5 +1,5 @@
 /* Die Stadt: eine lange Straße, an der alle Häuser stehen. Gehweg-Oberkante bei GY. */
-const GY=760,WW=13500;
+const GY=760,WW=15900;
 const WL=[
  {id:'haus',x:340,w:760,door:[720,560]},
  {id:'laden',x:1500,w:980,door:[1990,520]},
@@ -10,7 +10,8 @@ const WL=[
  {id:'camping',x:8640,w:1400,door:[8845,560]},
  {id:'neubau',x:10460,w:700,door:[10810,560]},
  {id:'wohnung',x:11420,w:720,door:[11780,560]},
- {id:'strand',x:12430,w:800,door:[12830,500]}
+ {id:'strand',x:12430,w:800,door:[12830,500]},
+ {id:'mall',x:13640,w:1900,door:[14590,560]}
 ];
 const WLM={};WL.forEach(l=>WLM[l.id]=l);
 const fOwn=(b,f)=>owned('f',b+':'+f);
@@ -254,7 +255,7 @@ function wCamping(l,own){
   +P(`M${dx-230} 310l40 -40h380l40 40Z`,'#5e9a6a');
  return s;
 }
-const WDRAW={haus:wHaus,laden:wLaden,cafe:wCafe,klinik:wKlinik,schule:wSchule,tiere:wTiere,camping:wCamping,neubau:wNeubau,wohnung:wWohnung,strand:wStrand};
+const WDRAW={haus:wHaus,laden:wLaden,cafe:wCafe,klinik:wKlinik,schule:wSchule,tiere:wTiere,camping:wCamping,neubau:wNeubau,wohnung:wWohnung,strand:wStrand,mall:wMall};
 function wBuilding(id){
  const l=WLM[id],own=owned('b',id);
  const plot=BMAP[id].plot&&!own;let s=plot?wPlatz(l):WDRAW[id](l,own);

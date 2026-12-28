@@ -9,7 +9,7 @@ const Tag=(()=>{
  /* ---------- Was leuchtet? [Radius, Höhe des Lichts (Anteil), Farbe, macht den ganzen Raum hell] ---------- */
  const W='255,214,130',FEU='255,170,80',BL='140,190,255';
  const FL={lampe:[620,.8,W,1],haengelampe:[720,.3,W,1],laterne:[400,.45,W,1],lichterkette:[260,.55,W,.7],disco:[560,.6,'235,150,255',1],lagerfeuer:[620,.4,FEU,1]};
- const NL={Lampe:[720,.25,W,1],Wandlampe:[440,.5,W,1],Glühbirne:[620,.4,W,1],Laterne:[420,.4,W,1],Strahler:[620,.3,W,1],Straßenlaterne:[640,.92,W,1],Straßenlampe:[640,.9,W,1],Bodenlicht:[170,.5,W,.2],Arztlampe:[680,.3,'235,245,255',1],Wärmelampe:[420,.3,FEU,.6],Lichterkette:[260,.4,W,.7],Kerze:[280,.8,FEU,.4],Lampion:[340,.4,W,.6],Kamin:[640,.22,FEU,1],Discokugel:[480,.5,'235,150,255',1],Glühwürmchen:[110,.5,'220,255,120',0]};
+ const NL={Lampe:[720,.25,W,1],Wandlampe:[440,.5,W,1],Glühbirne:[620,.4,W,1],Laterne:[420,.4,W,1],Strahler:[620,.3,W,1],Straßenlaterne:[640,.92,W,1],Straßenlampe:[640,.9,W,1],Bodenlicht:[170,.5,W,.2],Arztlampe:[680,.3,'235,245,255',1],Wärmelampe:[420,.3,FEU,.6],Lichterkette:[260,.4,W,.7],Kerze:[280,.8,FEU,.4],Lampion:[340,.4,W,.6],Kamin:[640,.22,FEU,1],Discokugel:[480,.5,'235,150,255',1],Kronleuchter:[760,.4,W,1],Hängelampe:[520,.3,W,1],Leuchtschrift:[560,.5,'255,170,225',.8],Starspiegel:[420,.5,W,.7],Friseurspiegel:[330,.6,W,.7],Schminktisch:[320,.7,W,.7],Videowand:[460,.5,BL,.6],Spielautomat:[260,.65,BL,.3],Greifautomat:[360,.6,'255,170,225',.4],Fotobox:[360,.6,'255,170,225',.4],Barbierlicht:[200,.5,W,.2],Glühwürmchen:[110,.5,'220,255,120',0]};
  function licht(o){
   if(o.k!=='i')return null;const it=ITEM[o.r],b=FX.B[o.r];let q=it.prop||it.kat?NL[it.name]:FL[it.fam];
   if(q&&b&&b.k==='tog'&&b.def&&AUS.has(o))return null;

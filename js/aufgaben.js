@@ -65,8 +65,8 @@ const TASKS=[
  ['stf','Mal etwas auf eine Tafel',s=>[Object.keys(s.tafel||{}).length,1],20,'stil'],
  /* Spiele */
  ...[[25,150],[50,250],[100,400],[200,700]].map(([z,n])=>statT('gw'+z,`Gewinne ${z} Spiele`,'wins',z,n,'spiele')),
- ...[[5,40],[15,80],[30,150],[60,300],[100,500],[150,1500]].map(([z,n])=>['gl'+z,z===150?'Schaff wirklich alle 150 Stufen':`Schaff ${z} verschiedene Stufen`,s=>[lvls(s),z],n,'spiele']),
- ...[[10,60],[25,150],[50,300]].map(([z,n])=>['gv'+z,z===50?'Gewinne jedes der 50 Spiele':`Gewinne ${z} verschiedene Spiele`,s=>[GM.filter(g=>s.flags[g.id+1]||s.flags[g.id+2]||s.flags[g.id+3]).length,z],n,'spiele']),
+ ...[[5,40],[15,80],[30,150],[60,300],[100,500],[150,1500]].map(([z,n])=>['gl'+z,`Schaff ${z} verschiedene Stufen`,s=>[lvls(s),z],n,'spiele']),
+ ...[[10,60],[25,150],[50,300]].map(([z,n])=>['gv'+z,`Gewinne ${z} verschiedene Spiele`,s=>[GM.filter(g=>s.flags[g.id+1]||s.flags[g.id+2]||s.flags[g.id+3]).length,z],n,'spiele']),
  ...GCAT.slice(1).map(([c,n])=>['gc_'+c,`Schaff alle Spiele der Gruppe „${n}“ auf Leicht`,s=>{const l=GM.filter(g=>g.cat===c);return[l.filter(g=>s.flags[g.id+1]).length,l.length]},150,'spiele']),
  ...GM.map(g=>['g3_'+g.id,`Alle drei Stufen bei „${g.name}“`,s=>[[1,2,3].filter(k=>s.flags[g.id+k]).length,3],60,'spiele']),
  ...[[1,20],[5,60],[20,150]].map(([z,n])=>statT('gk'+z,z===1?'Back einen Kuchen':`Back ${z} Kuchen`,'cakes',z,n,'spiele')),
@@ -76,6 +76,11 @@ const TASKS=[
  ...[[1,15],[10,50]].map(([z,n])=>statT('fs'+z,z===1?'Setz eine Figur auf einen Stuhl oder ein Sofa':'Setz 10-mal eine Figur hin','sit',z,n,'figuren')),
  ...[[1,15],[10,50]].map(([z,n])=>statT('fh'+z,z===1?'Gib einer Figur etwas in die Hand':'Gib 10-mal einer Figur etwas in die Hand','hold',z,n,'figuren')),
  ...[[4,30],[8,80]].map(([z,n])=>['fp'+z,`Bring ${z} Figuren auf eine Etage`,s=>[Math.max(0,...Object.values(s.scenes).map(a=>a.filter(o=>o.k==='c').length)),z],n,'figuren']),
+ /* Einkaufszentrum */
+ ...(()=>{const M=GM.filter(g=>(g.room||'').startsWith('m_')),hat=(k,t,re,z,n)=>[k,t,s=>[s.own.i.filter(i=>re.test(i)).length,z],n,'laden'];return[
+  ['mc0','Schalte das Einkaufszentrum frei',s=>[s.own.b.includes('mall')?1:0,1],50,'laden'],['mc1','Schalte alle 5 Etagen im Einkaufszentrum frei',s=>[s.own.f.filter(f=>f.startsWith('mall:')).length,5],200,'laden'],
+  hat('mc2','Kauf 3 Handtaschen',/^ml_tasche/,3,60),hat('mc3','Kauf 5 krasse Klamotten',/^ml_(kleid|hose)/,5,100),hat('mc4','Kauf ein Handy oder andere Technik',/^ml_technik/,1,50),hat('mc5','Kauf 5 Sachen im Beauty-Laden',/^ml_makeup/,5,70),hat('mc6','Probier 6 Sorten Cookies',/^ml_keks/,6,40),hat('mc7','Kauf 4 Bücher in der Bücherhöhle',/^ml_buch/,4,50),
+  ['mc8','Gewinne 6 Spiele im Einkaufszentrum',s=>[M.filter(g=>[1,2,3].some(k=>s.flags[g.id+k])).length,6],120,'spiele'],['mc9',`Gewinne alle ${M.length} Spiele im Einkaufszentrum`,s=>[M.filter(g=>[1,2,3].some(k=>s.flags[g.id+k])).length,M.length],300,'spiele']]})(),
  /* Einkaufen */
  ...[[15,50],[40,120],[100,300]].map(([z,n])=>statT('ls'+z,`Kauf ${z} Sachen im Supermarkt`,'shop',z,n,'laden')),
  ...[[50,300],[100,500],[200,900]].map(([z,n])=>statT('lb'+z,`Kauf ${z} Sachen`,'bought',z,n,'laden')),

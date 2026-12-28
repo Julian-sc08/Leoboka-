@@ -177,16 +177,17 @@ const Leben=(()=>{
   if(FAM.socke)FAM.socke.ids.forEach(id=>KL[id]=['shoes','socken']);
   t('hut',['hat hut','hat hut','hat zylinder','hat zauberhut','hat zylinder','hat zauberhut','hat cap','hat cowboy','hat ritter','hat beanie']);
   if(FAM.schal)FAM.schal.ids.forEach(id=>KL[id]=['extra','schal']);
-  if(FAM.w_schuhe)FAM.w_schuhe.ids.forEach(id=>KL[id]=['shoes',/stiefel|hoh|roll|schlitt/i.test(ITEM[id].name)?'stiefel':/turnschuh/i.test(ITEM[id].name)?'sneaker':'ballerina'])}
+  if(FAM.w_schuhe)FAM.w_schuhe.ids.forEach(id=>KL[id]=['shoes',/stiefel|hoh|roll|schlitt/i.test(ITEM[id].name)?'stiefel':/turnschuh/i.test(ITEM[id].name)?'sneaker':'ballerina']);
+  Object.entries(ITEM).forEach(([id,it])=>{if(it.kl)KL[id]=it.kl.split(' ')})}
  const FKEY={top:'topC',bot:'botC',hat:'hatC',shoes:'shoeC',extra:'extraC',glasses:'glC'},FB={},FEST={shirt_d4:'#4fa3e0',socke_d1:'#e05a47'};
  /* häufigste Farbe im Bild der Sache */
- function farbe(o){if(FEST[o.r]&&!o.fa&&!o.d)return FEST[o.r];const key=o.r+(o.fa||'')+(o.d||'');if(FB[key])return FB[key];if(o.fa)return FB[key]=o.fa;
+ function farbe(o){if(!o.fa&&!o.d&&(FEST[o.r]||ITEM[o.r].kc))return FEST[o.r]||ITEM[o.r].kc;const key=o.r+(o.fa||'')+(o.d||'');if(FB[key])return FB[key];if(o.fa)return FB[key]=o.fa;
   const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.style.cssText='position:absolute;width:10px;height:10px;left:-99px;visibility:hidden';s.innerHTML=itemSvg(o);document.body.appendChild(s);const m={};
   s.querySelectorAll('path,rect,circle,ellipse').forEach(e=>{const f=(e.getAttribute('fill')||'').toLowerCase();if(!/^#[0-9a-f]{3,6}$/.test(f)||e.closest('defs')||/^#(3b2622|2b1d1a|000)$/.test(f))return;const b=e.getBBox();m[f]=(m[f]||0)+b.width*b.height*(+(e.getAttribute('opacity')||1)<.5?.2:1)*(/^#f[c-f]f[a-f0-9][ef0-9]/.test(f)||f==='#fff'?.45:1)});
   s.remove();const l=Object.entries(m).sort((a,b)=>b[1]-a[1]);return FB[key]=l.length?l[0][0]:'#4fa3e0'}
  function anziehen(c,o){const[sl,wert,pat]=KL[o.r],t=typ(c);if(t==='robo'){toast('Robo braucht keine Kleidung.',1600);snd('bad');return false}
   const col=farbe(o),cf=chCfg(c);c.o=c.o||{};c.an=c.an||{};const alt=c.an[sl];
-  c.o[sl]=wert;c.o[FKEY[sl]]=col;if(sl==='top')c.o.pat=pat||'none';if(sl==='bot'&&(cf.top==='kleid'||cf.top==='kittel')){c.o.top='tshirt'}
+  c.o[sl]=wert;c.o[FKEY[sl]]=col;if(sl==='top')c.o.pat=pat||'none';if(sl==='bot'&&['kleid','kittel','glitzer','ballkleid'].includes(cf.top)){c.o.top='tshirt'}
   c.an[sl]=Object.assign({r:o.r},o.fa&&{fa:o.fa},o.d&&{d:o.d},o.v&&{v:o.v});
   const z=groesse(c),y=c.y-({hat:350,glasses:280,extra:200,top:170,bot:90,shoes:20}[sl])*z;weg(o);
   if(alt&&ITEM[alt.r]){const n=Object.assign({k:'i',x:clamp(c.x+130*(Math.random()<.5?-1:1),60,floorW(S.cur)-60),y:clamp(c.y+16,760,990),f:1,s:1},alt);if(ITEM[alt.r].hang)n.y=c.y-60;scene().push(n)}
@@ -198,8 +199,8 @@ const Leben=(()=>{
   if(sel<0&&(pMode==='swap'||pMode==='dress'))closePanel()}
 
  /* ---------- Essen und Trinken ---------- */
- const ESSEN=new Set('snack apfel banane birne erdbeeren trauben melone karotte brot croissant brezel muffin donut zimtschnecke kekse torte eis eisbecher lolli pizza sandwich pfannkuchen spaghetti burger w_apfel w_birne w_orange w_banane w_trauben w_beeren w_exotisch w_melone w_tomaten w_paprika w_gurke w_wurzel w_brot w_joghurt w_kaese w_schoko w_eis_stiel w_eiscreme w_brotkorb'.split(' '));
- const TRINK=new Set('kakao cappuccino milch saft limo w_milch w_wasser w_saft'.split(' ')),TUETE=new Set('w_chips w_gummi w_muesli'.split(' '));
+ const ESSEN=new Set('ml_keks ml_essen snack apfel banane birne erdbeeren trauben melone karotte brot croissant brezel muffin donut zimtschnecke kekse torte eis eisbecher lolli pizza sandwich pfannkuchen spaghetti burger w_apfel w_birne w_orange w_banane w_trauben w_beeren w_exotisch w_melone w_tomaten w_paprika w_gurke w_wurzel w_brot w_joghurt w_kaese w_schoko w_eis_stiel w_eiscreme w_brotkorb'.split(' '));
+ const TRINK=new Set('ml_trinken kakao cappuccino milch saft limo w_milch w_wasser w_saft'.split(' ')),TUETE=new Set('w_chips w_gummi w_muesli'.split(' '));
  const isst=o=>{if(o.k!=='i')return false;const it=ITEM[o.r];return ESSEN.has(it.fam)||TUETE.has(it.fam)||(!!(it.prop||it.kat)&&it.w<130&&/^(Apfel|Banane|Birne|Brezel|Brot|Brötchen|Cupcake|Törtchen|Möhre|Joghurt)$/.test(it.name))};
  const trinkt=o=>{if(o.k!=='i')return false;const it=ITEM[o.r];return TRINK.has(it.fam)||it.fam==='geschirr'&&/tasse|becher|glas/i.test(it.name)||(!!(it.prop||it.kat)&&it.w<110&&/^(Tasse|Becher|Saft|Milch|Trinkflasche)$/.test(it.name))};
  let laeuft=false;

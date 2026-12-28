@@ -22,7 +22,8 @@ const MESSNEU=new Set(['haus:og1','haus:og2']);
 const messDa=(s,k)=>MESSNEU.has(k)||!!s.flags['mess:'+k]||!!s.flags['voll:'+k];
 
 const GRUNDC={};
-function grundIn(r,name,nr){const g=GRUNDC[r]??=Object.fromEntries((GRUND[r]||'').split(',').filter(Boolean).map(q=>{const[n,c]=q.split(':');return[n,+c||99]}));return nr<=(g[name]||0)}
+/* Räume im Einkaufszentrum (m_…) sind immer komplett eingerichtet */
+function grundIn(r,name,nr){if(r.startsWith('m_'))return true;const g=GRUNDC[r]??=Object.fromEntries((GRUND[r]||'').split(',').filter(Boolean).map(q=>{const[n,c]=q.split(':');return[n,+c||99]}));return nr<=(g[name]||0)}
 for(const r in PROPS)PROPS[r].forEach(id=>{const it=ITEM[id],nr=+it.key.slice(it.name.length)||1;it.grund=grundIn(r,it.name,nr)});
 const isVoll=key=>!!(typeof S!=='undefined'&&S&&S.flags&&S.flags['voll:'+key]);
 /* gehört das Ding zur Einrichtung dieser Etage? */

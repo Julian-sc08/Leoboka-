@@ -15,7 +15,7 @@ function DZ(fam,name,w,h,bild,ex={}){
 }
 /* Neue Familie: erstes Ding anlegen, dann kommen die anderen mit DZ dazu */
 function DFAM(key,name,cat,list,ex={}){
- list.forEach(([n,w,h,svg,e],i)=>{if(!i){mk2(key,n,cat,0,w,h,svg);famDef(key,name,[key]);Object.assign(ITEM[key],ex,e||{})}else DZ(key,n,w,h,svg,Object.assign({},ex,e||{}))})}
+ list.forEach(([n,w,h,svg,e],i)=>{if(!i){mk2(key,n,cat,0,w,h,svg);famDef(key,name,[key]);Object.assign(ITEM[key],ex,e||{});if(e&&e.seat)SEAT[key]=e.seat;if(e&&e.price)IT.find(a=>a[0]===key)[3]=e.price}else DZ(key,n,w,h,svg,Object.assign({},ex,e||{}))})}
 /* ---------- kleine Zeichenhelfer ---------- */
 const tx=(x,y,s,t,c='#3b2622',a='')=>`<text class="n" x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${s}" fill="${c}" ${a}>${t}</text>`;
 const g_=(x,y,k,s,r=0)=>`<g transform="translate(${x} ${y})${r?` rotate(${r})`:''} scale(${k})">${s}</g>`;
