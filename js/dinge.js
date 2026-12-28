@@ -61,16 +61,6 @@ const floorProps=key=>floorOf(key).rooms.flatMap(r=>PROPS[r]||[]);
 const FARB=[['#e05a47','Rot'],['#ff8fa3','Rosa'],['#f2a65a','Orange'],['#f2d15c','Gelb'],['#8cc96b','Grün'],['#5ec7c2','Türkis'],['#4fa3e0','Blau'],['#9b7ad8','Lila'],['#a5683f','Braun'],['#f7f2e8','Weiß'],['#4b5060','Schwarz']];
 const h2l=c=>{const n=parseInt(c.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h*60,d?d/(1-Math.abs(2*l-1)):0,l]};
 const l2h=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
-const _faC=new Map();
-function recolor(svg,to){
- const key=to+svg;if(_faC.has(key))return _faC.get(key);if(_faC.size>400)_faC.clear();
- const full=c=>c.length===4?'#'+[...c.slice(1)].map(q=>q+q).join(''):c,cnt={},sat=q=>q[1]*(1-Math.abs(2*q[2]-1));
- let first=null;(svg.match(/fill="#[0-9a-fA-F]{3,6}"/g)||svg.match(/(?:stroke|fill):#[0-9a-fA-F]{3,6}/g)||[]).forEach(m=>{const c=full(m.match(/#\w+/)[0].toLowerCase()),q=h2l(c);if(q[2]<.2||(q[2]>.97&&sat(q)<.05))return;cnt[c]=(cnt[c]||0)+1;first??=c});
- const main=first||'#ffffff',D=h2l(main),T=h2l(to),neu=sat(D)<.14;
- const out=svg.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g,c0=>{const c=full(c0.toLowerCase()),q=h2l(c);if(q[2]<.2&&c!==main)return c0;const g=sat(q)<.14,dh=Math.abs((q[0]-D[0]+540)%360-180);
-  if(neu?!(g&&Math.abs(q[2]-D[2])<.3):g||dh>32)return c0;return l2h(T[0],T[1],Math.max(.08,Math.min(.97,T[2]+(q[2]-D[2])*.9)))});
- _faC.set(key,out);return out;
-}
 /* Am Anfang ragen manche Sachen hinter die Seitenwand, die Decke oder etwas davor. Solange sie da stehen, sieht man nur den freien Teil. */
 function homeClip(it){
  if(it._cl!==undefined)return it._cl;const o=it._ob;if(!o||it.fg)return it._cl='';
@@ -84,7 +74,7 @@ function homeClip(it){
 /* Bild eines Dings (l: b = hinten, f = vorne) */
 function propSvg(o,l){
  const it=ITEM[o.r];let s=l==='b'?it.svgB:l==='f'?it.svgF:it.svg;
- if(o.fa&&s)s=recolor(s,o.fa);
+ if(o.fa||o.d||o.v)s=MU.prop(o,it,s,l);
 const cl=atHome(o)?homeClip(it):'';if(cl){const id='hc'+it.ord+(l||'');s=`<clipPath id="${id}"><path transform="translate(${-it.ax} ${-it.hy})" d="${cl}"/></clipPath><g clip-path="url(#${id})">${s}</g>`}
  return s||'';
 }
@@ -155,14 +145,13 @@ function propPanel(o){
  if(taf)h+=`<div class="chips"><button class="chip" data-ptaf="${taf}">Darauf malen</button></div>`;
  if(p){picId=p;h+=picHtml((s.match(/data-p="[^"]+" data-t="(\w)"/)||[])[1])}
  else if(x&&FIXP[x]){fixId=x;h+=fixHtml(x)}
- else h+=`<div class="opt"><b>Farbe</b><div class="sw">${FARB.map(([c,n])=>`<button data-fa="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${o.fa===c}"></button>`).join('')}</div></div><div class="chips" style="margin-top:12px"><button class="chip" data-fa="">${ICO.reset} Farbe wie am Anfang</button></div>`;
+ if(!p&&!(x&&FIXP[x]&&FIXP[x].kind==='pflanze'))h+=MU.html(o);
  if(!atHome(o)&&it.floor===S.cur)h+=`<div class="chips" style="margin-top:12px"><button class="chip" data-phome="1">${ICO.reset} Zurück an den alten Platz</button></div>`;
  return h;
 }
 function propClick(e){
  const o=scene()[sel];if(!propOf(o))return false;const q=c=>e.target.closest(c);let b;
- if(b=q('[data-fa]')){if(b.dataset.fa)o.fa=b.dataset.fa;else delete o.fa;snd('swap')}
- else if(b=q('[data-ptaf]')){openTafel(b.dataset.ptaf);return true}
+ if(b=q('[data-ptaf]')){openTafel(b.dataset.ptaf);return true}
  else if(b=q('[data-phome]')){const it=ITEM[o.r];withKids(sel,()=>{o.s=1;o.f=1});moveObj(sel,it.hx-o.x,it.hy-o.y);delete o.hb;delete o.hk;o.x=it.hx;o.y=it.hy;snd('pop')}
  else if(q('[data-pm],[data-pc],[data-preset]')){wandClick(e);return true}
  else if(q('[data-fx],[data-fxall]')){fixClick(e);return true}

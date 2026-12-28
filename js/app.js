@@ -65,8 +65,8 @@ const miniC={};
 const mini=(t,id)=>miniC[t+id]??=(()=>{const[w,h]=sizeOf(t,id);return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="spr">${t==='c'?person(CH[id]):ITEM[id].svg}</g></svg>`})();
 /* 3D-Möbel: links der Raummitte sieht man die rechte Seite, rechts davon die linke */
 const itemVar=o=>{if(o.k!=='i')return 0;const it=ITEM[o.r];if(!it.svgL)return 0;const right=((o.x%1600)+1600)%1600<800;return(o.f>=0)===right?0:1};
-const itemSvg=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
- if(it.prop)return propSvg(o,l);
+const itemSvg=(o,l)=>{const it=ITEM[o.r];return it.prop?propSvg(o,l):o.d||o.fa?MU.item(o,it,itemSvg0(o,l)):itemSvg0(o,l)};
+const itemSvg0=(o,l)=>{const it=ITEM[o.r],v=itemVar(o);
  if(it.dyn)return l==='b'||l==='f'?'':it.dyn(o);
  if(o.on&&it.svgBo)return l==='b'?(v?it.svgBLo:it.svgBo):l==='f'?(v?it.svgFLo:it.svgFo):(v?it.svgLo:it.svgo);
  return l==='b'?(v?it.svgBL:it.svgB):l==='f'?(v?it.svgFL:it.svgF):(v?it.svgL:it.svg)};
@@ -495,7 +495,7 @@ function toPocket(d){
 function updPocket(){const b=$('bPocket');if(!b||!S)return;b.hidden=inW||!S.pocket.length;$('pkN').textContent=S.pocket.length}
 const pkName=g=>(g.o.k==='c'?(chCfg(g.o).name||CH[g.o.r].name):ITEM[g.o.r].name)+(g.car.length?` + ${g.car.length}`:'');
 const pkMini=g=>{const o=g.o,[w,h]=o.k==='c'?[320*(chCfg(o).size||1),460*(chCfg(o).size||1)]:[ITEM[o.r].w,ITEM[o.r].h];
- return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${propOf(o)?'bgs':'spr'}">${o.k==='c'?person(chCfg(o)):propOf(o)?propSvg(o):ITEM[o.r].dyn?ITEM[o.r].dyn(o):ITEM[o.r].svg}</g></svg>`};
+ return`<svg viewBox="${view(w,h)}" aria-hidden="true"><g class="${propOf(o)?'bgs':'spr'}">${o.k==='c'?person(chCfg(o)):propOf(o)?propSvg(o):itemSvg(Object.assign({},o,{on:0}))}</g></svg>`};
 function renderPocket(){const T=$('pTitle'),B=$('pbar'),Y=$('pBody');T.textContent='Mitgenommen';B.hidden=true;B.innerHTML='';
  Y.innerHTML=S.pocket.length?`<p class="sub">Tippe an, was hier ausgepackt werden soll.</p><div class="pgrid">${S.pocket.map((g,n)=>`<button class="tile" data-pk="${n}">${g.car.length?`<span class="pkn">+${g.car.length}</span>`:''}${pkMini(g)}<span>${pkName(g)}</span></button>`).join('')}</div>`
   :`<p class="sub">Die Tasche ist leer. Zieh beim Verschieben eine Figur oder Sache auf „Mitnehmen“ unten links. Dann kannst du sie in ein anderes Haus mitnehmen.</p>`}
@@ -580,7 +580,7 @@ const tileHtml=(k,id,cur)=>{const d=k==='c'?CH[id]:ITEM[id],own=owned(k,id);
  return`<button class="tile${own?'':' lock'}${cur?' cur':''}" data-k="${k}" data-id="${id}">${own?'':`<span class="tag">${starIcon}${d.price}</span>`}${mini(k,id)}<span>${d.name}</span></button>`};
 const famRep=f=>f.ids.find(id=>owned('i',id))||f.ids.slice().sort((a,b)=>ITEM[a].price-ITEM[b].price)[0];
 const famTile=f=>{const rep=famRep(f),ok=owned('i',rep);
- return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':`<span class="tag">${starIcon}${ITEM[rep].price}</span>`}${f.ids.length>1?`<span class="cnt" title="${f.ids.length} Sorten">${f.ids.length}</span>`:''}${mini('i',rep)}<span>${f.name}</span></button>`};
+ return`<button class="tile${ok?'':' lock'}" data-k="i" data-id="${rep}">${ok?'':`<span class="tag">${starIcon}${ITEM[rep].price}</span>`}<span class="cnt" title="${f.ids.length+MU.n-1} Sorten">${f.ids.length+MU.n-1}</span>${mini('i',rep)}<span>${f.name}</span></button>`};
 const actsHtml=o=>`<div class="acts">${[['flip','Spiegeln'],['big','Größer'],['small','Kleiner']].concat(o.k==='c'?[['rnd','Zufall'],['reset','Wie vorher']]:[]).concat([['del',o.m?'Wegräumen':'Weg']]).map(([a,n])=>`<button class="act${a==='del'?' go':''}" data-a="${a}"><i>${ICO[a]}</i>${n}</button>`).join('')}</div>`;
 function renderPanel(){
  const T=$('pTitle'),B=$('pbar'),Y=$('pBody');
@@ -600,7 +600,7 @@ function renderPanel(){
    +(f&&f.ids.length>1?`<p class="sub">Andere Sorte nehmen:</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r).replace(' lock','')).join('')}</div>`:'');return}
  if(pMode==='swap'&&propOf(o)){T.textContent=ITEM[o.r].name;B.hidden=true;B.innerHTML='';Y.innerHTML=actsHtml(o)+propPanel(o);return}
  if(pMode==='swap'){const f=FAM[ITEM[o.r].fam];T.textContent=f.ids.length>1?f.name+' aussuchen':f.name;B.hidden=true;B.innerHTML='';
-  Y.innerHTML=actsHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:`<p class="sub">Davon gibt es nur eins.</p>`);return}
+  Y.innerHTML=actsHtml(o)+(f.ids.length>1?`<p class="sub">Tippe ein anderes an, dann wird getauscht.</p><div class="pgrid">${f.ids.map(id=>tileHtml('i',id,id===o.r)).join('')}</div>`:'')+MU.html(o);return}
  if(pMode==='dress')renderDress(o);
 }
 function openObjPanel(i){const o=scene()[i];if(!o)return;dressCounted=false;openPanel(o.k==='c'?'dress':'swap');
@@ -640,7 +640,7 @@ $('panel').addEventListener('click',e=>{
  const t=e.target.closest('[data-tab]');if(t){dTab=t.dataset.tab;renderPanel();return}
  const pk=e.target.closest('[data-pk]');if(pk){unpack(+pk.dataset.pk);return}
  const a=e.target.closest('[data-a]');if(a){doAct(a.dataset.a);return}
- if(pMode==='swap'&&propClick(e))return;
+ if(pMode==='swap'&&(MU.click(e)||propClick(e)))return;
  if(pMode==='wand'||pMode==='pic'){wandClick(e);return}
  if(pMode==='fix'){fixClick(e);return}
  const tl=e.target.closest('.tile');if(tl){if(Date.now()-lastSpawn<600)return;tileTap(tl);return}
