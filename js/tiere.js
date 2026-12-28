@@ -3,12 +3,14 @@ const Tiere=(()=>{
  const F={katze:['k','#ff9f1c'],katze_schwarz:['k','#3f444b'],katze_grau:['k','#9ba3ae'],katze_weiss:['k','#f7f4ec'],katze_d1:['k','#f2a65a','#d9853b'],katze_d2:['k','#c9c4bd','#a39d95'],katze_d3:['k','#3f444b'],katze_d4:['k','#5b4a6b'],katze_d6:['k','#ffffff',0,1],katze_d7:['k','#f2a65a','#d9753b'],katze_d8:['k','#8a5a3b','#6f452b'],katze_d9:['k','#a9b4c2','#8b97a6'],
   hund:['h','#c98a58','#8f5a33'],hund_schwarz:['h','#4a4f57','#2f3339'],hund_weiss:['h','#ffffff','#e5dfd2'],welpe:['h','#e6bf8d','#a5683f'],welpe_braun:['h','#b5764a','#7a4a2c'],hund_d1:['h','#a5611f','#7d4614',0,.62],hund_d2:['h','#ffffff','#ffffff',1],hund_d3:['h','#ffffff','#3b3f46',0,1.1,1],hund_d4:['h','#e6bf8d','#4a4a58',0,.85],hund_d5:['h','#8391a3','#5f6d80',0,1,0,1],hund_d6:['h','#c98a58','#8f5a33'],hund_d7:['h','#f4e0c2','#a5611f'],hund_d8:['h','#d3dae2','#ffffff',1],hund_d9:['h','#f2a65a','#d9853b',0,.7,0,1]};
  const KIPP={katze_d5:1,hund_d10:1}; /* im Karton und im Schuh: hüpfen samt Karton */
- const art=o=>{if(o.k!=='i')return null;const it=ITEM[o.r];if(!it)return null;if(F[o.r])return F[o.r];if(KIPP[o.r])return 1;
+ const art=o=>{if(o.k!=='i')return null;const it=ITEM[o.r];if(!it)return null;if(F[o.r])return F[o.r];if(KIPP[o.r]||Beweg.typ(o.r))return 1;
   if((it.prop||it.kat)&&it.name==='Katze'){if(it._tf===undefined){const s=it.svg;it._tf=/#9aa3ad|#9ba3ae|#8f98a3/i.test(s)?'#9ba3ae':/#f2a65a/i.test(s)?'#f2a65a':'#3f444b'}return it._tk??=['k',it._tf]}return null};
  const ist=o=>!!o&&!!art(o);
+ /* Katzen und Hunde: nur die haben Hunger und schlafen auf Möbeln */
+ const haus=o=>ist(o)&&!Beweg.typ(o.r);
  const bein=(x,c,h,n)=>`<g class="lbein" style="animation-delay:${n?'-.26s':'0s'}">${R(x-8,-h,16,h,c,7)}</g>`;
  function bild(o){
-  const a=art(o);if(a===1)return itemSvg(o);
+  const a=art(o);if(a===1)return Beweg.typ(o.r)?Beweg.lauf(o):itemSvg(o);
   const[t,c,c2=dk(c,.2),fl,lh=1,pkt,weiss]=a,d=dk(c,.16),b=t==='k'?40:46*lh,ky=-b-24;let s='';
   /* hintere Beine, Schwanz, Körper, vordere Beine, Kopf (schaut nach rechts) */
   s+=bein(-36,d,b+8,1)+bein(42,d,b+8,0);
@@ -40,11 +42,12 @@ const Tiere=(()=>{
    else if(it.name==='Kissen'&&!it.hang)l=[[0,-it.h*.45,90]];else if(it.fam==='katzenbaum'&&it.sf)l=[[(it.sf[0]+it.sf[1])/2,it.sf[2]-4,90]];else return[]}
   return l.map(([x,y,n])=>({x:q.x+q.f*q.s*x,y:q.y+y*q.s,n,q}))}
  const besetzt=(p,o)=>scene().some(c=>c!==o&&c.sit&&c.sit===p.q.id&&((c.seat||0)===p.n||c.k==='c'&&p.n>=90&&p.n<99&&(c.seat||0)===p.n-90));
- function platz(o,q){const p=plaetze(q).find(p=>p.n===o.seat);if(!p){delete o.sit;delete o.seat;return}o.x=p.x;o.y=p.y}
- function hin(o,p){o.sit=oid(p.q);o.seat=p.n;o.x=p.x;o.y=p.y;const z=Z.get(o)||{};z.a='lieg';z.unten=false;z.bis=performance.now()+16000+Math.random()*26000;Z.set(o,z)}
+ function platz(o,q){if(Beweg.kasten(o)){Beweg.platz(o,q);return}const p=plaetze(q).find(p=>p.n===o.seat);if(!p){delete o.sit;delete o.seat;return}o.x=p.x;o.y=p.y}
+ function hin(o,p,lang){o.sit=oid(p.q);o.seat=p.n;o.x=p.x;o.y=p.y;const z=Z.get(o)||{};z.a='lieg';z.unten=false;const t=performance.now();z.bis=t+(lang?18000+Math.random()*12000:7000+Math.random()*8000);z.wach=z.bis+45000+Math.random()*45000;Z.set(o,z)}
  /* Tier auf ein Möbel gezogen */
- function leg(d){const o=scene()[d.i];if(!ist(o))return false;let b=null,bd=120;scene().forEach((q,j)=>{if(j===d.i||d.car.some(c=>c.j===j))return;plaetze(q).forEach(p=>{const e=Math.hypot(p.x-o.x,(p.y-o.y)*.9);if(e<bd&&!besetzt(p,o)){bd=e;b=p}})});if(!b)return false;
-  const x=b.x,y=b.y;shift(d,x,y);hin(o,b);snd('pop');S.stats.nickerchen=(S.stats.nickerchen||0)+1;return true}
+ function leg(d){const o=scene()[d.i];if(!ist(o))return false;const kf=Beweg.typ(o.r)&&Beweg.wo(o,scene().filter((q,j)=>!d.car.some(c=>c.j===j)),1);if(kf){Beweg.setze(o,kf);const g={x:0,y:0,s:o.s,kx:o.kx,ky:o.ky};Beweg.platz(g,kf.q);shift(d,g.x,g.y);snd('pop');return true}
+  if(!haus(o))return false;let b=null,bd=120;scene().forEach((q,j)=>{if(j===d.i||d.car.some(c=>c.j===j))return;plaetze(q).forEach(p=>{const e=Math.hypot(p.x-o.x,(p.y-o.y)*.9);if(e<bd&&!besetzt(p,o)){bd=e;b=p}})});if(!b)return false;
+  const x=b.x,y=b.y;shift(d,x,y);hin(o,b,1);snd('pop');S.stats.nickerchen=(S.stats.nickerchen||0)+1;return true}
  /* eine Figur setzt sich dahin: das Tier macht Platz */
  function runter(q,n){scene().forEach(o=>{if(o.k!=='c'&&o.sit===q.id&&o.seat===90+n){delete o.sit;delete o.seat;Z.set(o,{a:'ruh',bis:performance.now()+200,unten:false})}})}
  /* zusammengerollt schlafen */
@@ -61,15 +64,15 @@ const Tiere=(()=>{
  const frisst=o=>Z.get(o)?.a==='fress';
  /* hungrig und ein Napf ist da: gleich losgehen */
  function eile(o){const z=Z.get(o);if(z&&(z.a==='ruh'||z.a==='lieg')&&napf(o))z.bis=Math.min(z.bis,performance.now())}
- function wunsch(o){if(o.hu){const q=napf(o);if(q)return amNapf(o,q)}const sc=scene(),nah=q=>Math.abs(q.x-o.x)<1500,u=Math.random();
+ function wunsch(o,t){if(!haus(o))return null;if(o.hu){const q=napf(o);if(q)return amNapf(o,q)}const sc=scene(),nah=q=>Math.abs(q.x-o.x)<1500,u=Math.random();
   if(u<.3){const l=sc.filter(q=>q.k==='i'&&!q.hb&&!q.p&&nah(q)&&q.y>770&&(ITEM[q.r].fam==='snack'||istNapf(q)));if(l.length){const q=l[Math.floor(Math.random()*l.length)];if(istNapf(q))return amNapf(o,q);return{fr:q,x:q.x+(q.x>o.x?-52:52),y:clamp(q.y+4,790,980)}}}
-  if(u<(art(o)!==1&&art(o)[0]==='k'?.72:.55)&&art(o)!==1){const l=sc.filter(nah).flatMap(plaetze).filter(p=>!besetzt(p,o)&&!_weg.has(p.q));if(l.length){const p=l[Math.floor(Math.random()*l.length)];return{pl:p,x:p.x,y:clamp(p.q.y+26,800,985)}}}
+  if(!(t<Z.get(o)?.wach)&&Math.random()<(art(o)!==1&&art(o)[0]==='k'?.2:.18)&&art(o)!==1){const l=sc.filter(nah).flatMap(plaetze).filter(p=>!besetzt(p,o)&&!_weg.has(p.q));if(l.length){const p=l[Math.floor(Math.random()*l.length)];return{pl:p,x:p.x,y:clamp(p.q.y+26,800,985)}}}
   return null}
  function start(o,z,t){const p=ziel(o);if(Math.abs(p.x-o.x)<150)p.x=clamp(o.x+(o.x%1600<800?1:-1)*(260+Math.random()*300),190,floorW(S.cur)-190);
-  z.pl=z.fr=null;if(z.unten&&!z.auf){const w=wunsch(o);if(w){p.x=w.x;p.y=w.y;z.pl=w.pl;z.fr=w.fr}}
+  z.pl=z.fr=null;if(z.unten&&!z.auf){const w=wunsch(o,t);if(w){p.x=w.x;p.y=w.y;z.pl=w.pl;z.fr=w.fr}}
   z.von=[o.x,o.y];z.zu=[p.x,p.y];
   if(!z.unten&&(o.y<780||z.auf)){z.a='spr';z.t0=t;z.dau=620;z.zu=[clamp(o.x+(p.x>o.x?1:-1)*90,120,floorW(S.cur)-120),Math.max(820,Math.min(960,o.y+90))]}
-  else{z.a='geh';z.unten=true;z.v=(art(o)!==1&&art(o)[0]==='h'?125:100)*(.8+Math.random()*.6)*(.55+.45*box(o))}
+  else{z.a='geh';z.unten=true;z.v=(Beweg.typ(o.r)?.[0]||(art(o)!==1&&art(o)[0]==='h'?125:100))*(.8+Math.random()*.6)*(.55+.45*box(o))}
   o.f=z.zu[0]>=o.x?1:-1;if(art(o)!==1&&spiegel(o)&&z.a!=='geh')o.f*=-1}
  /* manche Tiere schauen auf ihrem Bild nach links */
  const spiegel=o=>/^katze(_schwarz|_grau|_weiss|_d1)?$|^hund_d6$/.test(o.r);
@@ -79,8 +82,13 @@ const Tiere=(()=>{
   if(!an||document.hidden||inW||!S||SLOT==null||!S.cur||$('modal').classList.contains('on'))return;
   const sc=scene();if(!sc)return;let mal=false,sort=false;if(t-tick>240){tick=t;sort=true}
   for(let i=0;i<sc.length;i++){const o=sc[i];if(!ist(o)||o.p)continue;
-   let z=Z.get(o);if(!z)Z.set(o,z=o.sit?{a:'lieg',bis:t+9000+Math.random()*20000}:{a:'ruh',bis:t+800+Math.random()*3500,unten:false});
+   let z=Z.get(o);if(!z)Z.set(o,z=o.sit?{a:'lieg',bis:t+5000+Math.random()*8000}:{a:'ruh',bis:t+800+Math.random()*3500,unten:false});
    if(i===sel||(drag&&(drag.i===i||(drag.car&&drag.car.some(c=>c.j===i))))||o.hb||pMode==='swap'&&sel===i){if(z.a!=='ruh')mal=true;z.a='ruh';z.unten=false;z.bis=t+2500;continue}
+   const bt=Beweg.typ(o.r);
+   if(bt){if(Beweg.kasten(o))continue;
+    if(!z.kf){z.kf=1;const p=!o.sit&&!z.unten&&Beweg.wo(o,sc);if(p){Beweg.setze(o,p);Beweg.platz(o,p.q);mal=true;continue}}
+    /* wer auf dem Pony sitzt oder klein auf dem Tisch steht: hierbleiben */
+    if(o.id&&sc.some(c=>c.sit===o.id)||(z.a==='ruh'&&!z.unten&&ITEM[o.r].w*o.s<200&&(_par[i]??-1)>=0)){if(z.a==='geh')mal=true;z.a='ruh';z.bis=t+2500;continue}}
    if(z.a==='lieg'){if(o.sit&&(t<z.bis||drag))continue;delete o.sit;delete o.seat;z.a='ruh';z.unten=false;z.bis=t+400;z.auf=true;mal=true;continue}
    if(o.sit){z.a='lieg';z.bis=t+12000;continue}
    if(z.a==='fress'){if(t>z.mampf){z.mampf=t+800;FX.sound('mampf')}if(t<z.bis&&sc.includes(z.fr))continue;if(drag)continue;const satt=t>=z.bis;z.fr=null;z.a='ruh';z.bis=t+1500;if(spiegel(o))o.f*=-1;if(satt)Leben.tierSatt(o);renderObjs();return}
@@ -105,5 +113,5 @@ const Tiere=(()=>{
   let nach=null,nk=1e12;for(const e of L)if(e!==me&&e.k>k&&e.k<nk&&e.el&&e.el.parentNode===el.parentNode){nach=e.el;nk=e.k}
   if(el.nextSibling!==nach){if(nach)el.parentNode.insertBefore(el,nach);else{const kn=el.parentNode.querySelector(':scope>.knb');el.parentNode.insertBefore(el,kn)}}}
  addEventListener('load',()=>requestAnimationFrame(schritt));
- return{istNapf,napf,frisst,eile,art,liegt,schlaf,platz,leg,runter,plaetze,hin,ist,geht,frei,bild,stopp(){an=false},los(){an=true},Z}
+ return{haus,istNapf,napf,frisst,eile,art,liegt,schlaf,platz,leg,runter,plaetze,hin,ist,geht,frei,bild,stopp(){an=false},los(){an=true},Z}
 })();

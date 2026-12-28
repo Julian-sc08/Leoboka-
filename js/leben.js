@@ -269,11 +269,11 @@ const Leben=(()=>{
  /* ---------- Hunger bei Katzen und Hunden: mit Napf gehen sie selbst fressen, ohne Napf kommt die Denkblase ---------- */
  let tierT=0;const tiername=o=>{const a=Tiere.art(o);return(a===1?o.r.startsWith('katze'):a[0]==='k')?'Die Katze':'Der Hund'};
  function tierRunde(){if(!an||document.hidden||inW||!S||SLOT==null||!S.cur||drag||PD||$('modal').classList.contains('on'))return;
-  const L=scene().filter(o=>o.k==='i'&&!o.p&&Tiere.ist(o));if(!L.length)return;const t=Date.now(),H=L.filter(o=>o.hu);
+  const L=scene().filter(o=>o.k==='i'&&!o.p&&Tiere.haus(o));if(!L.length)return;const t=Date.now(),H=L.filter(o=>o.hu);
   if(H.length){tierT=t+120000+Math.random()*60000;H.forEach(o=>{if(Tiere.napf(o))Tiere.eile(o);else if(o.hu===1){o.hu=2;FX.sound(tiername(o)==='Die Katze'?'meow':'woof');malen();save(true)}})}
   else if(!tierT)tierT=t+45000;
   else if(t>tierT){zufall(L).hu=1;save(true)}}
- function tierBlase(o){if(!Tiere.ist(o)||Tiere.napf(o))return'';const it=ITEM[o.r],geht=Tiere.geht(o),k=it.prop||it.kat?.5:1,y=geht||Tiere.liegt(o)?-150*k:-it.h-22;
+ function tierBlase(o){if(!Tiere.haus(o)||Tiere.napf(o))return'';const it=ITEM[o.r],geht=Tiere.geht(o),k=it.prop||it.kat?.5:1,y=geht||Tiere.liegt(o)?-150*k:-it.h-22;
   return`<g class="lzb" transform="translate(${f1(geht?96*k:it.w*.34)} ${f1(y)}) scale(${f1(o.f<0?-.85/o.s:.85/o.s)} ${f1(.85/o.s)})"><g class="lzw">${C(-34,46,8,'#fff')+C(-48,62,5,'#fff')+C(0,0,43,'#fff')}${[[-14,-6],[0,-12],[14,-6],[-6,-3],[8,-2]].map(([x,q])=>E(x,q,8,6,'#a5602a')).join('')}${P('M-26 0H26L32 22H-32Z','#e05a47')+P(HEART(0,10,6),'#fff',N)}</g></g>`}
  function tierSatt(o){const h=o.hu;delete o.hu;S.stats.futter=(S.stats.futter||0)+1;const y=o.y-150*(ITEM[o.r].prop||ITEM[o.r].kat?.5:1);herzen(o.x,y,3);if(h===2){addCoins(2);snd('coin');toast(`${tiername(o)} ist satt! ${starIcon} +2`,2200)}save(true)}
  function tierHilfe(o){if(!o.hu)return false;const r=o.x+190<floorW(S.cur)-60?1:-1,q={k:'i',r:'napf',x:Math.round(o.x+190*r),y:Math.round(clamp(Math.max(o.y,860),780,985)),f:1,s:1};scene().push(q);renderObjs();save();const m=objMid(q);FX.poof(m.x,m.y,.8);snd('pop');toast(`${tiername(o)} hat Hunger. Hier ist ein Napf!`,2400);Tiere.eile(o);return true}

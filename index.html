@@ -139,6 +139,24 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 .wball{animation:wball 1.4s linear}@keyframes wball{0%,40%,70%,88%{transform:translateY(0) scale(1.05,.93);animation-timing-function:ease-out}20%{transform:translateY(-150%) rotate(160deg);animation-timing-function:ease-in}55%{transform:translateY(-75%) rotate(280deg);animation-timing-function:ease-in}79%{transform:translateY(-28%) rotate(340deg);animation-timing-function:ease-in}100%{transform:rotate(360deg)}}
 .wfahr{animation:wfahr 1.8s ease-in-out}@keyframes wfahr{15%{transform:translateX(-14%)}60%{transform:translateX(95%) rotate(-2deg)}75%{transform:translateX(95%)}}
 .wflug{animation:wflug 2.3s ease-in-out}@keyframes wflug{20%{transform:translate(-30%,-40%) rotate(-12deg)}50%{transform:translate(25%,-110%) rotate(8deg)}80%{transform:translate(40%,-20%) rotate(10deg)}}
+.bw{transform-box:fill-box;transform-origin:50% 100%;animation:none 1s ease-in-out infinite}
+.bwx{animation-name:bwx}@keyframes bwx{0%,100%{transform:translateX(var(--a))}46%,50%{transform:translateX(var(--b))}96%{transform:translateX(var(--a))}}
+.bwf{transform-origin:50% 50%;animation-name:bwf;animation-timing-function:linear}@keyframes bwf{0%,47%{transform:scaleX(1)}50%,97%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.bwo{animation:bwo 2.6s ease-in-out infinite}@keyframes bwo{50%{transform:translateY(-5px)}}
+.bwq{animation:bwq 5s ease-in-out infinite}@keyframes bwq{50%{transform:translateY(-14px)}}
+.bwh{animation:bwh 3.2s ease-out infinite}@keyframes bwh{0%,20%,44%,100%{transform:none}10%{transform:translateY(-7px)}30%{transform:translateY(-5px)}}
+.bww{animation:bww .5s ease-in-out infinite}@keyframes bww{25%{transform:rotate(-2.5deg)}75%{transform:rotate(2.5deg)}}
+.bwn{animation:bwn 4s ease-in-out infinite}@keyframes bwn{0%,30%,60%,100%{transform:none}15%{transform:rotate(-4deg)}45%{transform:rotate(4deg)}}
+.bws{animation:bws 2.4s ease-in-out infinite}@keyframes bws{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.bwr{transform-box:view-box;transform-origin:0 0;animation:fxspin 4s linear infinite}
+.bwa{animation:latem 3s ease-in-out infinite}
+.bwfl{transform-origin:50% 50%;animation:bwfl .5s ease-in-out infinite}@keyframes bwfl{50%{transform:scaleX(.62)}}
+.bwfz{animation:bwfz 7s ease-in-out infinite}@keyframes bwfz{20%{transform:translate(9px,-10px)}45%{transform:translate(-7px,-15px)}70%{transform:translate(-11px,-3px)}}
+.bwfs{transform-origin:50% 50%;animation:bwfs .9s ease-in-out infinite}@keyframes bwfs{50%{transform:scaleY(.35)}}
+.bwz{animation:bwz 16s ease-in-out infinite}@keyframes bwz{25%{transform:translate(30px,-8px)}60%{transform:translate(-26px,5px)}}
+.bg-hopp{animation:lhuepf .46s ease-out infinite}.bg-watsch,.bg-trab,.bg-kriech,.bg-roll{transform-box:fill-box;transform-origin:50% 100%}
+.bg-watsch{animation:bww .44s ease-in-out infinite}.bg-trab{animation:lkoerp .26s ease-in-out infinite}.bg-kriech{animation:bgk 1.4s ease-in-out infinite}@keyframes bgk{50%{transform:scaleX(1.03)}}
+.bg-kriech .lbein{animation-duration:1.4s}.bg-roll{animation:bgr .9s ease-in-out infinite}@keyframes bgr{25%{transform:translateX(-3px) rotate(-9deg)}75%{transform:translateX(3px) rotate(9deg)}}
 .lhuepf{animation:lhuepf .42s ease-out infinite}@keyframes lhuepf{45%{transform:translateY(-16px)}}
 #trash{position:absolute;z-index:2;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 14px);width:88px;height:88px;border-radius:50%;background:#fff;border:4px solid var(--line);display:none;place-items:center;transition:transform .1s}
 #trash.on{display:grid}#trash.hot{transform:scale(1.2);background:var(--coral)}
@@ -722,6 +740,7 @@ g.o{cursor:pointer}g.o.sel{cursor:grab}
 <script src="js/becken.js"></script>
 <script src="js/uhr.js"></script>
 <script src="js/tiefe.js"></script>
+<script src="js/beweg.js"></script>
 <script src="js/tiere.js"></script>
 <script src="js/tag.js"></script>
 <script src="js/leben.js"></script>

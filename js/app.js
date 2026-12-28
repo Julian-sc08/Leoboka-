@@ -239,7 +239,7 @@ function linkMaps(sc){for(const k in HOLD)delete HOLD[k];for(const k in HANDS)de
 const _dly=new WeakMap();let _dn=0;const dly=o=>{let d=_dly.get(o);if(d===undefined)_dly.set(o,d=(_dn++*.731%4.2).toFixed(2));return d};
 function objHtml(o,i,l,cls=''){
  const isC=o.k==='c',it=isC?null:ITEM[o.r],s=i===sel,z=isC?(chCfg(o).size||1):1;
- const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):Tiere.frisst(o)?`<g class="lfress">${Tiere.bild(o)}</g>`:Tiere.liegt(o)?Tiere.schlaf(o):itemSvg(o);
+ const li=isC?TR.liegt(o,scene()):null,full=isC?(li?TR.liegBild(o,li,person(pcfg(o)),z):person(pcfg(o))):Tiere.geht(o)?Tiere.bild(o):Tiere.frisst(o)?`<g class="lfress">${Tiere.bild(o)}</g>`:Tiere.liegt(o)?Tiere.schlaf(o):s?itemSvg(o):Beweg.bild(o,itemSvg(o),o.p?-1:_par[i]);
  let body=l==='b'?itemSvg(o,'b'):l==='f'?itemSvg(o,'f'):full;
  if(it&&(it.prop||it.kat)&&l!=='f')body=propHit(it)+body;
  if(o.p&&l!=='b')body+=ptag(o);
@@ -280,7 +280,7 @@ function renderObjs(){
  const fg=fgList(),zs=zonesOf(sc),par=[],k=depthKeys(sc,fg,zs,par),list=[],weg=versteckt(sc,zs,par);
  sc.forEach((o,i)=>{if(weg.has(i)||Leben.FLUG.has(o))return;const two=o.k==='i'&&ITEM[o.r].svgF;list.push({i,k:two&&atHome(o)?ITEM[o.r].ord-1e5:k[i],l:two?'b':''});if(two)list.push({i,k:k[i]+.002,l:'f'})});
  fg.forEach(p=>{if(p.wand)list.push({p,k:2e5+p.yb});else if(p.door)list.push({p,k:atHome(sc[p.host])?2e5+p.yb:k[p.host]+.0045})});
- list.sort((a,b)=>a.k-b.k);paint(list,sc);_kk=k;_par=par;_liste=list;_weg=new Set([...weg].map(i=>sc[i]));
+ list.sort((a,b)=>a.k-b.k);_par=par;paint(list,sc);_kk=k;_liste=list;_weg=new Set([...weg].map(i=>sc[i]));
  /* Knöpfe der ausgewählten Sache liegen über allem anderen */
  {const o=sc[sel];if(o&&!o.p)$('objs').appendChild(mkG(`<g class="o sel knb" data-i="${sel}" transform="${tf(o)}"><g></g><g class="in spr">${xbtn(o,o.k==='c'?null:ITEM[o.r],o.k==='c'?(chCfg(o).size||1)*(TR.liegt(o,sc)?.3:1):1)}</g></g>`))}
  doorAnim=null;TR.anim=null;

@@ -5,7 +5,7 @@
 const DATEN_REPO='Julian-sc08/Priv_Leoboka';
 /* Version des Spiels. Bei jedem Update hier UND in version.json um 1 erhöhen.
    Ein Gerät mit älterer Version darf neuere Spielstände weder öffnen noch überschreiben. */
-const GV=2;
+const GV=3;
 const SLOTS=3;
 const LK={slot:n=>'bunthausen-s'+n,eltern:'bunthausen-eltern',sperre:'bunthausen-sperre',token:'bunthausen-token',verbunden:'bunthausen-verbunden',alt:'bunthausen-v2',fotos:'bunthausen-fotos'};
 const lget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
